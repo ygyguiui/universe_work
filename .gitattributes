@@ -7,3 +7,8 @@
 *.meta text eol=lf
 *.unity text eol=lf
 *.prefab text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+# .bat 必须是 CRLF，否则 cmd 解释器可能出错
+*.bat text eol=crlf
