@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local config and logs
+.env
+logs/
+*.jsonl
+
+# IDE
+.idea/
+.vscode/
