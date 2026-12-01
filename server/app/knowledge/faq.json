@@ -1,0 +1,79 @@
+[
+  {
+    "id": "faq_4plus4_8pin",
+    "stepIndex": 6,
+    "question": "4+4 pin 和 8 pin 是一回事吗？",
+    "answer": "4+4 是 CPU 供电，可以合成 8pin；PCIe 的 6+2 不能混用。",
+    "tags": ["4+4", "8pin", "CPU供电", "PCIe", "6+2", "电源线"]
+  },
+  {
+    "id": "faq_ram_slots",
+    "stepIndex": 2,
+    "question": "内存插 2 根要隔一个槽吗？",
+    "answer": "优先插 A2/B2，中间隔一个槽，才能跑双通道。",
+    "tags": ["内存", "双通道", "A2", "B2", "隔一个", "插槽"]
+  },
+  {
+    "id": "faq_thermal_paste",
+    "stepIndex": 4,
+    "question": "硅脂要涂多少？",
+    "answer": "黄豆大小一点，散热器压下去自然铺开，别涂满。",
+    "tags": ["硅脂", "散热器", "涂多少", "CPU", "温度"]
+  },
+  {
+    "id": "faq_cpu_triangle",
+    "stepIndex": 1,
+    "question": "CPU 三角在哪？",
+    "answer": "CPU 一角的小三角，对准插槽左下角的三角。",
+    "tags": ["CPU", "三角", "方向", "插槽", "对准"]
+  },
+  {
+    "id": "faq_m2_screw",
+    "stepIndex": 3,
+    "question": "M.2 螺丝找不到怎么办？",
+    "answer": "先找主板配件袋里的 M.2 螺丝，或看主板免工具卡扣。",
+    "tags": ["M.2", "SSD", "螺丝", "卡扣", "配件袋"]
+  },
+  {
+    "id": "faq_gpu_latch",
+    "stepIndex": 7,
+    "question": "显卡卡扣怎么开？",
+    "answer": "看卡扣是否钩住显卡缺口，轻拉不脱才算锁住；拆时先按卡扣再拔。",
+    "tags": ["显卡", "GPU", "卡扣", "PCIe", "锁住", "拔出"]
+  },
+  {
+    "id": "faq_psu_fan",
+    "stepIndex": 6,
+    "question": "电源风扇朝哪？",
+    "answer": "看机箱风道，保证风扇有进风空间，别贴死。",
+    "tags": ["电源", "PSU", "风扇", "朝上", "朝下", "风道"]
+  },
+  {
+    "id": "faq_no_power",
+    "stepIndex": 8,
+    "question": "开机没反应怎么办？",
+    "answer": "先查 24pin、CPU 8pin、显卡供电和电源开关；风扇转却不显示，多半是内存没插到底。",
+    "tags": ["开机", "没反应", "不显示", "黑屏", "风扇转", "24pin", "8pin", "显卡供电", "电源开关"]
+  },
+  {
+    "id": "faq_gpu_before_mb",
+    "stepIndex": 7,
+    "question": "可以先装显卡再装主板吗？",
+    "answer": "不建议，显卡最后装，避免挡住主板和接线。",
+    "tags": ["显卡", "主板", "顺序", "先装", "接线"]
+  },
+  {
+    "id": "faq_post_fail",
+    "stepIndex": 8,
+    "question": "装完点不亮怎么办？",
+    "answer": "断电，按 POST 错误清单查内存、CPU 供电、显卡供电。",
+    "tags": ["POST", "点不亮", "内存", "CPU供电", "显卡供电", "错误清单"]
+  },
+  {
+    "id": "faq_24pin_8pin_location",
+    "stepIndex": 6,
+    "question": "24pin 和 CPU 8pin 分别插哪？",
+    "answer": "24pin 插主板右侧长槽，CPU 8pin 插左上角。",
+    "tags": ["24pin", "8pin", "CPU供电", "主板", "插哪", "接口"]
+  }
+]
