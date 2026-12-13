@@ -30,6 +30,37 @@ curl http://127.0.0.1:8000/api/v1/health
 
 接口文档：<http://127.0.0.1:8000/docs>
 
+## Docker 启动（环境配置交付物）
+
+不用在本机装 Python 或依赖，一条命令起服务。前提：已安装并打开 Docker Desktop。
+
+```bash
+# 首次拿到仓库：clone 后切到 c/server 分支
+git clone https://github.com/ygyguiui/universe_work.git
+cd universe_work
+git checkout c/server
+# 已经在仓库里的组员：git pull origin c/server
+
+cd server
+docker compose up --build
+```
+
+另开一个终端验证：
+
+```bash
+curl http://127.0.0.1:8000/
+# {"name":"BuildIt VR Assistant API","version":"1.2.0",...}
+```
+
+停止服务：`docker compose down`。改了代码后重新构建：`docker compose up --build`。
+
+要点：
+- `Dockerfile` / `.dockerignore` / `docker-compose.yml` 这三个文件就是环境配置的交付物，已在 commit `723ade9` 推送到 `c/server` 分支，pull 下来就能用。
+- 容器只跑后端（FastAPI，8000 端口）；4.9GB 的 Ollama 模型**不进镜像**，容器通过 `host.docker.internal:11434` 访问宿主机上的模型服务。模型服务由负责模型的同学提供，没起也能启动，会自动走兜底话术，不会崩。
+- 想明确用 Mock 模式（不连模型）：把 `.env.example` 复制为 `.env`，保持 `MOCK_MODE=true`，再启动。
+- Windows 上若构建报 `docker-credential-desktop` 找不到，把 Docker 安装目录（如 `E:\tools\docker\resources\bin`）加进用户 PATH；拉基础镜像报 `Bad Gateway` 时，在 Docker Desktop 设置里配国内镜像加速器。
+- Linux 宿主机需要 `docker-compose.yml` 里的 `extra_hosts: host.docker.internal:host-gateway`；Docker Desktop 已内置，无需改。
+
 ## 2. 接入真实本地模型（可选）
 
 ```bash
