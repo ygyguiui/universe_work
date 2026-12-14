@@ -67,5 +67,8 @@ Desktop.ini
 .idea/
 *.swp
 
+# AI 工作区（本地缓存/记忆，不共享给组员）
+.workbuddy/
+
 # 日志文件
 *.log

@@ -2,15 +2,10 @@
 
 | 项目 | 内容 |
 |---|---|
-| 产品名（暂定） | **BuildIt VR / 装机模拟器** |
-| 版本 | **v1.1（新增后端与本地 AI 层）** |
-| 平台 | 客户端：PICO Neo3（Android / OpenXR，6DoF 双手柄）<br>服务端：本地 PC（Windows，FastAPI + Ollama） |
+| 产品名 | **BuildIt VR / 装机模拟器** |
+| 平台 | 客户端：PICO Neo3（Android 10 / PICO Integration SDK 2.5.0，6DoF 双手柄）<br>服务端：本地 PC（Windows，FastAPI + Ollama） |
 | 引擎 | Unity 2022.3.62f3c1（现有 `client/`） |
 | 团队 | 3 人 |
-| 文档日期 | 2026-12-01 |
-| 状态 | 待评审 |
-
-> **v1.1 变更摘要**：新增第三层架构（VR 客户端 → 本地后端 → Ollama 本地大模型），新增 AI 装机助教功能组（FR-30~FR-38），重新划分三人职责边界（后端与 AI 独立成线），排期前移后端到 W1，新增网络连通、延迟、降级三类风险与验收项。
 
 ---
 
@@ -18,7 +13,7 @@
 
 ### 1.1 背景
 
-DIY 装机对新手有较高的认知门槛：零件多、接口形状相似、方向有正反、装错可能损坏硬件（CPU 针脚、内存缺口）。纯图文教程缺少"手在动"的空间感，视频教程又无法交互。VR 的 6DoF 手柄 + 空间定位恰好能还原"拿起零件 → 对准插槽 → 压下去听到咔哒声"的完整体验，且零成本试错。
+DIY 装机对新手有较高的认知门槛：零件多、接口形状相似、方向有正反、装错可能损坏硬件（CPU 针脚、内存缺口）。纯图文教程缺少"手在动"的空间感，视频教程又无法交互。VR 的 6DoF 手柄 + 空间定位恰好能还原"拿起零件 → 对准插槽 → 压下去听到咔哒声"的完整体验，且试错成本较高。
 
 但固定脚本式的引导只能覆盖"标准情况"。真实装机中新手的问题千奇百怪（"这个 4+4 pin 和 8 pin 是一回事吗""我内存插 2 根要隔一个槽吗"），预置文案永远写不完——这是引入本地大模型的动因。
 
@@ -41,7 +36,6 @@ DIY 装机对新手有较高的认知门槛：零件多、接口形状相似、�
 - 交付可运行的**本地后端 + Ollama 部署脚本**，一条命令起服务；
 - 完整闭环：菜单 → 装机 → 校验 → AI 问答 → 评分结算 → 重玩；
 - 配套交付：演示视频、答辩 PPT、实验报告；
-- 周期 **6 周**（含缓冲），三人并行。
 
 ### 1.5 成功指标
 
@@ -77,7 +71,7 @@ DIY 装机对新手有较高的认知门槛：零件多、接口形状相似、�
 ### 3.1 本期做（In Scope）
 
 **客户端**
-- 固定工作台工位，**无自由行走**（避免晕动 + 省掉寻路/碰撞一大块工作量）；
+
 - 8 步标准装机流程；
 - 抓取、旋转对齐、插槽吸附、卡扣反馈；
 - 错误检测（插错槽 / 方向反 / 顺序错 / 漏装）——**纯规则实现**；
@@ -106,16 +100,22 @@ DIY 装机对新手有较高的认知门槛：零件多、接口形状相似、�
 
 ### 3.3 已有资产盘点
 
-**客户端资产**：`resource/` 已有 10 个 glb：`pc-case` `motherboard` `cpu` `cpu-cooler` `graphics-card` `power-supply-unit` `ssd` `ethernet-cable` `gaming-pc`（整机参考）`mouse-pad`。
+**工程现状（2026-12-01 实测）**
 
-- 合计约 **17 MB**，直接进移动端必然超预算，**必须减面 + ASTC + 合并材质**；
-- pivot 与朝向未知，需统一规范；
-- **缺口**：没有内存条（RAM），需自制。
+| 项 | 状态 |
+|---|---|
+| 引擎 | Unity `2022.3.62f3c1`（中国版），**Built-in 管线**（URP 未迁） |
+| 设备 SDK | `com.unity.xr.picoxr` 2.5.0（Integration SDK，原生插件路线）<br>⚠️ 以 `file:D:/universe/unity_project/PICO-Unity-Integration-SDK-release_2.5.0` **本机绝对路径引用** |
+| XR 框架 | XRI **2.6.4** + Input System **1.14.0**<br>⚠️ 二者是 PICO SDK 的**传递依赖**（depth 1/2），未写入 `manifest.json` 直接依赖 |
+| 模型导入 | `com.unity.cloud.gltfast` 6.14.1 |
+| XR 设置 | `Assets/XR/Loaders/PXR_Loader.asset`、`Assets/XRI/Settings/*` 均已生成 |
+| 代码 | `Assets/Scripts/{Core,Net}` 共 **7 个脚本已落地**（清单见 §8.2） |
+| 场景 | 仅 `Assets/Scenes/SampleScene.unity`；**无 XR Origin**，无 `Workbench.unity` |
+| Android 配置 | 已按 §8.5 改好（ARM64 / IL2CPP / API 29 / 允许明文 HTTP） |
+| 尚无 | URP、`Data/` `Prefabs/` `Art/` 资产、`server/` 实现 |
+| 后端 | `server/` 仅空 `server.md`；`.gitignore` 已预留 Python 段 → **确定为 Python 技术栈** |
 
-**工程现状**：
-- `client/` 为 Unity `2022.3.62f3c1`（中国版），Built-in 管线，**未安装 XR Interaction Toolkit / PICO SDK**；
-- 已装 `com.unity.cloud.gltfast 6.14.1`（glb 导入链路现成）；
-- `server/` 为空目录（仅占位 `server.md`），`.gitignore` 已预留 Python 段（`.venv/`、`__pycache__/`、`.env`）→ **后端确定为 Python 技术栈**。
+> ⚠️ **`file:` 本地路径是两个组员 clone 后必炸的坑**：他们机器上没有 `D:/universe/unity_project/...`，Unity 打开工程会报包解析失败，进而 XRI 消失、所有脚本编译不过。处理方式见 §8.7。
 
 ---
 
@@ -318,8 +318,10 @@ DIY 装机对新手有较高的认知门槛：零件多、接口形状相似、�
 |---|---|---|---|
 | 客户端 | 引擎 | Unity 2022.3.62f3c1（现有） | 已有工程与 glTFast |
 | | 渲染管线 | **URP 14.x** | XR2 上必须用 URP 才能开 Single Pass Instanced；第 1 周迁移，越晚越贵 |
-| | XR 框架 | **XR Interaction Toolkit 2.5.x** | 自带 Grab/Socket/Ray，别造轮子 |
-| | 设备 SDK | **PICO Unity OpenXR SDK** | 走 OpenXR，XRI 可直接用；若与中国版冲突，回退 PICO Integration SDK v2.x + 自写抓取（W1 验证） |
+| | XR 框架 | **XR Interaction Toolkit 2.6.4**（已随 PICO SDK 引入） | 自带 Grab/Socket/Ray，别造轮子 |
+| | 设备 SDK | **PICO Integration SDK 2.5.0**（已装，`com.unity.xr.picoxr`） | 原生插件路线，非 OpenXR。与 XRI 2.6.4 兼容（PICO SDK 声明依赖 XRI 2.0.0+）。**注意**：此路线下 PICO 的手柄输入走 PXR 插件 → Unity XR Input，XRI 用 Action Based 控制器直接读 |
+| | 输入 | Input System 1.14.0（已装，XRI 依赖引入） | XRI 2.x 必须用 Action Based，不要用 Device Based |
+| | **包引用方式** | ⚠️ 当前 `manifest.json` 用 `file:D:/...` **本机绝对路径**<br>**决定：暂不改**，先推进功能 | 已知风险，方案见 §8.7。**B/C 第一次在这个仓库打开工程时必须先验一次**，打不开再按方案 A 处理（把 SDK 放到三人相同路径） |
 | | 模型导入 | glTFast 6.14（已装） | 导入后立即减面 + 材质转 URP |
 | | UI | UGUI + World Space Canvas | 不用 UI Toolkit（XR 下坑多） |
 | | JSON | **Newtonsoft Json** | `JsonUtility` 不支持字典/嵌套数组，接 API 会痛 |
@@ -332,64 +334,7 @@ DIY 装机对新手有较高的认知门槛：零件多、接口形状相似、�
 | 模型 | 推理 | **Ollama**（`/api/chat`） | 原生接口支持 `keep_alive`，OpenAI 兼容接口不支持 |
 | | 模型 | **qwen2.5:7b-instruct**（主）/ `qwen2.5:3b`（低配备用） | 中文明显强于 llama3.2；7B q4 约 4.7GB |
 
-### 8.2 客户端模块
-
-```
-Assets/_Project/
-├── Scripts/
-│   ├── Core/          交互、状态机、校验、评分（A）
-│   ├── Net/
-│   │   ├── AIChatClient.cs      API 封装：超时/重试/队列/降级
-│   │   ├── ApiModels.cs         与后端契约对应的 DTO
-│   │   └── ServerConfig.cs      SO：IP/Port/模型名
-│   ├── UI/            HUD、菜单、结算（A）
-│   └── Assistant/     对话面板、打字机、机器人状态（C）
-├── Data/
-│   ├── Parts/         PartDefinition SO
-│   ├── Steps/         StepDefinition SO
-│   └── Fallback/      本地话术库 SO（离线用）
-└── Art/               （B）
-```
-
-**`AIChatClient` 的硬性要求**
-- 单例 + 请求队列：**同一时刻最多 1 个在途 LLM 请求**，后来的排队丢弃（防并发打爆显存）
-- 超时 3s（问答）/ 8s（结算），重试 1 次（仅网络错误，超时不重试）
-- 所有异常收敛成 `AIResult { ok, text, source: "ai"|"cache"|"fallback", latencyMs }`，UI 层只认这个结构
-- 编辑器下可一键切 Mock（不打后端，直接返回假文本），保证 A 不用等 C
-
-### 8.3 后端模块
-
-```
-server/
-├── app/
-│   ├── main.py            FastAPI 入口 + CORS + 异常兜底
-│   ├── routers/
-│   │   ├── assistant.py   /ask /explain
-│   │   ├── session.py     /finish
-│   │   └── health.py      /health
-│   ├── services/
-│   │   ├── ollama.py      httpx 调 /api/chat，超时与重试
-│   │   ├── prompt.py      PromptBuilder（system + context + 检索资料）
-│   │   ├── retriever.py   stepIndex + tag 规则检索
-│   │   ├── cache.py       LRU，key = hash(stepIndex+question+errorType)
-│   │   └── fallback.py    本地话术表（与客户端同源，双保险）
-│   ├── knowledge/
-│   │   ├── steps.json     8 步原理
-│   │   └── errors.json    错误类型 → 成因/后果/正确做法
-│   └── models.py          Pydantic schema
-├── tools/
-│   ├── warmup.py          预热模型（启动时发一次空请求）
-│   └── eval.py            20 题评测脚本，输出准确率与延迟
-├── requirements.txt
-├── .env.example
-└── run.bat / run.sh
-```
-
-**启动约束（安全，写死）**
-- 默认 `--host 127.0.0.1`。要用局域网必须显式改 `--host 0.0.0.0` 并自担风险；答辩首选 `adb reverse`（见下）。
-- `.env` 不进仓库（`.gitignore` 已有 `.env`）。
-
-### 8.4 网络连通：三条路，按场景选
+### 8.2 网络连通：三条路，按场景选
 
 | 场景 | 方案 | 客户端地址 | 依赖 |
 |---|---|---|---|
@@ -397,25 +342,28 @@ server/
 | **答辩/演示（首选）** | **`adb reverse tcp:8000 tcp:8000`** | `http://127.0.0.1:8000` | USB 线连 PC，**不依赖任何网络** |
 | 无线体验 | 同一局域网 | `http://<PC局域网IP>:8000` | 校园网/路由器允许设备互访 |
 
-> **为什么答辩首选 `adb reverse`**：很多校园网与访客 Wi-Fi 开了 **AP 隔离**，头显根本 ping 不到 PC，现场必然翻车。`adb reverse` 走 USB 转发，把 PC 的 8000 端口映射到设备的 127.0.0.1:8000，**完全绕开网络**。W5 必须演练一次。
+### 8.3 Android 打包配置（已配置完成，此表作为验收清单）
 
-**Android 端必须处理的两件事**
-1. **允许明文 HTTP**：Unity Player Settings → *Allow downloads over HTTP* 勾选；或 `network_security_config.xml` 放行 `cleartextTrafficPermitted`。局域网 HTTP 不是 HTTPS，不处理会直接被系统拦。
-2. **不要用 `localhost` 去连 PC**：设备上的 `localhost` 是设备自己。除了 `adb reverse` 场景，一律写 IP。
+W1 排查时 `ProjectSettings.asset` 还是新建工程的默认值，其中两项会直接导致真机跑不起来。**现已全部改完**，下表留作复核用：
 
-### 8.5 Ollama 接入细节（踩坑点）
+| 配置项 | 默认值 | 当前实测 | 不改的后果 |
+|---|---|---|---|
+| Target Architectures | `1`（仅 ARMv7） | ✅ `2` = ARM64 | **致命**：PICO SDK 的 native 库只有 arm64-v8a，32 位包加载 lib 失败，启动即崩 |
+| Scripting Backend | Mono | ✅ `Android: 1` = IL2CPP | ARM64 必须 IL2CPP，Mono 不支持 |
+| Allow downloads over HTTP | `0` NotAllowed | ✅ `1` = Allowed | 后端请求全被系统拦截，AI 功能静默失效 |
+| Minimum API Level | 22 | ✅ `29` | Neo3 为 Android 10（API 29），低于此值有兼容问题 |
+| Target API Level | 0 | ✅ `0` = 自动跟随本机最高 SDK | 可接受 |
+| Package Name | 空 `{}` | ⚠️ `com.universe_work.client`（Unity 按工程名自动生成） | 能跑；但**上架后不可更改**，出包前必须改 |
+
+### 8.4 Ollama 接入细节（踩坑点）
 
 ```bash
 # 1. 拉模型（按本机显存选一个）
 ollama pull qwen2.5:7b-instruct      # 有独显(≥8GB VRAM)，约 4.7GB
-ollama pull qwen2.5:3b               # 纯 CPU 笔记本，约 1.9GB
-
-# 2. 保持模型常驻，避免冷启动（cold start 可能 20s+，是 VR 里最致命的坑）
-#    在每次请求体里带 keep_alive，而不是靠环境变量
 ```
 
 ```python
-# 3. 请求体（原生 /api/chat，非 OpenAI 兼容接口）
+# 2. 请求体（原生 /api/chat，非 OpenAI 兼容接口）
 {
   "model": "qwen2.5:7b-instruct",
   "messages": [{"role": "system", "content": SYSTEM_PROMPT},
@@ -430,6 +378,46 @@ ollama pull qwen2.5:3b               # 纯 CPU 笔记本，约 1.9GB
 - `num_predict=160`：**限长是延迟的第一道闸**，中文 160 token ≈ 100 字，够答 60 字 + 余量。
 - `num_ctx=2048`：知识片段 + 上下文足够，降低内存占用。
 - **W1 必须实测本机吞吐（tok/s）**，据此定模型与 `num_predict`。纯 CPU 跑 7B 可能只有 3–8 tok/s，160 token 就是 20–50s，**完全不可用**——这种情况下必须降到 3B 且 `num_predict ≤ 80`。
+
+---
+
+### 8.5 工程可交接性（三个人都能打开工程是 W1 的前提）
+
+实测 `client/Packages/manifest.json` 发现三个问题，都会直接卡住 B 和 C：
+
+**① 三个包用本机绝对路径引用 —— 最高优先级**
+
+```json
+"com.unity.xr.picoxr":        "file:D:/universe/unity_project/PICO-Unity-Integration-SDK-release_2.5.0"
+"com.unity.pico.livepreview": "file:D:/universe/unity_project/Unity Live Preview Plugin-1.0.5-20250211"
+"com.coplaydev.unity-mcp":    "file:D:/universe/unity_project/unity-mcp-beta/MCPForUnity"
+```
+
+B 和 C 的机器上没有这些目录。他们 clone 后 Unity 会报包解析失败 → **XRI 一起消失 → 全部 7 个脚本编译不过**（`XRGrabInteractable` 找不到）。这不是"有点问题"，是根本打不开。
+
+三个处理方案，按推荐度排序：
+
+| 方案 | 做法 | 代价 |
+|---|---|---|
+| **A. 统一本机路径（推荐）** | 三人都把 PICO SDK 2.5.0 解压到**完全相同的路径**（`D:/universe/unity_project/PICO-Unity-Integration-SDK-release_2.5.0`），`manifest.json` 一个字都不用改 | 每人 5 分钟；要求三人商量好同一个路径 |
+| **B. 删工具包 + Git URL** | `com.coplaydev.unity-mcp`、`com.unity.pico.livepreview` 直接从 manifest 删掉（非运行时依赖）；PICO SDK 改 `https://` Git URL | 最干净；但 PICO 官方仓库未必有 2.5.0 这个精确版本 |
+| **C. 把 SDK 纳入仓库** | 拷进 `client/Packages/` 一起提交 | 仓库涨几十 MB，升级 SDK 会污染历史，**不推荐** |
+
+**必须先做 A 或 B**，否则 W1 结束时只有 A 一个人的机器能跑，验收和后续 B/C 的并行全部作废。
+
+> 顺带一句：`com.coplaydev.unity-mcp` 和 `com.unity.pico.livepreview` 都是**开发期工具**，不是运行时依赖。B 和 C 不需要它们，删掉能减少一半麻烦。
+
+**② XRI 与 Input System 是传递依赖，没写进 `manifest.json`**
+
+`packages-lock.json` 里 XRI 是 `depth: 1`、Input System 是 `depth: 2`，都由 PICO SDK 带进来。风险是：一旦上游 PICO 包调整依赖，你们的抓取代码会突然编译失败，且排查方向完全不对。
+
+建议把这两个显式加进 `manifest.json` 依赖（版本锁定 2.6.4 / 1.14.0）。Unity 对"既是直接依赖又是传递依赖"的处理是安全的。
+
+**③ 18MB 模型曾存两份 —— 已解决（2026-12-01）**
+
+`resource/`（仓库根）与 `client/Assets/resources/` 的 10 个 glb 曾完全一致，且两批都已提交进 git，实际占用 36MB 只有一半在用。
+
+**处理结果**：已用 `git rm -r resource/` 删除根目录副本（删除前逐个校验过 MD5，10 个文件完全一致，`Assets/resources/` 的 `.meta` 齐全）。仓库立减 18MB。Unity 只用 `Assets/resources/` 那份，工程无任何影响，需要找回时走 `git log -- resource/` 即可。
 
 ---
 
@@ -516,48 +504,21 @@ ollama pull qwen2.5:3b               # 纯 CPU 笔记本，约 1.9GB
 - 输出：准确率、平均延迟、p95 延迟、越界拒答率
 - `tools/eval.py` 自动跑，生成表格直接进实验报告
 
----
-
-## 10. 性能预算
-
-### 10.1 渲染（XR2 / Neo3）
-
-| 项 | 预算 | 手段 |
-|---|---|---|
-| 帧率 | 72 fps 锁定 | XR Settings 设 72Hz，不用 90 |
-| Draw Call | ≤ 120 | 静态合批 + GPU Instancing + 材质合并 |
-| 三角面 | ≤ 150k（全场景） | 单零件 ≤ 8k，机箱 ≤ 15k |
-| 实时灯光 | **0 个** | 全部烘焙 + Light Probe + 假阴影 |
-| 纹理 | ≤ 1024，ASTC 6x6 | 金属件用纯色 + 法线 |
-| 后处理 | 关闭 | 不做 Bloom/DOF（XR2 代价高） |
-| MSAA | 4x | URP 设置，XR 下必须 |
-| 脚本 | 无每帧 GC Alloc | 对象池、缓存 Transform、避免 LINQ |
-
-### 10.2 网络与 AI
-
-| 项 | 预算 |
-|---|---|
-| 单次请求体 | ≤ 2 KB |
-| 响应体 | ≤ 1 KB |
-| 并发 LLM 请求 | **1**（队列串行，防显存 OOM） |
-| 模型常驻 | `keep_alive=30m`，避免冷启动 |
-| 首次回答（含预热后） | ≤ 5s |
-
----
-
-## 11. 三人分工
+## 10. 三人分工
 
 > v1.1 最重要的变化：**后端与 AI 独立成一条线**，不再让一个人同时扛 Unity 和后端。边界按"**是否涉及网络**"切：所有网络相关的代码都在 C 手里，A 只管本地数据。
 
-### 11.1 角色定义
+### 10.1 角色定义
 
-| 代号 | 角色 | 一句话职责 | 主战场 |
+| 代号 | 角色 | 一句话职责 | 主战场（当前已存在的路径） |
 |---|---|---|---|
-| **A** | 客户端程序（Tech Lead） | 手能抓住、能对准、判得对 | `Scripts/Core` `Scripts/UI` `Scenes/Workbench` |
-| **B** | 美术 / 场景 / 音频 | 场景像真工作台，AI 助教有人格 | `Art/` `Prefabs/` |
-| **C** | 后端 / AI / 集成发布 | AI 能说人话，并且现场一定跑得起来 | `server/` `Scripts/Assistant` `Build/` |
+| **A** | 客户端程序（Tech Lead） | 手能抓住、能对准、判得对 | `Assets/Scripts/Core` ✅<br>`Assets/Scripts/Net` ✅<br>`Assets/Scripts/UI`（空）<br>`Assets/Scenes` ✅ |
+| **B** | 美术 / 场景 / 音频 | 场景像真工作台，AI 助教有人格 | `Assets/Art`（待建）<br>`Assets/Prefabs`（待建）<br>`Assets/Scenes` 只读 |
+| **C** | 后端 / AI / 集成发布 | AI 能说人话，并且现场一定跑得起来 | `server/` ✅（仅占位）<br>`Assets/Scripts/Assistant`（空）<br>`Assets/Scripts/Net` 只读 |
 
-### 11.2 A — 客户端程序
+> 「待建 / 空」是**分工预留**，不是遗漏：`Art/`、`Prefabs/` 由 B 建，`UI/`、`Assistant/` 由各自负责人往里放第一个脚本时自然产生。
+
+### 10.2 A — 客户端程序
 
 **交付物**
 1. XR Rig 预制体（PICO 接入 + 双手柄映射 + 舒适度设置）
@@ -571,7 +532,7 @@ ollama pull qwen2.5:3b               # 纯 CPU 笔记本，约 1.9GB
 
 **排他范围**：不碰 `server/`、不碰 `Scripts/Assistant/`、不碰美术资源。只调用 `AIChatClient` 的方法，不关心它怎么实现。
 
-### 11.3 B — 美术 / 场景 / 音频
+### 10.3 B — 美术 / 场景 / 音频
 
 **交付物**
 1. **零件预制体 8 个**（含内存条自制）：减面 mesh、Pivot 归到插入点、碰撞体、`GrabbablePart` 挂好、材质转 URP
@@ -586,7 +547,7 @@ ollama pull qwen2.5:3b               # 纯 CPU 笔记本，约 1.9GB
 
 **排他范围**：不改脚本逻辑（提 bug 给 A），不改 UI 程序。
 
-### 11.4 C — 后端 / AI / 集成发布
+### 10.4 C — 后端 / AI / 集成发布
 
 **交付物**
 1. **W1 就交付 Mock Server**（返回假数据、不接模型）—— 让 A 当天就能联调，这是整条线的起跑器
@@ -603,35 +564,17 @@ ollama pull qwen2.5:3b               # 纯 CPU 笔记本，约 1.9GB
 
 **排他范围**：不改 `Scripts/Core`（提给 A），不重做模型。
 
-### 11.5 协作约束（避免互相堵）
+### 10.5 协作约束（避免互相堵）
 
 1. **Mock 先行**：C 在 W1 第 2 天必须交出 Mock Server + 冻结的 API 契约。契约冻结后**只加字段不删改**。
 2. **场景不并行改**：`Workbench.unity` 只有 A 能提交结构；B 在 `Art_Workbench.prefab`，C 在 `Assistant_UI.prefab`，A 负责挂进主场景。**冲突率降为零。**
-3. **目录即边界**：`Scripts/Core`+`Scripts/UI` 归 A，`Art/`+`Prefabs/` 归 B，`server/`+`Scripts/Assistant` 归 C。**不跨目录改代码。**
-4. **兜底文案单一来源**：`Data/Fallback/` 由 A 维护，C 的 `fallback.py` 从中导出，避免两边说法不一致。
+3. **目录即边界**：`Assets/Scripts/Core` + `Assets/Scripts/UI` 归 A，`Assets/Art` + `Assets/Prefabs` 归 B，`server/` + `Assets/Scripts/Assistant` 归 C。**不跨目录改代码。**
+4. **兜底文案单一来源**：`Assets/Data/Fallback/` 由 A 维护，C 的 `fallback.py` 从中导出，避免两边说法不一致。
 5. **每日 10 分钟站会** + `main` 分支每天至少一次可运行提交。
 
 ---
 
-## 12. 排期（6 周）
-
-| 周 | A 客户端 | B 美术 | C 后端/AI | 里程碑 |
-|---|---|---|---|---|
-| **W1** | XRI + PICO SDK，**真机抓方块**；URP 迁移 | glb 减面方案验证；工作台灰盒 | **Ollama 跑通 + 实测 tok/s**；**Mock Server 上线 + 契约冻结** | **M1：真机能抓方块 + 客户端拿到 mock 回复** |
-| **W2** | Grab/Socket 框架；8 步状态机骨架；`AIChatClient`（超时/队列/降级） | 8 个零件预制体（pivot/碰撞/材质） | 真实 AI 接入 `/ask` `/explain`；提示词 v1；缓存 | M2：**端到端一问一答在真机打通** |
-| **W3** | 方向/依赖校验 + 错误反馈（本地文案）+ HUD | 场景美术 + 烘焙光 + 音效 + 机器人模型 | 对话面板 Unity 端 + 打字机 + `/finish` + 检索 | M3：**完整装机 + AI 助教可用** |
-| **W4** | 评分 + POST + 埋点 | 开机演出 + 机器人三态动效 | 上下文注入 + 评测集 20 题 + 调优 | **M4：功能冻结（Feature Freeze）** |
-| **W5** | 性能优化（DC/面数/GC）+ 请求队列实测 | 资产再优化 | 30 条用例 + 延迟 p95 达标 + **`adb reverse` 演练** | **M5：72fps + AI 延迟达标 + Bug 收敛** |
-| **W6** | 修 Bug 支援 | 素材终稿 | 视频/PPT/报告 + **断网演练** + 答辩预演 | **M6：交付** |
-
-**三个不可退让的节点**
-- **W1 末**：真机能抓方块（SDK 不通则整体失控）+ 后端能应答（哪怕假数据）
-- **W2 末**：端到端打通（这是最容易被低估的一步——网络、明文 HTTP、IP 配置会连环踩坑，留一整周）
-- **W4 末**：功能冻结，之后只修不增
-
----
-
-## 13. 验收标准
+## 11. 验收标准
 
 **客户端**
 - [ ] APK 安装到 PICO Neo3，冷启动 ≤ 15s
@@ -655,12 +598,12 @@ ollama pull qwen2.5:3b               # 纯 CPU 笔记本，约 1.9GB
 
 ---
 
-## 14. 风险与对策
+## 12. 风险与对策
 
 | ID | 风险 | 影响 | 对策 |
 |---|---|---|---|
 | R1 | XR2 性能不够（17MB glb 直接进会爆） | 高 | W1 做减面 + ASTC + 烘焙光；机箱内部细节用贴图代替模型 |
-| R2 | PICO SDK 与 2022.3.62f3c1（中国版）不兼容 | 高 | **W1-D1 验证**；不兼容则换国际版 2022.3 LTS 建 XR 子工程，或回退 Integration SDK v2.x + 自写抓取 |
+| R2 | ~~PICO SDK 与 2022.3.62f3c1 不兼容~~ **已排除**：Integration SDK 2.5.0 已成功装入 | — | 已完成。剩余风险转为「XRI 与 PXR 输入的兼容性调通」，归入 R4 手感原型一起验证 |
 | R3 | glb 的 pivot / 朝向不规范 | 中 | 统一规范：pivot 放插入点、+Z 朝插入方向；不合格重做，不将就 |
 | R4 | 抓取手感差（抖、穿模、够不着） | 中 | W2 单独抽半天做手感原型，三方案对比；留摇杆微调兜底 |
 | R5 | 三人 Git 冲突 | 中 | 目录即边界 + 场景归口 + LFS + 每日可运行提交 |
@@ -671,13 +614,16 @@ ollama pull qwen2.5:3b               # 纯 CPU 笔记本，约 1.9GB
 | **R10** | **模型幻觉给出错误装机建议** | **高** | 判定与讲解分离（AI 不判对错）+ 知识库锚定 + "资料没有就说不知道" + 限长 60 字 + 评测集把关 |
 | **R11** | **AI 延迟破坏沉浸感** | 中 | 本地文案 0ms 先出 + 3s 超时降级 + 打字机动效掩盖等待 + 缓存 |
 | **R12** | **后端吃掉 C 全部时间，Unity 端缺人** | 中 | Mock 第 2 天交付 + 契约冻结 + 目录边界；必要时砍 FR-39/FR-40（语音与流式） |
-| **R13** | Android 拦截明文 HTTP | 中 | Player Settings 勾 *Allow downloads over HTTP*，W2 重点验证 |
+| **R13** | Android 拦截明文 HTTP | ~~中~~ **已消除** | `insecureHttpOption` 实测已设为 `1`（Allowed） |
+| **R14** | **`manifest.json` 用 `file:D:/...` 本机路径，组员 clone 后工程打不开** | **高（当前最紧急）** | 见 §8.7：改用相对路径 / Git URL，或删掉两个开发期工具包。**W1 结束前必须解决**，否则只有 A 能跑 |
+| **R15** | **XRI 是 PICO SDK 的传递依赖，上游一变就编译不过** | 中 | 把 XRI 2.6.4 / Input System 1.14.0 显式写进 `manifest.json` 直接依赖 |
+| **R16** | ~~`resource/` 与 `Assets/resources/` 重复占 18MB~~ **已消除** | — | 2026-12-01 已 `git rm -r resource/`，校验 10 个文件 MD5 一致后删除（§8.7） |
 
 ---
 
-## 15. 附录
+## 13. 附录
 
-### 15.1 API 契约（W1 冻结，之后只加字段）
+### 13.1 API 契约（W1 冻结，之后只加字段）
 
 **`POST /api/v1/assistant/ask`**
 
@@ -728,7 +674,7 @@ ollama pull qwen2.5:3b               # 纯 CPU 笔记本，约 1.9GB
  "warmedUp": true, "avgLatencyMs": 1380, "queueDepth": 0}
 ```
 
-### 15.2 部署与联调命令
+### 13.2 部署与联调命令
 
 ```bash
 # 后端
@@ -751,26 +697,3 @@ ipconfig                          # 查 PC 局域网 IP
 # 评测
 python tools/eval.py --out eval_report.md
 ```
-
-### 15.3 零件清单（现有资产映射）
-
-| partId | 资产 | 面数目标 | 备注 |
-|---|---|---|---|
-| `case` | pc-case.glb | ≤15k | 侧板可开合 |
-| `mb` | motherboard.glb | ≤10k | 标出 4 个铜柱位 |
-| `cpu` | cpu.glb | ≤2k | 三角标记要清晰 |
-| `cooler` | cpu-cooler.glb | ≤6k | 风扇叶片可转 |
-| `ram_1/2` | **待自制** | ≤1k | 缺口 + 卡扣造型 |
-| `ssd` | ssd.glb | ≤2k | M.2 形态 |
-| `gpu` | graphics-card.glb | ≤8k | 金手指 + 挡板 |
-| `psu` | power-supply-unit.glb | ≤4k | 24pin/8pin 接口 |
-| `cable_24p` `cable_8p` | ethernet-cable.glb 改造 | ≤1k | 简化为固定曲线 |
-| `mouse_pad` `gaming-pc` | 参考/装饰 | — | 整机图作完成态对照 |
-
-### 15.4 待确认事项
-
-1. **本机显存/内存多少？** 直接决定用 7B 还是 3B，以及 `num_predict` 上限（W1-D1 实测 tok/s）
-2. PICO SDK 与 2022.3.62f3c1（中国版）兼容性（A，W1-D1）
-3. 是否保留"侧板拆卸"步骤（增加机箱动画工作量）
-4. 课程是否要求**网页版展示**——若要求，VR 跑不了，需另做 WebGL 简化版（建议提前问老师）
-5. 课程评分里"创新性"占比——若高，可把 FR-39（语音提问）从 P1 提到 P0，因为它是最直观的加分点

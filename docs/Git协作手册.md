@@ -1,17 +1,18 @@
 # Git 协作手册 · universe_work
 
 > 面向本项目的三人协作规范。所有命令都在**仓库根目录** `D:\universe\universe_work` 执行。
-> 最后更新：2026-12-01
+> 最后更新：2026-12-01（v1.1：新增 §2.1 包路径修复、按实测结构更新目录与资源现状）
 
 ---
 
-## 0. 五条铁律（记不住别的就记这五条）
+## 0. 六条铁律（记不住别的就记这六条）
 
 1. **不用 `git add .`**，只加具体文件或目录。`git add .` 会把 `Library/`、大文件、临时文件一起带进去。
 2. **不对 `main` 执行 `git push -f`**。会直接抹掉组员的提交，且无法恢复。
 3. **不手工编辑 `.unity` / `.prefab` 的冲突标记**。Unity 的 YAML 有 fileID 交叉引用，手改必炸场景。
 4. **提交前先 `git pull`**。每天开工第一件事。
 5. **`.meta` 必须和资源一起提交**。漏了 `.meta`，别人的工程里所有引用都会断。
+6. **`manifest.json` / `packages-lock.json` 只有 A 能提交**。里面的 `file:D:/...` 是本机路径，三个人的路径一旦互相覆盖，谁拉下来谁打不开工程（见 §2.1）。
 
 ---
 
@@ -21,13 +22,16 @@
 |---|---|---|
 | 远程仓库 | `https://github.com/ygyguiui/universe_work` | — |
 | 当前分支 | `main`（另有远程残留分支 `origin/asd`） | 建议清理 `asd` |
-| `.gitignore` | 已含 Unity/Python/OS 三类规则 | 基本够用，需补 3 条（见 §10） |
+| 目录结构 | `client/`（Unity）、`server/`（仅空 `server.md`）、`docs/` | 仓库根 `resource/` 重复副本**已删**（2026-12-01），素材统一在 `client/Assets/resources/` |
+| 代码入口 | `client/Assets/Scripts/{Core,Net,UI,Assistant}` | 唯一代码目录，7 个脚本已落地 |
+| `.gitignore` | 已含 Unity/Python/OS 三类规则，并已加入 `.workbuddy/` | 基本够用，仍建议补 2 条（见 §10） |
 | `.gitattributes` | `text=auto` + `*.cs/*.json/*.meta/*.unity/*.prefab` 强制 LF | **缺 LFS 规则，缺 UnityYAMLMerge** |
 | Git LFS | **已安装 3.5.1，但未跟踪任何文件** | **必须配置**（APK/音频/高模会超限） |
 | `core.autocrlf` | `true` | **与 `eol=lf` 冲突，建议改 `false`** |
 | Unity 序列化 | `m_SerializationMode: 2`（Force Text） | ✅ 正确，场景/prefab 是文本，能 diff |
 | Unity 版本控制 | `Visible Meta Files` | ✅ 正确 |
 | 提交者身份 | `ygyguiui`、`cjleiao5`、`cjleo5` | ⚠️ 后两个疑似同一人两个邮箱，需统一 |
+| **包依赖** | `manifest.json` 里 3 个包是 `file:D:/universe/unity_project/...` **本机绝对路径** | 🔴 **最严重**：B/C clone 后打不开工程，见 §2.1 |
 
 **关于 `core.autocrlf=true` 的坑**：它会把工作区文件转成 CRLF，而 `.gitattributes` 要求 `eol=lf`。两者叠加的结果是——组员 A（Windows，autocrlf=true）和组员 B（autocrlf=false）之间，`.cs` 文件可能整文件显示"已修改"但看不出改了什么。统一成 `false` 最省事。
 
@@ -58,6 +62,39 @@ git config --list --show-origin | grep -E "user\.|autocrlf|lfs"
 ```
 
 > ⚠️ **团队统一身份**：如果同一个人用两个邮箱提交过，历史里会显示成两个人（`git shortlog -sn` 会分裂）。本项目已经出现这个情况，建议那位同学把两个邮箱都加进 GitHub 账号的 Emails 设置，并在本仓库 `git config user.email` 里固定用一个。
+
+### 2.1 🔴 首次打开工程前必做：修包路径
+
+这一步不做，B 和 C 的 Unity **根本打不开这个工程**——不是报错提示，是卡在包解析、场景打不开。
+
+原因：`client/Packages/manifest.json` 里有三个包写的是 A 电脑上的绝对路径。
+
+```json
+"com.unity.xr.picoxr":        "file:D:/universe/unity_project/PICO-Unity-Integration-SDK-release_2.5.0"
+"com.unity.pico.livepreview": "file:D:/universe/unity_project/Unity Live Preview Plugin-1.0.5-20250211"
+"com.coplaydev.unity-mcp":    "file:D:/universe/unity_project/unity-mcp-beta/MCPForUnity"
+```
+
+别人的机器上没有 `D:/universe/unity_project/`。后果链条是：
+
+```
+包解析失败 → PICO SDK 加载不了 → XRI（它的依赖）一起消失
+→ 7 个脚本全部报「找不到 XRGrabInteractable」
+```
+
+看起来像"代码坏了"，其实是环境没对上。**W1 第 1 天必须解决，否则三个人只有 A 能干活。**
+
+**三个方案，团队选一个写进群里：**
+
+| 方案 | 做法 | 适合谁 |
+|---|---|---|
+| **① 统一目录（推荐）** | 三人都把 PICO SDK 2.5.0 解压到**完全相同的路径** `D:/universe/unity_project/PICO-Unity-Integration-SDK-release_2.5.0` | 全员，改动最小，`manifest.json` 一个字都不用动 |
+| **② 删掉工具包** | 从 `manifest.json` 删掉 `com.coplaydev.unity-mcp`（MCP 调试）和 `com.unity.pico.livepreview`（PC 串流预览）——**两者都不是运行依赖** | B、C 用不上这两个，删完只剩 PICO SDK 一个要处理 |
+| **③ Git URL** | 用 `https://` 形式引入（PICO 官方仓库） | 干净，但未必有 2.5.0 这个精确版本 |
+
+**关键纪律**：`manifest.json` 和 `packages-lock.json` **只有 A 能提交**。B、C 本地改完不要 commit，否则三个人的绝对路径会互相覆盖，每次拉取都在打架。
+
+> 判断自己有没有这问题：Unity 打开工程后看 `Window → Package Manager`，如果 PICO XR 显示 "Error" 或直接不见了，就是它。
 
 ---
 
@@ -112,8 +149,8 @@ git merge main           # 把 main 的最新进展并进来
 
 ```bash
 git status                       # 先看改了什么
-git add client/Assets/_Project/Scripts/Core/ValidationService.cs
-git add client/Assets/_Project/Scripts/Core/ValidationService.cs.meta   # .meta 别忘了！
+git add client/Assets/Scripts/Core/ValidationService.cs
+git add client/Assets/Scripts/Core/ValidationService.cs.meta   # .meta 别忘了！
 git commit -m "feat(core): 实现 CPU 方向校验，三角偏差>15° 拒绝吸附"
 ```
 
@@ -167,7 +204,7 @@ chore(build): 开启 Allow downloads over HTTP
 |---|---|
 | `client/Assets/**`（含所有 `.meta`） | 资源与脚本 |
 | `client/ProjectSettings/**` | 工程设置（渲染管线、XR、打包配置） |
-| `client/Packages/manifest.json` + `packages-lock.json` | 依赖版本锁定，**必须提交**，否则组员装的包版本不一致 |
+| `client/Packages/manifest.json` + `packages-lock.json` | 依赖版本锁定，**必须提交**，否则组员装的包版本不一致。**但只有 A 能提交**——里面有本机绝对路径（§2.1） |
 | `server/**`（去掉 `.venv`、`__pycache__`、`.env`） | 后端代码 |
 
 ### 6.2 绝对不要提交
@@ -184,12 +221,13 @@ chore(build): 开启 Allow downloads over HTTP
 
 | 文件 | 只有谁能改 |
 |---|---|
-| `client/Assets/Scenes/Workbench.unity` | **只有 A** |
-| `Art_Workbench.prefab` | 只有 B |
-| `Assistant_UI.prefab` | 只有 C |
+| `client/Assets/Scenes/Workbench.unity` | **只有 A**（目前是 `SampleScene.unity`，A 会新建） |
+| `client/Assets/Art_Workbench.prefab` | 只有 B |
+| `client/Assets/Assistant_UI.prefab` | 只有 C |
+| `client/Packages/manifest.json` + `packages-lock.json` | **只有 A**（含本机绝对路径，见 §2.1） |
 | `ProjectSettings/*.asset` | 改动前先在群里说一声，由一个人改完提交 |
 
-**目录即边界**：`Scripts/Core`+`Scripts/UI` 归 A，`Art/`+`Prefabs/` 归 B，`server/`+`Scripts/Assistant` 归 C。不跨目录改，冲突率≈0。
+**目录即边界**：`Assets/Scripts/Core` + `Assets/Scripts/UI` 归 A，`Assets/Art` + `Assets/Prefabs` 归 B，`server/` + `Assets/Scripts/Assistant` 归 C。不跨目录改，冲突率≈0。
 
 ### 6.4 拉取后必做
 
@@ -197,7 +235,8 @@ chore(build): 开启 Allow downloads over HTTP
 
 1. **切回 Unity 窗口**，等它自动重新导入（右下角转圈结束）；
 2. 如果是新装的包（`manifest.json` 变了），Unity 会让你重启，照做；
-3. 打开场景确认没有"Missing Script"。
+3. **打开 `Window → Package Manager` 扫一眼**：如果 `PICO XR` 或 `XR Interaction Toolkit` 变成 Error / 不见了，说明你的本地包路径和提交者对不上（§2.1）；
+4. 打开场景确认没有"Missing Script"——有的话通常是 `.meta` 没跟着提交，或脚本被移动过。
 
 ---
 
@@ -285,11 +324,11 @@ Git 完全无法合并，只能选一边：
 
 ```bash
 # 用你的
-git checkout --ours resource/cpu.glb
+git checkout --ours client/Assets/resources/cpu.glb
 # 或用他的
-git checkout --theirs resource/cpu.glb
+git checkout --theirs client/Assets/resources/cpu.glb
 
-git add resource/cpu.glb
+git add client/Assets/resources/cpu.glb
 ```
 
 **规矩：同一个模型/贴图，同一时间只能一个人改。** 改之前群里喊一声。
@@ -337,7 +376,7 @@ git reset --soft HEAD~1
 ### 8.4 只想撤销某个文件的改动
 
 ```bash
-git restore client/Assets/_Project/Scripts/Core/Foo.cs
+git restore client/Assets/Scripts/Core/Foo.cs
 ```
 
 ### 8.5 误删了文件想找回
@@ -458,14 +497,14 @@ git lfs ls-files       # 列出已在 LFS 中的文件
 
 ### 9.4 历史里已有的文件要不要转 LFS？
 
-现状：`resource/` 下 10 个 glb 合计约 17 MB，**单文件最大 3.2 MB**，不转也能正常用。
+现状：10 个 glb 现在**只有一份**，在 `client/Assets/resources/`（合计约 17 MB，单文件最大 3.2 MB）。仓库根那份重复副本已于 2026-12-01 删除，仓库少背 18 MB。
 
 | 方案 | 命令 | 代价 |
 |---|---|---|
 | **A. 只管以后（推荐）** | 配好规则即可 | 旧文件仍在普通 git 里，仓库略大，但**零风险** |
 | B. 回写历史 | `git lfs migrate import --include="*.glb" --everything` | **重写所有 commit hash**，三人必须全部重新 clone，且有搞乱分支的风险 |
 
-**建议选 A**。仓库还很新（6 个提交），等真出现大文件（APK、高模）时再决定。APK 本身**更应该走 GitHub Releases 而不是提交进仓库**。
+**建议选 A**。现有 glb 单文件最大才 3.2 MB，远低于 GitHub 100 MB 限制，不值得为它重写历史。真正需要 LFS 的是**以后的 APK、高模 fbx、wav**——而且 APK 本身**更应该走 GitHub Releases 而不是提交进仓库**。
 
 ### 9.5 常见 LFS 问题
 
@@ -480,15 +519,17 @@ git lfs pull
 
 ---
 
-## 10. 建议补充的 `.gitignore`
+## 10. `.gitignore` 补充现状
 
-在现有 `.gitignore` 末尾追加：
+**已完成**：`# AI 工作区` 段（`.workbuddy/`）已加入 `.gitignore`，现在 `git status` 不再看到这个目录。
+
+**仍建议补**的规则如下，追加到 `.gitignore` 末尾：
 
 ```gitignore
 # ==========================================
 # 4. 项目专属
 # ==========================================
-# AI 助手的工作区缓存与个人记忆（不共享给组员）
+# AI 助手的工作区缓存与个人记忆（不共享给组员）—— 已加入
 .workbuddy/
 
 # Unity 打包产物（走 GitHub Releases，不进仓库）
@@ -533,40 +574,60 @@ crashlytics-build.properties
 
 ---
 
-## 12. 现在就该做的四件事
+## 12. 现在就该做的五件事
 
-按顺序执行，做完仓库才算"能多人协作"：
+按顺序执行，做完仓库才算"能多人协作"。**① 最紧急，不做的话 B/C 今天开不了工。**
 
 ```bash
-# ① 修换行符配置（消除"莫名其妙整文件改动"）
+# ① 修包引用（详见 §2.1）—— 决定 B/C 能不能打开工程
+#    推荐做法：三人都把 PICO SDK 2.5.0 解压到同一路径
+#    D:/universe/unity_project/PICO-Unity-Integration-SDK-release_2.5.0
+#    然后从 manifest.json 删掉用不上的两个开发期工具包：
+#      com.coplaydev.unity-mcp / com.unity.pico.livepreview
+#    改完先别提交，先让 B/C 各自确认 Package Manager 里 PICO XR 正常
+
+# ② 修换行符配置（消除"莫名其妙整文件改动"）
 git config core.autocrlf false
 
-# ② 配 LFS 规则（防以后 APK/音频推不上去）
+# ③ 配 LFS 规则（防以后 APK/音频推不上去）
 git lfs install
 git lfs track "*.glb" "*.gltf" "*.fbx" "*.png" "*.jpg" "*.tga" "*.wav" "*.mp3" "*.ogg" "*.apk"
 git add .gitattributes
 git commit -m "chore: 配置 Git LFS 跟踪二进制资源"
 
-# ③ 补充 .gitignore（.workbuddy、APK、后端日志）
-#    按 §10 的内容追加后：
+# ④ 提交 .gitignore（.workbuddy 已加，APK/后端日志按 §10 补齐）
 git add .gitignore
 git commit -m "chore: 补充 .gitignore（workbuddy/APK/后端日志）"
 
-# ④ 把当前已装好但未提交的 XRI/PICO SDK 提交掉
+# ⑤ 提交已装好的 SDK、7 个脚本、两份文档
 git add client/Assets/XR client/Assets/XR.meta
 git add client/Assets/XRI client/Assets/XRI.meta
+git add client/Assets/Scripts client/Assets/Scripts.meta
 git add client/Assets/resources/PXR_ProjectSetting.asset client/Assets/resources/PXR_ProjectSetting.asset.meta
 git add client/Assets/resources/PXR_SDKSettingAsset.asset client/Assets/resources/PXR_SDKSettingAsset.asset.meta
+git add client/Assets/resources/PicoSdkPCConfig.json client/Assets/resources/PicoSdkPCConfig.json.meta
 git add client/ProjectSettings/XRPackageSettings.asset
 git add client/ProjectSettings/ProjectSettings.asset
 git add client/Packages/manifest.json client/Packages/packages-lock.json
-git commit -m "chore(xr): 接入 XR Interaction Toolkit 与 PICO SDK"
+git commit -m "chore(xr): 接入 PICO SDK 与 XRI，落地客户端数据层与通信层骨架"
 
-# ⑤ 推上去
+# ⑥ 文档单独一次提交（含删除空的 docs.md）
+git add docs/
+git commit -m "docs: PRD v1.3 按工程实测校准，新增 Git 协作手册"
+
+# ⑦ 推上去
 git push
 ```
 
-> 第 ④ 步之所以逐个文件 `add` 而不是 `git add client/`，是因为要确保 `Library/`、`Temp/` 这些没被顺带加进去。提交前用 `git status` 复核一遍。
+**已完成**：重复的根 `resource/` 已删除（10 个 glb 逐个校验 MD5 一致后 `git rm -r`，省 18MB）。**这些删除已在暂存区**，所以先单独提交一次，否则会混进下一个提交：
+
+```bash
+git commit -m "chore: 删除与 Assets/resources 重复的 18MB 素材副本"
+```
+
+> 提交前 `git status` 应该看到 10 行 `D  resource/*.glb`（`D` 在左列 = 已暂存），而 `client/Assets/resources/` 里的 10 个 glb **不受影响**。
+
+> ⑤ 之所以逐个文件 `add` 而不是 `git add client/`，是因为要确保 `Library/`、`Temp/` 这些没被顺带加进去。提交前用 `git status` 复核一遍。**`.meta` 一个都不能漏**，漏了组员拉下来引用全断。
 
 ---
 
@@ -580,4 +641,5 @@ git push
 | 小步提交，一天至少一次可运行提交 | 出事能回滚到"能跑"的状态 |
 | `main` 永远能打包 | 答辩前任何一天都能出包 |
 | 改 `ProjectSettings` 前先沟通 | 里面是序列化索引，冲突难解 |
+| `manifest.json` 只由 A 提交 | 含本机绝对路径，多人改会让所有人打不开工程 |
 | PR 至少一人 Approve | 也是答辩时"团队协作"的实证材料 |
