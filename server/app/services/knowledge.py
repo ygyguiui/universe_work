@@ -297,8 +297,14 @@ def entry_to_reference(entry: dict[str, Any]) -> str:
             f"正确做法：{entry.get('correct')}\n"
             f"原理：{entry.get('knowledge')}"
         )
-    return (
-        f"步骤：{entry.get('title')}\n"
-        f"目标：{entry.get('goal')}\n"
-        f"要点：{entry.get('teachingPoint')}"
-    )
+    # 第 4/6/8 步的「对角交替扣紧」「4+4 可合成 8pin」这些结论都写在 keyActions 里，
+    # 只喂 teachingPoint 会让模型看不见关键动作、自己编（实测出了「扣具随便拧」「插反不会烧」）。
+    actions = entry.get("keyActions") or []
+    checks = entry.get("validation") or []
+    lines = [f"步骤：{entry.get('title')}", f"目标：{entry.get('goal')}"]
+    if actions:
+        lines.append("关键动作：" + " → ".join(str(a) for a in actions))
+    if checks:
+        lines.append("判定标准：" + "；".join(str(c) for c in checks))
+    lines.append(f"要点：{entry.get('teachingPoint')}")
+    return "\n".join(lines)

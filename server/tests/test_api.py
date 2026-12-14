@@ -1,10 +1,13 @@
 def test_health_in_mock_mode(client):
+    from app.config import Settings
+
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
     assert body["mockMode"] is True
-    assert body["promptVersion"] == "v1.2"
+    # 不写死版本号：改提示词就要 bump，硬编码会让每次改 prompt 都挂一个无关测试。
+    assert body["promptVersion"] == Settings.model_fields["prompt_version"].default
 
 
 def test_ask_returns_mock_answer(client):

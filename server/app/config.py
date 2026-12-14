@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     ollama_num_predict: int = 256
     ollama_num_ctx: int = 2048
 
-    prompt_version: str = "v1.2"
+    prompt_version: str = "v1.3"
     log_dir: str = "logs"
     cache_ttl_sec: int = 600
     cache_max: int = 200

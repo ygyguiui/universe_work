@@ -28,6 +28,7 @@ from app.models import (
 )
 from app.services.cache import TTLCache
 from app.services.fallback import FallbackService
+from app.services.guard import find_unsafe_claim
 from app.services.jsonl_logger import JsonlLogger
 from app.services.knowledge import KnowledgeBase
 from app.services.ollama import OllamaClient, OllamaError
@@ -206,6 +207,9 @@ class AIService:
             answer = clean_text(text, 60)
             if not answer:
                 raise OllamaError("empty answer after cleanup")
+            unsafe = find_unsafe_claim(answer)
+            if unsafe:
+                raise OllamaError(f"unsafe hardware claim: {unsafe}")
             self.cache.set(cache_key, answer)
         except Exception as exc:  # noqa: BLE001 - fallback is a feature
             source = "fallback"
@@ -318,6 +322,9 @@ class AIService:
             explanation = clean_text(text, 80)
             if not explanation:
                 raise OllamaError("empty explanation after cleanup")
+            unsafe = find_unsafe_claim(explanation)
+            if unsafe:
+                raise OllamaError(f"unsafe hardware claim: {unsafe}")
             self.cache.set(cache_key, explanation)
         except Exception as exc:  # noqa: BLE001
             source = "fallback"

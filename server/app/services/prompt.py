@@ -23,7 +23,10 @@ SYSTEM_PROMPT = """你是一台 VR 装机模拟器里的助教“小装”。玩
 5. 玩家操作错误时，先说他做错了什么，再给一个具体动作，不要批评。
 6. 不要假装自己能看见玩家的手；只根据【当前状态】和【参考资料】回答。
 7. 提到接口、线材或插槽时，必须先点明它属于哪个部件（如“CPU 供电 8pin”“CPU_FAN”“PCIe 供电”），
-   不要只讲形状、针脚或颜色；为了省字数删掉主语属于答错。"""
+   不要只讲形状、针脚或颜色；为了省字数删掉主语属于答错。
+8. 安全红线：【参考资料】写了防呆方向、扣具顺序、不能硬压，就照资料说。
+   绝不说“插反不会烧”“扣具随便拧”“压不进去就硬压”；资料没写的风险，说“我不确定，保险起见按说明书来”，
+   宁可不答，不许给会让人装坏硬件的建议。"""
 
 _MARKDOWN_PATTERNS = [
     re.compile(r"```.*?```", re.S),
@@ -64,6 +67,29 @@ def build_ask_messages(
     ]
 
 
+# partId 是给程序用的英文标识，直接塞进 prompt 会被模型当零件名念出来
+# （实测：partId=case 时答「你漏装了机箱」，可机箱是第 5 步的事）。
+_PART_LABELS = {
+    "cpu": "CPU",
+    "ram": "内存条",
+    "ssd": "M.2 固态",
+    "cooler": "CPU 散热器",
+    "mb": "主板",
+    "psu": "电源",
+    "gpu": "显卡",
+    "case": "机箱",
+    "cable_24p": "24pin 主板供电线",
+    "cable_8p": "CPU 8pin 供电线",
+    "cable_pcie": "显卡 PCIe 供电线",
+    "post_check": "整机（POST 逐项检查）",
+}
+
+
+def part_label(part_id: str) -> str:
+    key = (part_id or "").strip().lower()
+    return _PART_LABELS.get(key, "整机（部位未指定）")
+
+
 def build_explain_messages(
     req: ExplainRequest,
     step_title: str,
@@ -73,7 +99,7 @@ def build_explain_messages(
     user = (
         f"玩家在第 {req.stepIndex}/8 步（{step_title}）操作 {req.partId} 时触发了 "
         f"“{req.errorType}”错误。\n\n"
-        f"【规则判定】\n错误类型：{req.errorType}\n零件：{req.partId}\n\n"
+        f"【规则判定】\n错误类型：{req.errorType}\n零件：{part_label(req.partId)}\n\n"
         f"【参考资料】\n{reference_text}\n\n"
         "请用两句话说明：第一句说他哪里做错了，第二句给一个具体动作。"
         "不要超过 80 个汉字，不要批评玩家。"
