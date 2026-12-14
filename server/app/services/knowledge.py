@@ -152,16 +152,35 @@ class KnowledgeBase:
         normalized_part = _normalize_part_id(part_id)
 
         for item in self.errors:
-            score = 0
+            overlap = _tag_overlap(item.get("tags", []), query, tokens)
+            same_error = bool(error_type) and item.get("errorType") == error_type
+            same_part = bool(normalized_part) and item.get("partId") == normalized_part
+            # 旧实现只按“同步骤 +4”就收进候选，导致同一步骤的无关错误条目
+            # 无差别挤占 top_k，真正相关的 FAQ 反而进不了参考资料。
+            # 现在要求：与问题有词面重合，或调用方显式指定了 errorType/partId。
+            if overlap == 0 and not same_error and not same_part:
+                continue
+            score = overlap
+            if int(item.get("stepIndex", 0)) == int(step_index):
+                score += 2
+            if same_error:
+                score += 5
+            if same_part:
+                score += 4
+            scored.append((score, item))
+
+        # FAQ 必须参与 /ask 的检索：像“硅脂涂多少”“M.2 螺丝找不到”这类问题
+        # 的正确答案只存在 faq.json 里，不进候选就等于让模型凭空编。
+        # 门槛与 scored_faq 保持一致（两个 tag 或两个 bigram），避免单词误配。
+        for item in self.faq:
+            strong = _strong_tag_hits(item.get("tags", []), query)
+            overlap = len(tokens & tokenize(str(item.get("question", ""))))
+            if strong < 2 and overlap < 2:
+                continue
+            score = strong * 3 + overlap
             if int(item.get("stepIndex", 0)) == int(step_index):
                 score += 4
-            if error_type and item.get("errorType") == error_type:
-                score += 5
-            if normalized_part and item.get("partId") == normalized_part:
-                score += 4
-            score += _tag_overlap(item.get("tags", []), query, tokens)
-            if score > 0:
-                scored.append((score, item))
+            scored.append((score, item))
 
         step_entry = self.step(step_index)
         if step_entry:
