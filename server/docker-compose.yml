@@ -1,5 +1,5 @@
 # 一条命令启动助教后端：docker compose up --build
-# 说明：Ollama 模型服务在宿主机运行（组内其他成员负责），
+# 说明：Ollama 模型服务在宿主机运行（由角色 C 在本机提供，见实施文档 §7），
 #       容器通过 host.docker.internal 访问宿主机的 11434 端口。
 services:
   assistant:

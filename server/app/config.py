@@ -24,11 +24,14 @@ class Settings(BaseSettings):
     mock_mode: bool = True
 
     ollama_base_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "qwen2.5:7b-instruct"
-    ollama_timeout_ask: float = 3.0
-    ollama_timeout_finish: float = 8.0
+    # 与组内实际部署的模型保持一致；改模型时必须同步 .env.example 与本文档
+    ollama_model: str = "qwen3:8b"
+    # 15s 是"兜住一次冷启动"的服务端上限，不是体验预算：
+    # 热态实测 0.6–0.9s，客户端的 3s 预算由 Unity 侧控制（TC-35）
+    ollama_timeout_ask: float = 15.0
+    ollama_timeout_finish: float = 45.0
     ollama_keep_alive: str = "30m"
-    ollama_num_predict: int = 128
+    ollama_num_predict: int = 256
     ollama_num_ctx: int = 2048
 
     prompt_version: str = "v1.2"

@@ -1,5 +1,5 @@
 # BuildIt VR 助教后端 —— 环境配置交付物
-# 只容器化 FastAPI 服务；Ollama 模型在宿主机运行（由组内其他成员负责），
+# 只容器化 FastAPI 服务；Ollama 模型在宿主机运行（由角色 C 在本机提供，见实施文档 §7），
 # 容器通过 host.docker.internal 访问，不把 4.9GB 模型打进镜像。
 FROM python:3.12-slim
 
