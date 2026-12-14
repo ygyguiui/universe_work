@@ -57,18 +57,56 @@ namespace BuildItVR.Net
         private float _lastKeyTime = -99f;
         private Coroutine _healthLoop;
 
-        // 离线兜底：只放最关键的几句，和 PRD 附录保持一致。
-        private static readonly Dictionary<int, string> LocalLines = new Dictionary<int, string>
+        // 离线兜底话术：唯一数据源是 server/app/knowledge/steps.json，
+        // 由 server/tools/export_fallback.py 导出到这里，客户端不再手抄一份
+        // （以前手抄版和后端实测 0/8 一致，直接违反 TC-34）。
+        [Serializable]
+        private class FallbackLine
         {
-            { 1, "CPU 三角对准插槽三角，方向错了放不平，别硬压。" },
-            { 2, "内存缺口对准凸起，两端同时下压，听到两声咔哒才算到底。" },
-            { 3, "M.2 先斜插约 30 度，金手指没入后再压平固定。" },
-            { 4, "散热器对角交替扣紧，风扇线插 CPU_FAN。" },
-            { 5, "先在机箱外装好 CPU、内存、SSD、散热器，再整体入箱。" },
-            { 6, "24pin 插主板右侧，CPU 8pin 插左上角，别和 PCIe 混用。" },
-            { 7, "显卡插最靠近 CPU 的 x16 槽，卡扣锁住再接 6+2pin。" },
-            { 8, "点不亮先看 Debug 灯和蜂鸣，再回到对应步骤，别全拆。" }
-        };
+            public int stepIndex;
+            public string text;
+        }
+
+        [Serializable]
+        private class FallbackTable
+        {
+            public string version;
+            public string generatedFrom;
+            public string sourceSha256;
+            public FallbackLine[] lines;
+        }
+
+        private const string FallbackResourcePath = "Fallback/fallback_zh";
+        private static Dictionary<int, string> _localLines;
+
+        private static Dictionary<int, string> LocalLines
+        {
+            get
+            {
+                if (_localLines != null) return _localLines;
+
+                _localLines = new Dictionary<int, string>();
+                var asset = Resources.Load<TextAsset>(FallbackResourcePath);
+                if (asset == null)
+                {
+                    Debug.LogWarning("[AIChatClient] 缺少 Resources/" + FallbackResourcePath + ".json，" +
+                                     "在 server 目录执行 python tools/export_fallback.py 重新导出。");
+                    return _localLines;
+                }
+
+                var table = SafeParse<FallbackTable>(asset.text);
+                if (table == null || table.lines == null) return _localLines;
+
+                foreach (var line in table.lines)
+                {
+                    if (line != null && !string.IsNullOrEmpty(line.text))
+                    {
+                        _localLines[line.stepIndex] = line.text;
+                    }
+                }
+                return _localLines;
+            }
+        }
 
         private void Awake()
         {

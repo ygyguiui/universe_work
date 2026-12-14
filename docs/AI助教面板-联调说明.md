@@ -67,6 +67,15 @@ E:\tools\Python\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 > 颜色是有意设计的：**琥珀色 = 这句不是真模型说的**。答辩时老师问「这是 AI 生成的吗」，看颜色就能答，不用翻日志。
 
+**离线兜底话术从哪来（DEL-C-08 / TC-34）**：唯一数据源是 `server/app/knowledge/steps.json`，由导出脚本同步给 Unity：
+
+```bash
+cd server
+python tools/export_fallback.py     # → client/Assets/_Project/Resources/Fallback/fallback_zh.json
+```
+
+`AIChatClient` 启动时读这份 JSON，客户端**不再手抄第二份文案**。改了话术的正确流程：改 `steps.json` → 跑导出 → 两个文件一起提交。以前手抄的那 8 句和后端实测 0/8 一致，属于白纸黑字的硬伤，现在从机制上消灭了。
+
 ---
 
 ## 本次优化点（相对 12-01 版）
