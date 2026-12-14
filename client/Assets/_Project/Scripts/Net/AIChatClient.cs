@@ -50,6 +50,9 @@ namespace BuildItVR.Net
         /// <summary>任何一次提问最终都会回调，source 标明是 AI、缓存还是本地兜底。</summary>
         public event Action<AiAnswer> AnswerReceived;
 
+        /// <summary>后端上下线时触发一次，UI 可据此显示「在线 / 离线兜底」。</summary>
+        public event Action<bool> ServerOnlineChanged;
+
         private string _lastKey;
         private float _lastKeyTime = -99f;
         private Coroutine _healthLoop;
@@ -112,13 +115,16 @@ namespace BuildItVR.Net
             {
                 return; // 明显是重复点击或语音识别抖了两次
             }
-            _lastKey = key;
-            _lastKeyTime = Time.unscaledTime;
 
             if (IsBusy)
             {
                 return; // 单飞：让 UI 保持“正在思考”，不要排队堆积
             }
+
+            // 只有真正发出的请求才记入去重窗口，否则“忙时被丢掉的点击”
+            // 会把这 1.5 秒白白占住，用户接着重试会被误判成重复。
+            _lastKey = key;
+            _lastKeyTime = Time.unscaledTime;
 
             StartCoroutine(AskRoutine(sessionId, stepIndex, question, lastError, installedParts, onDone));
         }
@@ -256,6 +262,7 @@ namespace BuildItVR.Net
                     {
                         ServerOnline = ok;
                         Debug.Log($"[AIChatClient] 后端状态：{(ok ? "在线" : "离线，进入兜底模式")}");
+                        ServerOnlineChanged?.Invoke(ok);
                     }
                 }
 

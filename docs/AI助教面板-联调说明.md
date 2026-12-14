@@ -9,13 +9,30 @@
 | `Net/ServerConfig.cs` | 后端地址、超时、重试、健康检查间隔 |
 | `Net/ApiModels.cs` | 与后端 `models.py` 一一对应的请求/响应模型 |
 | `Net/AIChatClient.cs` | 发请求：单飞、1.5s 去重、失败重试、健康巡检、断网本地兜底 |
-| `Assistant/AssistantPanel.cs` | 面板控制器：输入、发送、显示答案与来源 |
+| `Assistant/AssistantPanel.cs` | 面板控制器：输入、发送、打字机回显、来源着色 |
 | `Debug/AssistantDebugUI.cs` | IMGUI 调试面板（`BuildItVR → 创建联调测试物体`），只用来证明链路通 |
 | `Debug/AssistantDebugSetup.cs` | 上面那个调试面板的一键创建菜单 |
 
-**缺的只有一样：没有任何 Canvas / prefab，界面根本没摆出来。**
+**原本缺的是界面层：工程里没有任何 Canvas / prefab。**
+现在由 `Scripts/Editor/AssistantPanelBuilder.cs` 一键补齐：搭界面 + 挂脚本 + 连引用 + 中文字体 + 存 prefab。
 
-所以新增 `Scripts/Editor/AssistantPanelBuilder.cs`：一键搭界面 + 挂脚本 + 连引用 + 处理中文字体。
+---
+
+## 两个菜单入口
+
+| 菜单 | 渲染方式 | 用在哪 |
+|---|---|---|
+| **BuildItVR → 创建 AI 助教面板（桌面/录屏）** | Screen Space Overlay，右下角 | 桌面调试、答辩录屏、抓图 |
+| **BuildItVR → 创建 AI 助教面板（VR 世界空间·实验）** | World Space，挂主相机前 1.2m | 头显里能看见面板本体 |
+
+两者用的是**同一套脚本**，只是 Canvas 的渲染模式不同。桌面版跑通了再试 VR 版。
+
+生成物：
+- Canvas + 面板（顶部色条 / 标题 / 状态行 / 可滚动答案区 / 输入框 / 按钮）
+- 挂上 `AIChatClient` + `AssistantPanel`，所有私有引用由 `SerializedObject` 连好，不用手拖
+- `Assets/_Project/Settings/ServerConfig.asset`（默认 `127.0.0.1:8000`）
+- `Assets/_Project/Art/Fonts/SimHei.ttf`（复制系统黑体，动态字体，中文不会变方块）
+- `Assets/_Project/Art/Assistant_UI.prefab` / `Assistant_UI_VR.prefab`
 
 ---
 
@@ -34,24 +51,34 @@ E:\tools\Python\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ### 2. Unity 里点菜单
 
-打开 `client` 工程 → 菜单 **BuildItVR → 创建 AI 助教面板（正式）**
-
-会自动生成：
-- Canvas（右下角面板：标题 / 状态 / 答案区 / 输入框 / 按钮）
-- 挂上 `AIChatClient` + `AssistantPanel` 并连好所有私有引用
-- 配置资产 `Assets/_Project/Settings/ServerConfig.asset`
-- 中文字体 `Assets/_Project/Art/Fonts/SimHei.ttf`（复制自系统黑体，动态字体）
-- 预制体 `Assets/_Project/Art/Assistant_UI.prefab`（交给 A 挂进主场景用）
-
-先用菜单 **BuildItVR → 检查后端连接** 确认能连上。
+打开 `client` 工程 → 菜单 **BuildItVR → 创建 AI 助教面板（桌面/录屏）**
+先用 **BuildItVR → 检查后端连接** 确认能连上，再按 Play。
 
 ### 3. 按 Play 试
 
 输入「内存插哪两个槽？」，回车或点按钮。
 
-- 正常：状态行显示「本地模型 · 900 ms」，答案出现
-- 再问同句：显示「缓存 · 0 ms」
-- 关掉后端再问：显示「本地兜底（离线）」，答案来自 `AIChatClient.LocalLines`
+| 场景 | 状态行显示 | 答案颜色 |
+|---|---|---|
+| 真模型回答 | `本地模型 · 900 ms` | 冷白 |
+| 同一个问题再问 | `缓存命中 · 0 ms` | 冷白 |
+| 后端关了 | `兜底话术 · 0 ms` + 状态行 `后端离线 · 走本地兜底` | **琥珀色** |
+| 请求中途 | `正在思考…`（省略号会动） | — |
+
+> 颜色是有意设计的：**琥珀色 = 这句不是真模型说的**。答辩时老师问「这是 AI 生成的吗」，看颜色就能答，不用翻日志。
+
+---
+
+## 本次优化点（相对 12-01 版）
+
+1. **打字机效果**：答案逐字出现，句号/问号/换行处各停 0.16s，读起来像有人在讲。
+2. **可跳过**：打字过程中按 `空格` / `回车` 直接显示全文（焦点在输入框时不会误触）。VR 手柄可调 `AssistantPanel.SkipTyping()`。
+3. **来源着色**：真模型/缓存=冷白，兜底/离线/Mock=琥珀，状态行同步变色。
+4. **离线可见**：`AIChatClient` 新增 `ServerOnlineChanged` 事件，后端一掉线状态行立刻提示，不再靠猜。
+5. **长答案可滚动**：答案区改成 `ScrollRect + RectMask2D + ContentSizeFitter`，逐字输入时自动跟到底部，超过 4 行也不会被裁掉。
+6. **思考态动画**：等待时显示 `正在思考...`，避免界面看着像卡死。
+7. **交互保护**：等待期间按钮与输入框同时置灰；顺带修了客户端一个去重 bug（忙时被丢弃的请求原先会占住 1.5s 去重窗口，导致紧接着的重试被误判为重复点击）。
+8. **VR 世界空间变体**：同一套逻辑可直接挂到相机前，为头显演示留好位置。
 
 ---
 
@@ -63,7 +90,7 @@ E:\tools\Python\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 FindObjectOfType<BuildItVR.Assistant.AssistantPanel>().SetStep(当前第几步);
 ```
 
-`SetStep` 内部会 `Mathf.Clamp(stepIndex, 1, 8)`，并清空上一步的旧答案。
+`SetStep` 内部会 `Mathf.Clamp(stepIndex, 1, 8)`，停掉正在打的字，并清空上一步的旧答案。
 
 `stepIndex` 1~8 的含义必须和后端 `steps.json` 完全一致（文档 TC-30）：
 
@@ -77,11 +104,12 @@ FindObjectOfType<BuildItVR.Assistant.AssistantPanel>().SetStep(当前第几步);
 
 | 项 | 状态 |
 |---|---|
-| 面板 UI | ✅ 本次补齐 |
-| 中文字体 | ✅ 本次补齐（SimHei 动态字体） |
-| 打字机效果 | ❌ `AssistantPanel` 是直接赋值 `answerText.text`，没有逐字动画（文档 DEL-C-06 要求） |
-| 离线角标 | ⚠️ 有状态文字（在线/兜底），但没有常驻色块角标 |
-| VR 手柄输入法 | ❌ 当前只支持键盘输入，桌面模式可用 |
-| 机器人三态驱动 | ❌ 未接（B 的模型还没做） |
+| 面板 UI / 中文字体 | ✅ 已有 |
+| 打字机效果（DEL-C-06） | ✅ 本次补齐 |
+| 离线可见（着色 + 事件） | ✅ 本次补齐 |
+| 长答案滚动 | ✅ 本次补齐 |
+| **VR 头显里点面板** | ❌ 世界空间面板需要 XR 射线交互（`TrackedDeviceGraphicRaycaster` + 手柄射线），当前只支持鼠标/键盘 |
+| **VR 头显里打字** | ❌ 需要虚拟键盘或语音输入，当前只支持物理键盘 |
+| 机器人三态（待机/思考/讲解）驱动 | ❌ 等 B 的模型做好再接 |
 
-以上四项都在「W2 助手面板」范围里，等 UI 能跑通后再补，一次改一项、改完跑一遍。
+VR 那两项不阻塞本周门禁：桌面按 Play 能问能答，已经满足「完整 8 步 + AI 助教可用」的验收方式。
