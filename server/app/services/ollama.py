@@ -62,6 +62,11 @@ class OllamaClient:
             "model": self.model,
             "messages": messages,
             "stream": False,
+            # qwen3 系列默认会先跑一遍 thinking 链。VR 助教要的是 3 秒内的短答，
+            # 思维链会把 num_predict 预算全部吃掉，导致 message.content 为空串，
+            # 最终被判定为 "Ollama returned an empty answer" 而降级到兜底话术。
+            # 这里显式关闭 thinking，保证正文稳定非空。
+            "think": False,
             "keep_alive": self.keep_alive,
             "options": {
                 "temperature": 0.3,
