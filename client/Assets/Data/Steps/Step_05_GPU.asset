@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc09ccb81be34434cb14649933d928bb, type: 3}
+  m_Name: Step_05_GPU
+  m_EditorClassIdentifier: 
+  stepIndex: 4
+  title: "\u88C5\u663E\u5361"
+  hint: "\u62FF\u8D77\u663E\u5361\uFF0C\u5BF9\u51C6 PCIe \u63D2\u69FD\u6C34\u5E73\u63A8\u5165"
+  errorTip: "\u987A\u5E8F\u4E0D\u5BF9\uFF1A\u5148\u628A\u524D\u9762\u7684\u96F6\u4EF6\u88C5\u5B8C\uFF0C\u518D\u88C5\u663E\u5361\u3002"
+  requiredPartIds:
+  - gpu
+  prerequisitePartIds:
+  - motherboard
+  - cpu
+  - cooler
+  - ram
+  quickQuestions: []

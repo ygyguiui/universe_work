@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d651adaff3d66a4b988d367a19fbca5, type: 3}
+  m_Name: Part_gpu
+  m_EditorClassIdentifier: 
+  partId: gpu
+  displayName: "\u72EC\u7ACB\u663E\u5361"
+  spec: "PCIe \u72EC\u7ACB\u663E\u5361"
+  knowledge: "\u663E\u5361\u63D2\u5728\u4E3B\u677F\u6700\u957F\u7684 PCIe x16 \u63D2\u69FD\u4E0A\uFF0C\u63D2\u5230\u5E95\u4F1A\u542C\u5230\u5361\u6263\u5494\u54D2\u58F0\u3002"
+  socketTag: socket_gpu
+  correctLocalEuler: {x: 0, y: 0, z: 0}
+  angleTolerance: 30
+  shortHint: "\u62FF\u8D77\u663E\u5361\uFF0C\u5BF9\u51C6 PCIe \u63D2\u69FD\u6C34\u5E73\u63A8\u5165"

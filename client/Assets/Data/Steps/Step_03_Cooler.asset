@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc09ccb81be34434cb14649933d928bb, type: 3}
+  m_Name: Step_03_Cooler
+  m_EditorClassIdentifier: 
+  stepIndex: 2
+  title: "\u88C5\u6563\u70ED\u5668"
+  hint: "\u62FF\u8D77\u6563\u70ED\u5668\uFF0C\u6263\u5728\u5DF2\u88C5\u597D\u7684
+    CPU \u4E0A\u65B9"
+  errorTip: "\u987A\u5E8F\u4E0D\u5BF9\uFF1A\u5148\u88C5 CPU\uFF0C\u624D\u80FD\u538B\u4E0A\u6563\u70ED\u5668\u3002"
+  requiredPartIds:
+  - cooler
+  prerequisitePartIds:
+  - motherboard
+  - cpu
+  quickQuestions: []
