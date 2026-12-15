@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "com.coplaydev.unity-mcp": {
-      "version": "file:D:/钉钉/unity-mcp-beta/MCPForUnity",
+      "version": "file:D:/universe/unity_project/unity-mcp-beta/MCPForUnity",
       "depth": 0,
       "source": "local",
       "dependencies": {
