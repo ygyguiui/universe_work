@@ -1,0 +1,21 @@
+[
+  {
+    "version": "v20261218-1",
+    "timestamp": "2026-12-18T21:05:00+08:00",
+    "commit": "5fc2c05ad35f0f26e92f440682c0f867c4eddcc1",
+    "operator": "C",
+    "buildSizeMB": 50.8,
+    "target": "github-pages",
+    "url": "https://cjleiao5.github.io/universe-work-webgl/",
+    "sourceRepo": "https://github.com/cjleiao5/universe-work-webgl",
+    "checks": {
+      "build": "pass (result=Succeeded errors=0 warnings=0 size=53233404)",
+      "index": "200 text/html",
+      "wasm": "200 (webgl.wasm.unityweb 179375 bytes)",
+      "health": "n/a (纯静态 WebGL 演示页，未挂后端)"
+    },
+    "status": "active",
+    "rollbackTo": null,
+    "note": "附加演示通道：Unity WebGL（SampleScene，mhy 清理版）静态托管，不是 PRD 主线 PICO APK"
+  }
+]

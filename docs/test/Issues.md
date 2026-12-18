@@ -19,7 +19,11 @@
 | D-11 | **S1** | 问「扣具随便拧还是有顺序」，答「扣具随便拧」。追查：`entry_to_reference()` 只把 `title/goal/teachingPoint` 喂给模型，把 `keyActions` 里的「对角交替扣紧」丢了 | 同上 | C | ✅ 关闭 | FR-A-03 / TC-37 | 「12/14 收尾提交」 参考资料补「关键动作 / 判定标准」；提示词升 v1.3 加安全红线规则 8 |
 | D-12 | **S1** | 问「CPU 供电插反会烧主板吗」，答「插反不会烧主板」。8b 模型顽固先验，提示词压不住，且这是**会让人真的烧硬件**的答案 | 同上 | C | ✅ 关闭（有兜底） | FR-A-02 / TC-37 | 「12/14 收尾提交」 新增 `app/services/guard.py` 后置拦截，命中危险断言即降级为知识库话术并标 `source=fallback`；6 条单测锁正反例 |
 | D-13 | S3 | `/explain` 第 8 步 `missing_part/case` 的解释是「你漏装了机箱」—— 机箱是第 5 步的事，玩家会莫名其妙 | — | C | ✅ 关闭 | TC-30 | 「12/14 收尾提交」 该条 `cause` 改为「有零件没装到位，POST 按顺序检查时发现缺失」 |
-| D-14 | 环境 | 本机只装了 Unity Hub，**没有 Editor**（工程要求 2022.3.62f3c1）；且全项目（`client`、A 的灰盒工程）都没有 OpenXR / XR Interaction Toolkit，只有内置 `com.unity.modules.xr` 空模块 → **头显演示目前不可行**，计划 §5 的「XR Device Simulator 降级」不成立 | 本机 | 用户 + C | ⬜ 待决策 | 构建包 / 答辩 | 需装 Editor；是否上 OpenXR 要 12/16 M2 定（见 `docs/计划执行版.md` §5） |
+| D-14 | 环境 | 本机只装了 Unity Hub，**没有 Editor**（工程要求 2022.3.62f3c1）；且全项目（`client`、A 的灰盒工程）都没有 OpenXR / XR Interaction Toolkit，只有内置 `com.unity.modules.xr` 空模块 → **头显演示目前不可行**，计划 §5 的「XR Device Simulator 降级」不成立 | 本机 | 用户 + C | 🟡 部分解除 | 构建包 / 答辩 | 2026-12-16 已定位到 `E:\unity working\2022.3.62f3c1` 并成功打包 WebGL（`Succeeded`）；Android/真机仍见 D-16、D-18 |
+| D-15 | S2 | PRD 版本冲突：仓库 `docs/PRD-VR装机模拟.md` v2.1 冻结顺序为「1 CPU · 2 内存 · 3 M.2 · 4 散热 · 5 主板入箱 · 6 电源 · 7 显卡 · 8 POST」，而 12/18 提供的 PRD v1.1（PICO）§4.2 为「1 主板入箱 · 2 CPU · 3 散热器 · 4 内存 · 5 M.2 · 6 显卡 · 7 电源 · 8 POST」；知识库与兜底话术按前者编写。若 A 的 `StepDefinition` 按后者，则问答会整体错位 | 契约 | A + C | ⬜ 待拍板 | TC-30 / FR-33 | 未擅自重编号；对照与映射表见 `docs/api/README.md §8`，确认后按映射 `{5→1,1→2,4→3,2→4,3→5,7→6,6→7,8→8}` 三处同步并复跑 TC-30 |
+| D-16 | **S1**（发布） | 本机 Unity 2022.3.62f3c1 只装了 WebGL 与 Windows 模块，`PlaybackEngines/` 下无 `AndroidPlayer`；`scripts\build_apk.bat` 无法产出 APK | 本机 | C | ⬜ 待修 | C-7 / §11 APK 验收 | Unity Hub → 该版本 → Add modules → Android Build Support（含 SDK/NDK/OpenJDK）后执行 `scripts\build_apk.bat` |
+| D-17 | S2（集成） | `c/server` 与 `main` 分叉（12/18 时 `main` 已领先 6 个提交、含 A/B 新工程与 mhy 分支场景清理）；C 的 `Scripts/Assistant/`、`AssistantPanelBuilder`、`AIChatClient` 新版本**尚未合入 `main`**，因此无法在真实工程里 Play 面板 | 仓库 | A + C | ⬜ 待处理 | 集成 / TC-CLI-01 | 走 PR：以 `main` 为基重放 `c/server` 的 `client/Assets/_Project/Scripts/Assistant` 与 `Net`；合并后跑 `AssistantPanelBuilder` 生成面板并 Play 一次 |
+| D-18 | 环境 | 本机无 `adb`，也无已授权 PICO 设备；`scripts\adb_reverse.bat` 的实跑验证无法在本机完成 | 本机 | C / 用户 | ⬜ 待设备 | TC-AND-04 | 安装 Android Platform-Tools + 连接 PICO 后实跑 |
 
 ---
 
