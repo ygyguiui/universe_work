@@ -78,3 +78,17 @@ Desktop.ini
 
 # 逐请求 JSONL 日志，本地调试产物，不入库
 server/logs/
+
+# ==========================================
+# 5. 构建产物 / 发布 / 签名（C 线）
+# ==========================================
+# 构建产物不进仓库（PRD 铁律 8）
+dist/
+Build/
+Builds/
+builds/
+# 签名文件与密码绝不入库
+*.keystore
+*.jks
+*.unitypackage
+sysinfo.txt
