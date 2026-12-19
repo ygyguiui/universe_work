@@ -159,6 +159,16 @@ def ensure_admin() -> dict[str, Any]:
     username = (settings.admin_username or "admin").strip() or "admin"
     existing = db.get_user_by_username(username)
     if existing and existing.get("is_admin"):
+        # Keep the password in sync with ADMIN_PASSWORD when it is configured:
+        # changing .env and restarting is the documented way to recover a
+        # forgotten admin password.  Only touch the row when it actually
+        # differs, so ordinary restarts do not revoke admin tokens.
+        configured = settings.admin_password or ""
+        if configured and not verify_password(
+            configured, existing["password_salt"], existing["password_hash"]
+        ):
+            digest, salt = hash_password(configured)
+            db.update_user_password(int(existing["id"]), digest, salt)
         return _public(existing)
 
     password = settings.admin_password or ""

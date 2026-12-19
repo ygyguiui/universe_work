@@ -92,3 +92,6 @@ builds/
 *.jks
 *.unitypackage
 sysinfo.txt
+
+# 预览/临时产物
+*.miora

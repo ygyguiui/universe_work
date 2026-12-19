@@ -362,3 +362,28 @@ def test_old_database_is_migrated_with_admin_columns(tmp_path, monkeypatch):
         assert {"is_admin", "disabled"} <= columns
         row = dict(c.execute("SELECT * FROM users WHERE username = 'olduser'").fetchone())
     assert row["is_admin"] == 0 and row["disabled"] == 0
+
+
+def test_ensure_admin_syncs_password_from_settings(client, monkeypatch):
+    """Changing ADMIN_PASSWORD and restarting must update the admin password."""
+    from app.config import Settings
+    from app.services import accounts
+
+    monkeypatch.setattr(
+        accounts, "get_settings", lambda: Settings(admin_username="admin", admin_password="rotated-pass-789")
+    )
+    accounts.ensure_admin()
+
+    assert client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": ADMIN_PASS}
+    ).status_code == 401
+    ok = client.post("/api/v1/auth/login", json={"username": "admin", "password": "rotated-pass-789"})
+    assert ok.status_code == 200
+    assert ok.json()["isAdmin"] is True
+
+    # Restore the shared fixture password for any later test in this session.
+    monkeypatch.undo()
+    accounts.ensure_admin()
+    assert client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": ADMIN_PASS}
+    ).status_code == 200
