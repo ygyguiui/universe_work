@@ -27,5 +27,11 @@ namespace BuildItVR.Net
         public string ExplainUrl => baseUrl.TrimEnd('/') + "/api/v1/assistant/explain";
         public string FinishUrl => baseUrl.TrimEnd('/') + "/api/v1/session/finish";
         public string HealthUrl => baseUrl.TrimEnd('/') + "/api/v1/health";
+
+        // 账号接口（与 server/app/routers/auth.py 对应）
+        public string RegisterUrl => baseUrl.TrimEnd('/') + "/api/v1/auth/register";
+        public string LoginUrl => baseUrl.TrimEnd('/') + "/api/v1/auth/login";
+        public string LogoutUrl => baseUrl.TrimEnd('/') + "/api/v1/auth/logout";
+        public string MeUrl => baseUrl.TrimEnd('/') + "/api/v1/auth/me";
     }
 }

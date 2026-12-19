@@ -210,6 +210,14 @@ namespace BuildItVR.Net
                             break;
                         }
 
+                        if (request.responseCode == 401)
+                        {
+                            // REQUIRE_AUTH=true 且未登录（或令牌被吊销）时后端返回 401。
+                            Debug.LogWarning("[AIChatClient] 后端要求登录（401）：请先在登录面板登录账号。");
+                            result = new AiAnswer("需要先登录账号才能提问，请在登录面板登录后再试。", AiSource.Local, 0);
+                            break;
+                        }
+
                         bool retryable = request.result == UnityWebRequest.Result.ConnectionError ||
                                          request.responseCode == 0;
                         if (!retryable || attempt == config.retryCount)
@@ -319,6 +327,12 @@ namespace BuildItVR.Net
             request.uploadHandler = new UploadHandlerRaw(raw);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
+            // 登录后自动带令牌：后端据此把问答记录记到该账号名下；
+            // 未登录时照旧发匿名请求（REQUIRE_AUTH=false 的默认行为）。
+            if (AuthSession.IsLoggedIn)
+            {
+                request.SetRequestHeader("Authorization", "Bearer " + AuthSession.Token);
+            }
             request.timeout = Mathf.CeilToInt(config.timeoutSec);
             return request;
         }

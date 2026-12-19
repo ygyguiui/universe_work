@@ -162,6 +162,7 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/session/finish \
 - `ServerConfig.baseUrl` 默认 `http://127.0.0.1:8000`，设置页可改（FR-42，不需重打包）；
 - `AIChatClient`：UnityWebRequest + 3 s 超时 + 1.5 s 去重 + 失败切 `Resources/Fallback/fallback_zh.json`；
 - `AssistantPanel.SetStep(stepIndex)` 由 A 的 8 步状态机驱动（见 `docs/AI助教面板-联调说明.md`）。
+- 账号：`AuthClient`（注册/登录/登出）+ `AuthSession`（`PlayerPrefs` 存 token）+ `AuthPanel`（登录面板，菜单 `BuildItVR → 创建账号登录面板` 生成）；登录后 `AIChatClient` 自动在请求头带 `Authorization: Bearer <token>`，401 时提示登录而不重试。详见 `docs/客户端登录说明.md`。
 
 ## 8. 已知契约差异（需 A / C 现场拍板）
 

@@ -30,8 +30,8 @@ namespace BuildItVR.EditorTools
     {
         const string PrefabPath = "Assets/_Project/Art/Assistant_UI.prefab";
         const string WorldPrefabPath = "Assets/_Project/Art/Assistant_UI_VR.prefab";
-        const string ConfigPath = "Assets/_Project/Settings/ServerConfig.asset";
-        const string FontPath = "Assets/_Project/Art/Fonts/SimHei.ttf";
+        internal const string ConfigPath = "Assets/_Project/Settings/ServerConfig.asset";
+        internal const string FontPath = "Assets/_Project/Art/Fonts/SimHei.ttf";
         const string RootName = "AI_Assistant";
         const string WorldRootName = "AI_Assistant_VR";
 
@@ -303,14 +303,14 @@ namespace BuildItVR.EditorTools
         }
 
         // ---------- 工具函数 ----------
-        static GameObject NewChild(string name, Transform parent)
+        internal static GameObject NewChild(string name, Transform parent)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             return go;
         }
 
-        static Text MakeText(Transform parent, string name, string content, int size, Color color, Font font)
+        internal static Text MakeText(Transform parent, string name, string content, int size, Color color, Font font)
         {
             var go = NewChild(name, parent);
             var t = go.AddComponent<Text>();
@@ -327,7 +327,7 @@ namespace BuildItVR.EditorTools
             return t;
         }
 
-        static void Place(RectTransform rt, Vector2 pos, Vector2 size)
+        internal static void Place(RectTransform rt, Vector2 pos, Vector2 size)
         {
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.zero;
@@ -336,7 +336,7 @@ namespace BuildItVR.EditorTools
             rt.sizeDelta = size;
         }
 
-        static void Stretch(RectTransform rt, float left, float bottom, float right, float top)
+        internal static void Stretch(RectTransform rt, float left, float bottom, float right, float top)
         {
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
@@ -345,13 +345,13 @@ namespace BuildItVR.EditorTools
             rt.offsetMax = new Vector2(-right, -top);
         }
 
-        static void EnsureEventSystem()
+        internal static void EnsureEventSystem()
         {
             if (UnityEngine.Object.FindObjectOfType<EventSystem>() != null) return;
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         }
 
-        static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             if (string.IsNullOrEmpty(path) || AssetDatabase.IsValidFolder(path)) return;
             string parent = Path.GetDirectoryName(path);
@@ -364,7 +364,7 @@ namespace BuildItVR.EditorTools
             }
         }
 
-        static ServerConfig EnsureServerConfig()
+        internal static ServerConfig EnsureServerConfig()
         {
             var existing = AssetDatabase.LoadAssetAtPath<ServerConfig>(ConfigPath);
             if (existing != null) return existing;
@@ -377,7 +377,7 @@ namespace BuildItVR.EditorTools
         }
 
         /// <summary>把系统中文字体复制进工程，作为动态字体资产（否则 uGUI 中文全是方块）。</summary>
-        static Font EnsureCjkFont()
+        internal static Font EnsureCjkFont()
         {
             var existing = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
             if (existing != null) return existing;
