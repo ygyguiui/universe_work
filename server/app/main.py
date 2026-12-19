@@ -16,9 +16,10 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_settings
-from app.routers import assistant, health, session
+from app.routers import assistant, auth, health, session
 from app.services.ai import close_ai_service, get_ai_service
 
 settings = get_settings()
@@ -55,6 +56,22 @@ app.add_middleware(
 app.include_router(assistant.router)
 app.include_router(session.router)
 app.include_router(health.router)
+app.include_router(auth.auth_router)
+app.include_router(auth.me_router)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(_: Request, exc: StarletteHTTPException):
+    detail = exc.detail
+    if isinstance(detail, dict) and "error" in detail:
+        content = {"ok": False, "error": detail["error"], "detail": detail.get("detail")}
+    else:
+        content = {"ok": False, "error": "http_error", "detail": str(detail)}
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=content,
+        headers=getattr(exc, "headers", None),
+    )
 
 
 @app.exception_handler(RequestValidationError)
@@ -88,5 +105,6 @@ async def root():
         "version": settings.app_version,
         "docs": "/docs",
         "health": "/api/v1/health",
+        "accounts": "/api/v1/auth/login",
         "mockMode": settings.mock_mode,
     }

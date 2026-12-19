@@ -39,6 +39,15 @@ class Settings(BaseSettings):
     cache_ttl_sec: int = 600
     cache_max: int = 200
 
+    # SQLite file for accounts and assistant records.  Relative paths are
+    # resolved against the server/ directory.  The file stays on the host
+    # machine that runs this service; other LAN devices only talk HTTP.
+    db_path: str = "data/app.db"
+    # When true, /ask /explain /finish require a valid Bearer token.
+    # Default false keeps the frozen client contract working during the demo.
+    require_auth: bool = False
+    token_ttl_days: int = 30
+
     # Comma-separated origins for the optional web demo. Unity does not need CORS.
     allow_origins: str = "*"
 
@@ -51,6 +60,11 @@ class Settings(BaseSettings):
     @property
     def log_path(self) -> Path:
         path = Path(self.log_dir)
+        return path if path.is_absolute() else BASE_DIR / path
+
+    @property
+    def db_file(self) -> Path:
+        path = Path(self.db_path)
         return path if path.is_absolute() else BASE_DIR / path
 
     @property

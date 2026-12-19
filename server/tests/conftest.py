@@ -5,6 +5,16 @@ from pathlib import Path
 os.environ["MOCK_MODE"] = "true"
 os.environ["LOG_DIR"] = str(Path(__file__).resolve().parent / "_logs")
 
+# Every test session starts from an empty SQLite file so account and record
+# assertions are deterministic.
+_DATA_DIR = Path(__file__).resolve().parent / "_data"
+_DATA_DIR.mkdir(exist_ok=True)
+for _name in ("test.db", "test.db-wal", "test.db-shm"):
+    _path = _DATA_DIR / _name
+    if _path.exists():
+        _path.unlink()
+os.environ["DB_PATH"] = str(_DATA_DIR / "test.db")
+
 import pytest
 from fastapi.testclient import TestClient
 

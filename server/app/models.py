@@ -89,3 +89,67 @@ class ErrorResponse(BaseModel):
     ok: bool = False
     error: str
     detail: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Accounts and persisted records (added 2026-12-19)
+# ---------------------------------------------------------------------------
+
+
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_]+$")
+    password: str = Field(min_length=6, max_length=128)
+    displayName: str = Field(default="", max_length=32)
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=32)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class AccountResponse(BaseModel):
+    userId: int
+    username: str
+    displayName: str
+    token: str
+    expiresAt: str
+
+
+class UserStats(BaseModel):
+    askCount: int
+    explainCount: int
+    finishCount: int
+    bestScore: int | None = None
+    lastScore: int | None = None
+    lastActiveAt: str | None = None
+
+
+class MeResponse(BaseModel):
+    userId: int
+    username: str
+    displayName: str
+    createdAt: str
+    stats: UserStats
+
+
+class RecordItem(BaseModel):
+    type: Literal["ask", "explain", "finish"]
+    id: int
+    createdAt: str
+    stepIndex: int | None = None
+    text: str
+    response: str
+    source: str
+    fallback: bool
+    latencyMs: int
+
+
+class RecordsResponse(BaseModel):
+    items: list[RecordItem]
+    total: int
+    limit: int
+    offset: int
+
+
+class OkResponse(BaseModel):
+    ok: bool = True

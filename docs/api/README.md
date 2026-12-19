@@ -171,3 +171,52 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/session/finish \
   1 主板入箱 · 2 CPU · 3 散热器 · 4 内存 · 5 M.2 · 6 显卡 · 7 电源+接线 · 8 POST。
 - 知识库 `steps.json / errors.json / faq.json` 与 `fallback_zh.json` 目前按**仓库 v2.1（v2.0 物理顺序）**编写，TC-30 7/7 通过；两份 PRD 的映射关系见仓库 PRD §5.2.2 末列。
 - 未确认 A 的 `StepDefinition` 采用哪一套之前，**不擅自重编号**（铁律 7：改编号须三处同步 + TC-30 + A 会签）。现场联调第一件事：打开 A 的状态机确认 `stepIndex` 语义，若按 PRD v1.1，则按映射 `{5→1, 1→2, 4→3, 2→4, 3→5, 7→6, 6→7, 8→8}` 同步重排知识库并重导兜底话术。
+
+## 9. 账号与数据持久化（2026-12-19 新增，向后兼容）
+
+> 需求：每台设备登录后都有自己的账号，问答 / 解释 / 结算记录全部落库；多台设备共用一套数据。
+> 方案：**一台主机跑后端 + SQLite（`server/data/app.db`）**，其他设备走局域网 HTTP；数据文件只在主机上。详见 `docs/账号与数据存储说明.md`。
+
+### 9.1 新增端点
+
+| 方法 | 路径 | 说明 | 鉴权 |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | 注册：`username`（3–32 位字母/数字/下划线）、`password`（≥6 位）、`displayName` 可选；返回 `userId/username/displayName/token/expiresAt` | 无 |
+| POST | `/api/v1/auth/login` | 登录换令牌；用户名不区分大小写；错误返回 401 `invalid_credentials` | 无 |
+| POST | `/api/v1/auth/logout` | 注销当前令牌（幂等） | Bearer |
+| GET | `/api/v1/auth/me` | 当前账号 + 统计 `stats{askCount, explainCount, finishCount, bestScore, lastScore, lastActiveAt}` | Bearer |
+| GET | `/api/v1/me/records` | 我的记录，参数 `limit`（1–200，默认 50）、`offset`、`type=ask|explain|finish`；按时间倒序 | Bearer |
+
+```bash
+# 注册并拿到 token
+TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"student01","password":"secret123","displayName":"同学A"}' | python -c "import sys,json;print(json.load(sys.stdin)['token'])")
+
+# 带令牌提问（记录会记到该账号名下）
+curl -s -X POST http://127.0.0.1:8000/api/v1/assistant/ask \
+  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
+  -d '{"sessionId":"s_demo","stepIndex":1,"question":"铜柱怎么对齐"}'
+
+# 查我的记录与统计
+curl -s http://127.0.0.1:8000/api/v1/me/records -H "Authorization: Bearer $TOKEN"
+curl -s http://127.0.0.1:8000/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
+```
+
+### 9.2 对原 4 个端点的影响（零破坏）
+
+- 请求与响应字段**不变**；`Authorization: Bearer <token>` 是**可选**的：带了就记到该账号名下，不带按匿名记录（`user_id=NULL`，不归属任何人）。
+- `REQUIRE_AUTH=true` 时匿名调用 `/ask`、`/explain`、`/finish` 返回 401 `unauthorized`；默认 `false`，保持客户端冻结契约与现有 37 条测试不变。
+- 落库失败只写日志、不阻断回答（持久化是增强，不是回答的前置条件）。
+
+### 9.3 数据表（`server/data/app.db`）
+
+`users`（用户名唯一、PBKDF2-HMAC-SHA256 加盐 12 万次哈希）、`auth_tokens`（不透明随机令牌，默认 30 天）、`ask_records`、`explain_records`、`finish_records`（均含 `user_id`、`session_id`、`source`、`fallback`、`latency_ms`、`created_at`）。WAL 模式 + 5 s busy_timeout，多设备并发读、单写不锁死。
+
+### 9.4 多台设备接入（同一局域网）
+
+1. 主机：运行 `server\start-lan.bat`（等价 `uvicorn --host 0.0.0.0 --port 8000`），窗口保持打开；
+2. 主机查 IP：`ipconfig` 看 IPv4（如 `192.168.1.20`）；首次可能需放行防火墙：
+   `netsh advfirewall firewall add rule name="BuildItVR 8000" dir=in action=allow protocol=TCP localport=8000`
+3. 其他设备：浏览器/curl 先验 `http://192.168.1.20:8000/api/v1/health`；Unity 客户端把 `ServerConfig.baseUrl` 改成 `http://192.168.1.20:8000`；
+4. 所有设备的账号与记录都写进主机那一个 `app.db`，备份/迁移只拷这一个文件（先停服务再拷，或 `sqlite3 app.db ".backup ..."`）。

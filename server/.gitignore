@@ -11,6 +11,10 @@ __pycache__/
 logs/
 *.jsonl
 
+# SQLite data (accounts + records) and test fixtures
+data/
+tests/_data/
+
 # IDE
 .idea/
 .vscode/
