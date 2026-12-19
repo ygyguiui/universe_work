@@ -19,7 +19,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_settings
-from app.routers import assistant, auth, health, session
+from app.routers import admin, assistant, auth, health, session
+from app.services import accounts
 from app.services.ai import close_ai_service, get_ai_service
 
 settings = get_settings()
@@ -27,6 +28,8 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    # Make sure the built-in administrator for /admin exists before serving.
+    accounts.ensure_admin()
     await get_ai_service().startup()
     try:
         yield
@@ -58,6 +61,8 @@ app.include_router(session.router)
 app.include_router(health.router)
 app.include_router(auth.auth_router)
 app.include_router(auth.me_router)
+app.include_router(admin.admin_router)
+app.include_router(admin.page_router)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -106,5 +111,6 @@ async def root():
         "docs": "/docs",
         "health": "/api/v1/health",
         "accounts": "/api/v1/auth/login",
+        "admin": "/admin",
         "mockMode": settings.mock_mode,
     }

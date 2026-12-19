@@ -48,6 +48,13 @@ class Settings(BaseSettings):
     require_auth: bool = False
     token_ttl_days: int = 30
 
+    # Built-in administrator for the web console (/admin).  On startup the
+    # server makes sure a user with ADMIN_USERNAME exists and is flagged as
+    # admin.  If ADMIN_PASSWORD is empty a random one is generated once and
+    # written to data/ADMIN_PASSWORD.txt.
+    admin_username: str = "admin"
+    admin_password: str = ""
+
     # Comma-separated origins for the optional web demo. Unity does not need CORS.
     allow_origins: str = "*"
 

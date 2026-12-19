@@ -69,6 +69,7 @@ def _public(user: dict[str, Any]) -> dict[str, Any]:
         "username": user["username"],
         "displayName": user["display_name"] or user["username"],
         "createdAt": user["created_at"],
+        "isAdmin": bool(user.get("is_admin", 0)),
     }
 
 
@@ -106,6 +107,8 @@ def login(username: str, password: str) -> dict[str, Any]:
     ok = verify_password(password, stored_salt, stored_hash)
     if not user or not ok:
         raise AccountError(401, "invalid_credentials", "用户名或密码错误")
+    if user.get("disabled"):
+        raise AccountError(403, "account_disabled", "账号已被管理员停用")
     token, expires_at = _issue_token(int(user["id"]))
     result = _public(user)
     result.update({"token": token, "expiresAt": expires_at})
@@ -122,7 +125,9 @@ def authenticate(token: str | None) -> dict[str, Any] | None:
         db.delete_token(token)
         return None
     user = db.get_user_by_id(int(row["user_id"]))
-    return _public(user) if user else None
+    if not user or user.get("disabled"):
+        return None
+    return _public(user)
 
 
 def logout(token: str | None) -> None:
@@ -137,3 +142,60 @@ def profile(user_id: int) -> dict[str, Any]:
     result = _public(user)
     result["stats"] = db.user_stats(user_id)
     return result
+
+
+# ---------------------------------------------------------------------------
+# administration
+# ---------------------------------------------------------------------------
+
+def ensure_admin() -> dict[str, Any]:
+    """Make sure the configured administrator account exists.
+
+    Called on startup.  If ``ADMIN_PASSWORD`` is empty a random password is
+    generated once and written to ``data/ADMIN_PASSWORD.txt`` next to the
+    SQLite file so the operator can log in to the web console.
+    """
+    settings = get_settings()
+    username = (settings.admin_username or "admin").strip() or "admin"
+    existing = db.get_user_by_username(username)
+    if existing and existing.get("is_admin"):
+        return _public(existing)
+
+    password = settings.admin_password or ""
+    generated = False
+    if not password:
+        password = secrets.token_urlsafe(12)
+        generated = True
+    digest, salt = hash_password(password)
+
+    if existing:
+        db.update_user_password(int(existing["id"]), digest, salt)
+        db.set_user_admin(int(existing["id"]), True)
+        user_id = int(existing["id"])
+    else:
+        user_id = db.create_user(username, "管理员", digest, salt, _iso(_now()))
+        db.set_user_admin(user_id, True)
+
+    if generated:
+        try:
+            path = settings.db_file.parent / "ADMIN_PASSWORD.txt"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                f"username={username}\npassword={password}\n"
+                "（首次启动时自动生成；修改 .env 的 ADMIN_PASSWORD 并重启后以新密码为准）\n",
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
+
+    user = db.get_user_by_id(user_id) or {}
+    return _public(user)
+
+
+def change_password(user_id: int, new_password: str) -> None:
+    if len(new_password) < 6:
+        raise AccountError(422, "weak_password", "密码至少 6 位")
+    if len(new_password) > 128:
+        raise AccountError(422, "invalid_password", "密码不能超过 128 位")
+    digest, salt = hash_password(new_password)
+    db.update_user_password(user_id, digest, salt)

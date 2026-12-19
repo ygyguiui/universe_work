@@ -14,6 +14,9 @@ for _name in ("test.db", "test.db-wal", "test.db-shm"):
     if _path.exists():
         _path.unlink()
 os.environ["DB_PATH"] = str(_DATA_DIR / "test.db")
+# Fixed administrator credentials so the admin console tests are deterministic.
+os.environ["ADMIN_USERNAME"] = "admin"
+os.environ["ADMIN_PASSWORD"] = "admin-test-pass"
 
 import pytest
 from fastapi.testclient import TestClient

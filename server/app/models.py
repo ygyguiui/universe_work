@@ -5,7 +5,7 @@ added later; existing fields must not be renamed or removed without a version
 bump.
 """
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -113,6 +113,7 @@ class AccountResponse(BaseModel):
     displayName: str
     token: str
     expiresAt: str
+    isAdmin: bool = False
 
 
 class UserStats(BaseModel):
@@ -129,6 +130,7 @@ class MeResponse(BaseModel):
     username: str
     displayName: str
     createdAt: str
+    isAdmin: bool = False
     stats: UserStats
 
 
@@ -153,3 +155,76 @@ class RecordsResponse(BaseModel):
 
 class OkResponse(BaseModel):
     ok: bool = True
+
+
+# Admin console (added 2026-12-19)
+class AdminUserItem(BaseModel):
+    userId: int
+    username: str
+    displayName: str
+    isAdmin: bool
+    disabled: bool
+    createdAt: str
+    askCount: int
+    explainCount: int
+    finishCount: int
+    bestScore: int | None = None
+    lastActiveAt: str | None = None
+
+
+class AdminUsersResponse(BaseModel):
+    items: list[AdminUserItem]
+    total: int
+    limit: int
+    offset: int
+
+
+class AdminUserUpdate(BaseModel):
+    disabled: bool | None = None
+    displayName: str | None = None
+
+
+class AdminResetPasswordRequest(BaseModel):
+    newPassword: str
+
+
+class AdminRecordItem(BaseModel):
+    type: Literal["ask", "explain", "finish"]
+    id: int
+    userId: int | None = None
+    username: str | None = None
+    displayName: str | None = None
+    createdAt: str
+    stepIndex: int | None = None
+    text: str
+    response: str
+    source: str
+    fallback: bool
+    latencyMs: int
+
+
+class AdminRecordsResponse(BaseModel):
+    items: list[AdminRecordItem]
+    total: int
+    limit: int
+    offset: int
+
+
+class AdminOverview(BaseModel):
+    totalUsers: int
+    activeUsers: int
+    disabledUsers: int
+    adminUsers: int
+    totalRecords: int
+    askCount: int
+    explainCount: int
+    finishCount: int
+    anonymousRecords: int
+    fallbackCount: int
+    fallbackRate: float
+    avgLatencyMs: float
+    todayRecords: int
+    todayUsers: int
+    last7Days: list[dict[str, Any]]
+    sourceBreakdown: dict[str, int]
+    recentUsers: list[AdminUserItem]

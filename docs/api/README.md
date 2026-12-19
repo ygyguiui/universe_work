@@ -220,3 +220,32 @@ curl -s http://127.0.0.1:8000/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
    `netsh advfirewall firewall add rule name="BuildItVR 8000" dir=in action=allow protocol=TCP localport=8000`
 3. 其他设备：浏览器/curl 先验 `http://192.168.1.20:8000/api/v1/health`；Unity 客户端把 `ServerConfig.baseUrl` 改成 `http://192.168.1.20:8000`；
 4. 所有设备的账号与记录都写进主机那一个 `app.db`，备份/迁移只拷这一个文件（先停服务再拷，或 `sqlite3 app.db ".backup ..."`）。
+
+## 10. 管理后台（2026-12-19 新增）
+
+> 网页地址：`http://<主机IP>:8000/admin`，用 `.env` 里 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 配置的管理员账号登录。完整说明见 `docs/管理后台说明.md`。
+
+### 10.1 鉴权
+
+- 与普通账号同一套 Bearer 令牌：`POST /api/v1/auth/login` 的响应新增 `isAdmin` 字段（注册、`/auth/me` 同样返回），为 `true` 才能调用 `/api/v1/admin/*`。
+- 未带令牌 → 401 `unauthorized`；普通账号 → 403 `forbidden`。
+- 启动时自动确保 `ADMIN_USERNAME` 对应的管理员存在；`.env` 未设 `ADMIN_PASSWORD` 时随机生成并写入 `server/data/ADMIN_PASSWORD.txt`。
+
+### 10.2 端点
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/admin` | 单文件管理后台页面（自包含、无外部依赖，不在 OpenAPI 中） |
+| GET | `/api/v1/admin/overview` | 概览：用户数 / 记录数 / 今日 / 降级率 / 平均耗时 / 近 7 天 / 来源分布 / 最近注册 |
+| GET | `/api/v1/admin/users?q=&limit=&offset=` | 用户列表，含问答/解释/结算计数、最高分、最近活跃 |
+| PATCH | `/api/v1/admin/users/{userId}` | `{"disabled": true|false}` 停用/启用（停用即吊销全部令牌、登录 403）；`{"displayName": "..."}` 改昵称 |
+| POST | `/api/v1/admin/users/{userId}/reset-password` | `{"newPassword": "..."}` 重置密码并吊销旧令牌 |
+| DELETE | `/api/v1/admin/users/{userId}` | 删除账号（历史记录保留为匿名） |
+| GET | `/api/v1/admin/records?type=&userId=&q=&limit=&offset=` | 全部账号 + 匿名记录，支持类型、用户、关键词筛选 |
+| GET | `/api/v1/admin/records/export.csv?type=&userId=&q=` | 导出 CSV（UTF-8 BOM，≤5000 行，防公式注入） |
+
+### 10.3 兼容性
+
+- 原 4 个端点、账号端点字段均未改动；仅新增可选字段 `isAdmin` 与新路由。
+- `users` 表新增 `is_admin`、`disabled` 两列；旧数据库首次连接时自动 `ALTER TABLE` 迁移，老账号成为普通用户。
+- 管理员不能停用 / 删除自己（400 `cannot_disable_self` / `cannot_delete_self`）。

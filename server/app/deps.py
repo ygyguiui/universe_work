@@ -49,3 +49,20 @@ def require_user(authorization: str | None = Header(default=None)) -> dict[str, 
 
 def bearer_token(authorization: str | None = Header(default=None)) -> str | None:
     return _extract_token(authorization)
+
+
+def require_admin(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """Only accounts flagged as admin may reach /api/v1/admin/*."""
+    token = _extract_token(authorization)
+    user = accounts.authenticate(token)
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail={"error": "unauthorized", "detail": "请先以管理员账号登录"},
+        )
+    if not user.get("isAdmin"):
+        raise HTTPException(
+            status_code=403,
+            detail={"error": "forbidden", "detail": "需要管理员账号"},
+        )
+    return user
