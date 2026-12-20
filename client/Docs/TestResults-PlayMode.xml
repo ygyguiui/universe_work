@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-19 11:46:34Z" end-time="2026-12-19 11:46:45Z" duration="10.9297979">
+  <test-suite type="TestSuite" id="1000" name="My project (16)" fullname="My project (16)" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 11:46:34Z" end-time="2026-12-19 11:46:45Z" duration="10.929798" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1005" name="Starforge.PlayModeTests.dll" fullname="D:/unity hub/Project/My project (16)/Library/ScriptAssemblies/Starforge.PlayModeTests.dll" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 11:46:34Z" end-time="2026-12-19 11:46:45Z" duration="10.922681" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="19540" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+      </properties>
+      <test-suite type="TestSuite" id="1006" name="Starforge" fullname="Starforge" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 11:46:34Z" end-time="2026-12-19 11:46:45Z" duration="10.922105" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties>
+          <property name="platform" value="PlayMode" />
+        </properties>
+        <test-suite type="TestSuite" id="1007" name="Tests" fullname="Starforge.Tests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 11:46:34Z" end-time="2026-12-19 11:46:45Z" duration="10.921684" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties>
+            <property name="platform" value="PlayMode" />
+          </properties>
+          <test-suite type="TestFixture" id="1001" name="StarforgeFlowTests" fullname="Starforge.Tests.StarforgeFlowTests" classname="Starforge.Tests.StarforgeFlowTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 11:46:34Z" end-time="2026-12-19 11:46:45Z" duration="10.920487" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties>
+              <property name="platform" value="PlayMode" />
+            </properties>
+            <test-case id="1003" name="AssemblyRules_RequireMotherboardFirstAndBothPowerCables" fullname="Starforge.Tests.StarforgeFlowTests.AssemblyRules_RequireMotherboardFirstAndBothPowerCables" methodname="AssemblyRules_RequireMotherboardFirstAndBothPowerCables" classname="Starforge.Tests.StarforgeFlowTests" runstate="Runnable" seed="123887511" result="Passed" start-time="2026-12-19 11:46:34Z" end-time="2026-12-19 11:46:35Z" duration="1.013215" asserts="0">
+              <properties>
+                <property name="platform" value="PlayMode" />
+              </properties>
+            </test-case>
+            <test-case id="1002" name="Catalogue_Follows_BrandAndQuantityRules" fullname="Starforge.Tests.StarforgeFlowTests.Catalogue_Follows_BrandAndQuantityRules" methodname="Catalogue_Follows_BrandAndQuantityRules" classname="Starforge.Tests.StarforgeFlowTests" runstate="Runnable" seed="66633093" result="Passed" start-time="2026-12-19 11:46:35Z" end-time="2026-12-19 11:46:36Z" duration="1.017031" asserts="0">
+              <properties>
+                <property name="platform" value="PlayMode" />
+              </properties>
+            </test-case>
+            <test-case id="1004" name="FullJourney_Portal_Shopping_Assembly_And_Boot" fullname="Starforge.Tests.StarforgeFlowTests.FullJourney_Portal_Shopping_Assembly_And_Boot" methodname="FullJourney_Portal_Shopping_Assembly_And_Boot" classname="Starforge.Tests.StarforgeFlowTests" runstate="Runnable" seed="1786392141" result="Passed" start-time="2026-12-19 11:46:36Z" end-time="2026-12-19 11:46:45Z" duration="8.876206" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="platform" value="PlayMode" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

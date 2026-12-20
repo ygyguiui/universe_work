@@ -4,8 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
-  m_configObjects:
-    Unity.XR.PICO.LivePreview.Settings: {fileID: 11400000, guid: c1431f822f38ca34e8d55d46f4c7fca9, type: 2}
-    Unity.XR.PXR.Settings: {fileID: 11400000, guid: 5913c9514fb95d045ad3d06d5b1aee70, type: 2}
-    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 61d41046926036a4c952570d19deafdc, type: 2}
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/Main.unity
+    guid: f712b7adc21bcdb4f835cbc50a1765b5
+  m_configObjects: {}
