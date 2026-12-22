@@ -292,6 +292,7 @@ namespace Starforge
             Eps8Connected = false;
             // The editor may keep statics alive between play sessions, so the 8-step cursor must follow a state reset.
             BuildFlow.ResetAll();
+            AssemblyActions.ResetAll();
             Raise();
         }
 

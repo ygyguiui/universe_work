@@ -32,6 +32,7 @@ namespace Starforge
         private GameUI ui;
         private GameAudio audioFx;
         private AssemblyDragController dragController;
+        private FirstPersonHands firstPersonHands;
         private UiMode mode = UiMode.Normal;
         private bool introLocked = true;
         private bool transitioning;
@@ -78,6 +79,9 @@ namespace Starforge
             dragController = GetComponent<AssemblyDragController>();
             if (dragController == null) dragController = gameObject.AddComponent<AssemblyDragController>();
             dragController.Initialize(this, cam, studio.caseController, studio.partsBench, ui);
+            firstPersonHands = GetComponent<FirstPersonHands>();
+            if (firstPersonHands == null) firstPersonHands = gameObject.AddComponent<FirstPersonHands>();
+            firstPersonHands.Initialize(this, cam);
             ui.SetTransition(1f, "ORBITAL WORKSHOP", "星隙工坊  //  STARFORGE LAB · BAY 07", UITheme.Cyan);
             ui.ShowHud(true);
             ui.SetRoomTag("ORBITAL STATION  //  SECTOR 07  ·  星隙工坊");
@@ -310,7 +314,94 @@ namespace Starforge
                 case InteractionKind.SidePanel:
                     HandleSidePanel();
                     break;
+                case InteractionKind.SubAction:
+                    PerformSubAction(it);
+                    break;
             }
+        }
+
+        /// <summary>Player clicked a procedural hands-on anchor (load lever / DIMM latch / mounting screw / press point).</summary>
+        private void PerformSubAction(Interactable it)
+        {
+            if (it == null || mode != UiMode.Normal || transitioning || CurrentRoom != "studio") return;
+            if (GameState.Powered || BuildFlow.Complete) return;
+            if (studio == null || studio.caseController == null) return;
+            PartCategory cat = it.category;
+            SubActionDef expected = AssemblyActions.Expected(cat, it.actionKey);
+            if (expected == null) return;
+            string orderReason;
+            if (!BuildFlow.CheckOrder(cat, out orderReason))
+            {
+                if (audioFx != null) audioFx.Error();
+                if (ui != null) ui.ShowToast(orderReason, UITheme.Amber, 2.4f);
+                return;
+            }
+            SubActionDef performed;
+            bool cycleFinished;
+            if (!AssemblyActions.TryPerform(cat, it.actionKey, out performed, out cycleFinished)) return;
+            switch (performed.kind)
+            {
+                case SubActionKind.LeverUp:
+                case SubActionKind.LeverDown:
+                    if (audioFx != null) audioFx.Lever();
+                    break;
+                case SubActionKind.Screw:
+                    if (audioFx != null) audioFx.Screw();
+                    break;
+                default:
+                    if (audioFx != null) audioFx.Latch();
+                    break;
+            }
+            if (cycleFinished)
+            {
+                // The last fixing action locks the part in: hand over to the authoritative install path.
+                CompleteAssemblyInstall(cat);
+                if (ui != null && !string.IsNullOrEmpty(performed.doneText))
+                    ui.ShowToast(performed.doneText + "  ·  " + NextStepHint(), UITheme.Good, 2.5f);
+                return;
+            }
+            RefreshUiOnly();
+            UpdateObjective();
+            if (ui != null && !string.IsNullOrEmpty(performed.doneText))
+                ui.ShowToast(performed.doneText, Catalog.CategoryColor(cat), 2.2f);
+        }
+
+        /// <summary>The part dropped into its bay; it stays pending in the case until its fixing sub-actions are finished.</summary>
+        public bool BeginSeatedInstall(PartCategory category)
+        {
+            if (mode != UiMode.Normal || transitioning) return false;
+            if (studio == null || studio.caseController == null) return false;
+            if (!AssemblyActions.MarkSeated(category)) return false;
+            studio.caseController.SetPendingSeat(category, AssemblyActions.CurrentCycle(category));
+            // The bench hides the part automatically while AssemblyActions reports the seat as pending.
+            if (studio.partsBench != null) studio.partsBench.RefreshFromState();
+            if (audioFx != null) audioFx.Install();
+            RefreshUiOnly();
+            UpdateObjective();
+            if (ui != null)
+            {
+                SubActionDef post = AssemblyActions.CurrentPost(category);
+                PartSpec spec = GameState.GetSelected(category);
+                string name = spec != null ? spec.shortName : Catalog.CategoryName(category);
+                ui.ShowToast(name + " 已就位  ·  下一步：" + (post != null ? post.label : "固定到位"), Catalog.CategoryColor(category), 2.6f);
+            }
+            return true;
+        }
+
+        /// <summary>Editor-QA only: run a sub-action through the exact same state machine a reticle click uses.</summary>
+        public bool QaPerformSubAction(string anchorKey)
+        {
+            if (studio == null || studio.caseController == null) return false;
+            CaseController.ActionAnchor anchor = studio.caseController.FindAnchor(anchorKey);
+            if (anchor == null || anchor.target == null) return false;
+            PerformSubAction(anchor.target);
+            return true;
+        }
+
+        /// <summary>Editor-QA only: seat the part of the current step without carrying it by hand.</summary>
+        public bool QaSeatPending(PartCategory category)
+        {
+            return BeginSeatedInstall(category);
         }
 
         /// <summary>Real chassis side panel: it has to be lifted off before anything can be seated inside.</summary>
@@ -374,6 +465,12 @@ namespace Starforge
             PartSpec before = GameState.GetSelected(category);
             bool changed = GameState.Select(category, index);
             PartSpec after = GameState.GetSelected(category);
+            // A replaced part starts its hands-on sub-actions from scratch (lever back down, latches closed, screws loose).
+            if (changed)
+            {
+                AssemblyActions.ResetCategory(category);
+                if (studio != null && studio.caseController != null) studio.caseController.CancelPendingSeat(category);
+            }
             // Selecting a different part can uninstall the previous one and cut power; sync all live visuals.
             SyncState(false);
             if (audioFx != null) audioFx.Select();
@@ -402,6 +499,8 @@ namespace Starforge
             }
             if (GameState.Install(category))
             {
+                AssemblyActions.OnInstalled(category);
+                if (studio.caseController != null) studio.caseController.ClearPendingSeat();
                 BuildFlow.AfterInstall(category);
                 studio.partsBench.RefreshFromState();
                 studio.caseController.RefreshFromState(true);
@@ -585,7 +684,11 @@ namespace Starforge
             GameState.Reset();
             BuildFlow.ResetAll();
             lastStepIndex = 0;
-            if (studio != null && studio.caseController != null) studio.caseController.ResetSidePanel();
+            if (studio != null && studio.caseController != null)
+            {
+                studio.caseController.ResetSidePanel();
+                studio.caseController.ResetSubActionVisuals();
+            }
             mode = UiMode.Normal;
             ui.HideShop();
             ui.ShowHud(true);
@@ -745,7 +848,7 @@ namespace Starforge
                     && dragController != null && !dragController.IsHoldingPart && !dragController.IsCarryingPanel)
                 {
                     PartCategory stepCat = BuildFlow.Current.category;
-                    if (GameState.HasSelection(stepCat) && !GameState.IsInstalled(stepCat)) benchTarget = stepCat;
+                    if (GameState.HasSelection(stepCat) && !GameState.IsInstalled(stepCat) && !AssemblyActions.IsSeatedPending(stepCat)) benchTarget = stepCat;
                 }
                 studio.partsBench.SetTarget(benchTarget);
             }
@@ -793,6 +896,13 @@ namespace Starforge
                             blockReason + "  ·  按 H 可以查看当前步骤的原理",
                             studio.caseController.GetBayMarkerWorld(PartCategory.Motherboard), UITheme.Cyan);
                     }
+                    else if (!AssemblyActions.PreSatisfied(cat))
+                    {
+                        SubActionDef needPre = AssemblyActions.CurrentPre(cat);
+                        ui.SetObjective("先完成子动作 · " + (needPre != null ? needPre.label : "准备工作"),
+                            (needPre != null ? needPre.hint : "先完成插槽上的准备工作") + "  ·  也可以再点击左键把零件放回待装台",
+                            needPre != null ? studio.caseController.GetActionWorld(needPre.anchor) : studio.caseController.GetBayMarkerWorld(cat), UITheme.Amber);
+                    }
                     else if (!dragController.HeldDirectionAligned)
                     {
                         ui.SetObjective("先对准方向 · 手中 " + spec.shortName,
@@ -830,6 +940,22 @@ namespace Starforge
                             "电源已入位  ·  还差 " + remainingCables + " 根供电线  ·  把准星对准对应发光接头，点击左键 / 按 E",
                             studio.caseController.GetPowerCableWorld(atx), atx ? UITheme.Cyan : UITheme.Amber);
                     }
+                    else if (AssemblyActions.IsSeatedPending(step.category) && AssemblyActions.CurrentPost(step.category) != null)
+                    {
+                        SubActionDef post = AssemblyActions.CurrentPost(step.category);
+                        ui.SetObjective("步骤 " + (step.index + 1) + "/8 · " + post.label,
+                            "零件已放到位  ·  " + post.hint + "  ·  " + (AssemblyActions.ProgressTag(step.category) ?? ""),
+                            studio.caseController.GetActionWorld(post.anchor), Catalog.CategoryColor(step.category));
+                    }
+                    else if (AssemblyActions.CurrentPre(step.category) != null)
+                    {
+                        SubActionDef pre = AssemblyActions.CurrentPre(step.category);
+                        PartSpec preSpec = GameState.GetSelected(step.category);
+                        string pname = preSpec != null ? preSpec.shortName : Catalog.CategoryName(step.category);
+                        ui.SetObjective("步骤 " + (step.index + 1) + "/8 · " + pre.label,
+                            pre.hint + "  ·  完成后到右侧配件台拿起 " + pname + " 装入",
+                            studio.caseController.GetActionWorld(pre.anchor), Catalog.CategoryColor(step.category));
+                    }
                     else
                     {
                         PartSpec nextSpec = GameState.GetSelected(step.category);
@@ -837,6 +963,8 @@ namespace Starforge
                         string hint = step.action;
                         if (step.category == PartCategory.RAM && GameState.RamSticks > 0)
                             hint = "A2 已经插好一条  ·  再拿一条内存插进 B2，缺口对齐后两端压到咔哒";
+                        else if (AssemblyActions.HasAnyPre(step.category) && AssemblyActions.PreSatisfied(step.category))
+                            hint = "准备工作已就绪  ·  从配件台拿起后对准靶心，缺口 / 三角标记对齐再放入";
                         ui.SetObjective("步骤 " + (step.index + 1) + "/8 · " + step.title,
                             "已装入 " + installed + " / " + GameState.RequiredItems + "  ·  从右侧配件台拿起 " + name + "  ·  " + hint,
                             studio.partsBench.GetItemModelWorldPosition(step.category), Catalog.CategoryColor(step.category));

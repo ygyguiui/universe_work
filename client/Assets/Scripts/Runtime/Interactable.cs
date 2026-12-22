@@ -10,7 +10,8 @@ namespace Starforge
         Power,
         CableAtx,
         CableEps,
-        SidePanel
+        SidePanel,
+        SubAction
     }
 
     /// <summary>A soft-targetable world object. The crosshair uses angular proximity rather than tiny physics colliders.</summary>
@@ -25,6 +26,8 @@ namespace Starforge
         public float focusAngle = 10f;
         public Vector3 focusOffset = Vector3.zero;
         public bool available = true;
+        /// <summary>For SubAction interactables: key of the procedural anchor (CPU lever / RAM latch / screw / press point).</summary>
+        public string actionKey;
 
         public Vector3 FocusPoint
         {

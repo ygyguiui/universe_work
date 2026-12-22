@@ -207,6 +207,14 @@ namespace Starforge
             return !complete && !Current.isPost && Current.category == category;
         }
 
+        /// <summary>Allocation-free order check used by per-frame highlight logic.</summary>
+        public static bool IsOrderOpen(PartCategory category)
+        {
+            if (complete) return false;
+            BuildStepDef step = Current;
+            return !step.isPost && step.category == category;
+        }
+
         public static bool IsDirectional(PartCategory category)
         {
             for (int i = 0; i < Steps.Length; i++)

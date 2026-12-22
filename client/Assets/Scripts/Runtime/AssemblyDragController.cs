@@ -136,7 +136,9 @@ namespace Starforge
                 bool prerequisiteOk = orderOk && GameState.CanInstallPart(held.Value, out blockReason);
                 bool panelBlocking = caseController.IsSidePanelBlocking;
                 bool directionOk = DirectionAligned;
-                bool readyToSeat = bayAligned && prerequisiteOk && !panelBlocking && directionOk;
+                bool preOk = AssemblyActions.PreSatisfied(held.Value);
+                SubActionDef needPre = AssemblyActions.CurrentPre(held.Value);
+                bool readyToSeat = bayAligned && prerequisiteOk && !panelBlocking && directionOk && preOk;
                 aimedAtCorrectBay = readyToSeat;
                 caseController.SetAssemblyVisuals(true, (int)held.Value, bayAligned ? (int)held.Value : -1, readyToSeat);
                 if (readyToSeat) ShowCarryPrompt(true, true);
@@ -146,6 +148,9 @@ namespace Starforge
                 else if (bayAligned && closeEnoughToCase && panelBlocking)
                     ui.SetCarryPrompt(true, "侧板还没取下 · " + GameState.GetSelected(held.Value).shortName,
                         "把准星移到机箱侧面的玻璃侧板，按 E 取下后再装入  ·  再次点击左键可放回", UITheme.Amber);
+                else if (bayAligned && closeEnoughToCase && !preOk && needPre != null)
+                    ui.SetCarryPrompt(true, "还差一步 · " + needPre.label,
+                        needPre.hint + "  ·  手中零件可再次点击左键 / 按 E 放回待装台", UITheme.Amber);
                 else if (bayAligned && closeEnoughToCase && !prerequisiteOk)
                     ui.SetCarryPrompt(true, "还装不进去 · " + GameState.GetSelected(held.Value).shortName + " · 再次点击左键放回",
                         (orderOk ? blockReason : orderReason) + "  ·  按 H 查看当前步骤", UITheme.Amber);
@@ -157,7 +162,7 @@ namespace Starforge
             aimedAtCorrectBay = false;
             closeEnoughToCase = false;
             caseController.SetAssemblyVisuals(false, -1, -1, false);
-            if (GameState.SelectedCount == 0 || GameState.AllHardwareInstalled)
+            if (GameState.SelectedCount == 0 || GameState.AllHardwareInstalled || AssemblyActions.AnySeatedPending())
             {
                 bench.SetHover(null);
                 bench.SetInteractionEnabled(false);
@@ -430,7 +435,7 @@ namespace Starforge
             heldRoot.name = "Hand-held Hardware // " + category + " // " + heldRoot.name;
             // Same steel tone as the installed board: the near-white imported armour would otherwise clip under the hand fill light.
             if (category == PartCategory.Motherboard) CaseController.ToneDownBrightSurfaces(heldRoot.transform, 0.42f);
-            heldRoot.transform.localScale = Vector3.one * caseController.GetInstallScale(category);
+            heldRoot.transform.localScale = caseController.GetInstallScaleVector(category);
             // Directional parts start mis-aligned on purpose: the player has to rotate them (R) before they can seat.
             heldSpin = BuildFlow.IsDirectional(category) ? (float)(Random.Range(1, 4) * 90) : 0f;
             Vector3 localPos;
@@ -671,6 +676,14 @@ namespace Starforge
                 ui.ShowToast(blockReason + "  ·  配件仍在手中", UITheme.Amber, 2.6f);
                 return;
             }
+            // The mechanical preparation for this part (lift lever / open latches / twist clip) has to happen first.
+            if (!AssemblyActions.PreSatisfied(cat))
+            {
+                SubActionDef needPre = AssemblyActions.CurrentPre(cat);
+                if (app.AudioFx != null) app.AudioFx.Error();
+                ui.ShowToast("还差一步  ·  " + (needPre != null ? needPre.label + " —— " + needPre.hint : "先完成准备工作再装入"), UITheme.Amber, 2.9f);
+                return;
+            }
             held = null;
             aimedAtCorrectBay = false;
             if (heldRoot != null) Destroy(heldRoot);
@@ -681,8 +694,16 @@ namespace Starforge
             bench.SetInteractionEnabled(false);
             caseController.SetAssemblyVisuals(false, -1, -1, false);
             ui.SetCarryPrompt(false, "", "", Color.white);
-            bool ok = app.CompleteAssemblyInstall(cat);
-            if (!ok) bench.RefreshFromState();
+            if (AssemblyActions.HasPostActions(cat))
+            {
+                // The part drops into its bay but stays pending until the player finishes the fixing actions.
+                app.BeginSeatedInstall(cat);
+            }
+            else
+            {
+                bool ok = app.CompleteAssemblyInstall(cat);
+                if (!ok) bench.RefreshFromState();
+            }
         }
 
         public void NotifyBenched() { app.NotifyAssemblyStateChanged(); }

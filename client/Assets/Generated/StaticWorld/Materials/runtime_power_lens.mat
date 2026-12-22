@@ -80,5 +80,5 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 0.21727535, g: 0.070229046, b: 0.089480616, a: 1}
-    - _EmissionColor: {r: 0.52970695, g: 2.0833387, b: 1.8923111, a: 2.2344956}
+    - _EmissionColor: {r: 0.532553, g: 2.0945323, b: 1.9024783, a: 2.2465014}
   m_BuildTextureStacks: []

@@ -11,6 +11,18 @@ namespace Starforge
         public const float Depth = 0.82f;
         /// <summary>Uniform shrink of the whole installed-hardware cluster so it sits inside the glass with clearance.</summary>
         public const float HardwareFrameScale = 0.70f;
+        /// <summary>
+        /// Local transform of the glass-facing hardware frame relative to the case root. Pushed 0.09 frame units toward
+        /// the glass (+Z) so the A70 shell's own cable-cover column / display housing sink behind the installed board face.
+        /// </summary>
+        public static readonly Vector3 HardwareFrameLocalPosition = new Vector3(0.02f - 0.09f * HardwareFrameScale, 0.07f, 0.17f);
+        public static readonly Vector3 HardwareFrameLocalEuler = new Vector3(0f, -90f, 0f);
+        /// <summary>
+        /// Whole-rig scale chosen by fitting the hardware: at this scale the installed parts land on their real-world
+        /// dimensions (ATX board ~32 cm wide, RTX 4090 ~28 cm long, PSU ~15 cm) and the tower reads as a full-size
+        /// mid-tower (~67 cm tall) on the studio desk.
+        /// </summary>
+        public const float WorldScale = 0.78f;
 
         /// <summary>Names shared with the editor mesh builder so the baking pipeline can wire the real side panel up.</summary>
         public const string SidePanelHingeName = "Side Panel Hinge";
@@ -51,6 +63,43 @@ namespace Starforge
         [SerializeField] private Vector3 sidePanelLocalPos;
         [SerializeField] private bool sidePanelHeld;
 
+        /// <summary>Procedural hands-on anchor (load lever, DIMM latch, tool-less clip, mounting screw, press point).</summary>
+        [System.Serializable]
+        public class ActionAnchor
+        {
+            public string key;
+            public PartCategory category;
+            public int kind;                 // 0 = pose (lever / latch), 1 = screw, 2 = press point
+            public Transform mover;
+            public Transform focus;
+            public Interactable target;
+            public GameObject ring;
+            public Quaternion restRot = Quaternion.identity;
+            public Quaternion activeRot = Quaternion.identity;
+            public Vector3 restPos;
+            public Vector3 activePos;
+            public Renderer[] screwRenderers;
+            public Material screwBaseMat;
+            public string title;
+        }
+
+        [SerializeField] private ActionAnchor[] actionAnchors = new ActionAnchor[0];
+        [SerializeField] private Material actionRingMat;
+        [SerializeField] private Color actionRingColor = new Color(0.20f, 0.92f, 1f);
+        [SerializeField] private Material screwDoneMat;
+        [SerializeField] private GameObject cableAtxModel;
+        [SerializeField] private GameObject cableEpsModel;
+        [SerializeField] private Transform cableAtxPlug;
+        [SerializeField] private Transform cableEpsPlug;
+
+        private float[] anchorAnim;
+        private readonly Dictionary<string, ActionAnchor> anchorByKey = new Dictionary<string, ActionAnchor>();
+        private int pendingSeatCategory = -1;
+        private int pendingSeatRamStick;
+        private float cableAtxPlugAt = -100f;
+        private float cableEpsPlugAt = -100f;
+        private const float CablePullOut = 0.060f;
+
         public Vector3 PowerButtonWorld { get { return buttonAnchor != null ? buttonAnchor.position : transform.position; } }
         public Vector3 InteriorWorld { get { return partsFrame != null ? partsFrame.TransformPoint(new Vector3(0.01f, 0.02f, 0.14f)) : transform.position; } }
         public Transform CaseTransform { get { return transform; } }
@@ -69,7 +118,7 @@ namespace Starforge
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localEulerAngles = localEuler;
-            go.transform.localScale = Vector3.one;
+            go.transform.localScale = Vector3.one * WorldScale;
             var controller = go.AddComponent<CaseController>();
             controller.Construct();
             return controller;
@@ -209,7 +258,7 @@ namespace Starforge
             // The board is pushed toward the glass so the tray side behind it stays free for cable routing.
             // The frame sits toward the rear wall (+X = rear, +Y = up) so the board's rear I/O lines up with the back
             // panel like a real tower and the floor below the board is deep enough for the power-supply basement.
-            partsFrame = Kit.Node("Mounted Hardware Frame", root, new Vector3(0.02f, 0.07f, 0.17f), new Vector3(0f, -90f, 0f));
+            partsFrame = Kit.Node("Mounted Hardware Frame", root, HardwareFrameLocalPosition, HardwareFrameLocalEuler);
             // The imported hardware is authored at the procedural prototype's size, which is noticeably larger than this
             // chassis. Squash the whole cluster uniformly so the board/GPU/cooler sit inside the glass with real clearance.
             partsFrame.localScale = Vector3.one * HardwareFrameScale;
@@ -220,6 +269,7 @@ namespace Starforge
             Kit.WorldText(partsFrame, "Tray Etching", "LGA 1700  //  PCIe 5.0 READY", new Vector3(0.0f, 0.372f, -0.015f), 0.026f, new Color(0.24f, 0.39f, 0.50f), TextAnchor.MiddleCenter, true, true, false);
             BuildBayMarkers();
             BuildPowerCableTargets();
+            BuildSubActionHardware();
 
             // Physical power-key hit target for mouse picking inside the workshop (UI button also remains available).
             var powerHit = Kit.Node("Power Button Hit Area", buttonAnchor, new Vector3(0f, 0f, 0.028f));
@@ -371,7 +421,9 @@ namespace Starforge
             for (int i = 0; i < Catalog.Categories.Length; i++)
             {
                 PartCategory cat = Catalog.Categories[i];
-                bool shouldShow = cat == PartCategory.RAM ? GameState.RamSticks > 0 : GameState.IsInstalled(cat);
+                // A part that has been dropped into its bay but still waits for its fixing sub-actions stays visible too.
+                bool pending = pendingSeatCategory == i;
+                bool shouldShow = (cat == PartCategory.RAM ? GameState.RamSticks > 0 : GameState.IsInstalled(cat)) || pending;
                 int tier = GameState.GetSelectedIndex(cat);
                 if (shouldShow)
                 {
@@ -417,7 +469,8 @@ namespace Starforge
             }
             if (ramSecondStick != null)
             {
-                bool showSecond = GameState.RamSticks >= GameState.RamSticksRequired;
+                bool showSecond = GameState.RamSticks >= GameState.RamSticksRequired
+                    || (pendingSeatCategory == (int)PartCategory.RAM && pendingSeatRamStick >= 1);
                 if (ramSecondStick.activeSelf != showSecond) ramSecondStick.SetActive(showSecond);
             }
             if (ramSecondDyn != null) ramSecondDyn.SetTarget(GameState.Powered && GameState.IsInstalled(PartCategory.RAM) ? 1f : 0f);
@@ -453,9 +506,12 @@ namespace Starforge
                     // LGA1700 socket: 3D ILM frame at board-local (-0.017, +0.200) * 0.64 + board origin.
                     scale = 0.105f; pos = new Vector3(-0.006f, 0.136f, 0.0095f); break;
                 case PartCategory.GPU:
-                    // Lowest PCIe x16 slot line at y = -0.315. The card's PCB plane rides that line (model PCB is
-                    // 0.117 from the card centre), fans face down, backplate up, bracket against the rear slot wall.
-                    scale = 0.40f; pos = new Vector3(0.032f, -0.362f, 0.129f); euler = new Vector3(0f, 0f, 180f); break;
+                    // Primary PCIe x16 slot centreline measured off the board render: y = -0.057. The model's PCB
+                    // sits 0.054 above the card's bounding-box centre, so the root drops to y = -0.111 to seat the
+                    // fingers in the slot. The PCB's finger edge sits at board face (z = 0.007) and the card rises
+                    // 0.245 toward the glass, stopping 0.107 short of the side glass (z = 0.36); the rear bracket
+                    // (x = 0.292) lines up with the chassis expansion-slot wall.
+                    scale = 0.40f; pos = new Vector3(0.032f, -0.111f, 0.130f); euler = new Vector3(0f, 0f, 180f); break;
                 case PartCategory.RAM:
                     // DIMM A2 slot (x = -0.155); the stick is scaled to the 0.250 slot length so it seats flush in the
                     // connector. Gold fingers at the board face, heat spreader reaching toward the glass, long axis
@@ -466,8 +522,8 @@ namespace Starforge
                     scale = 0.24f; pos = new Vector3(-0.006f, 0.136f, 0.100f); break;
                 case PartCategory.PSU:
                     // Stands on the chamber floor (y = -0.62), flipped fan-down over the floor vents, AC inlet facing
-                    // the rear (+X), modular cable panel facing the case front (-X), label side toward the glass.
-                    scale = 0.19f; pos = new Vector3(0.073f, -0.5235f, 0.072f); euler = new Vector3(180f, 90f, 0f); break;
+                    // the rear (x = 0.284, flush with the rear wall), modular panel facing the case front.
+                    scale = 0.145f; pos = new Vector3(0.149f, -0.546f, 0.072f); euler = new Vector3(180f, 90f, 0f); break;
                 default:
                     // M.2 2280: flat on the board between the CPU socket and the first PCIe slot.
                     // The 1TB model is authored shorter in raw units, so normalise it to the same 2280 footprint.
@@ -476,7 +532,8 @@ namespace Starforge
             }
             root.localPosition = pos;
             root.localRotation = Quaternion.Euler(euler);
-            root.localScale = Vector3.one * scale;
+            Vector3 scaleVec = Vector3.one * scale;
+            root.localScale = scaleVec;
             if (cat == PartCategory.RAM)
             {
                 // The second DIMM (B2, x = -0.199 -> 0.035 from A2) rides along with the first so both sticks share
@@ -496,7 +553,7 @@ namespace Starforge
             partRoots[index] = partGo;
             partDyn[index] = dyn;
             renderedTier[index] = tier;
-            targetScales[index] = Vector3.one * scale;
+            targetScales[index] = scaleVec;
         }
 
         /// <summary>Clamps over-bright albedo on instanced materials so white surfaces do not blow out under the case lights.</summary>
@@ -527,12 +584,12 @@ namespace Starforge
             Vector3[] positions =
             {
                 new Vector3(-0.006f, 0.136f, 0.150f),   // CPU socket
-                new Vector3(0.032f, -0.315f, 0.330f),   // GPU slot
+                new Vector3(0.032f, -0.111f, 0.330f),  // GPU primary PCIe x16 slot
                 new Vector3(-0.177f, 0.111f, 0.180f),   // RAM slots (A2 / B2 pair)
                 new Vector3(-0.005f, -0.025f, 0.105f),  // M.2 bay
                 new Vector3(0.005f, 0.008f, 0.140f),    // Motherboard tray
                 new Vector3(-0.006f, 0.136f, 0.290f),   // Cooler over the CPU
-                new Vector3(0.073f, -0.523f, 0.270f)    // PSU chamber bay
+                new Vector3(0.149f, -0.540f, 0.270f)    // PSU chamber bay
             };
             float[] majors = { 0.078f, 0.060f, 0.064f, 0.050f, 0.054f, 0.084f, 0.062f };
             float[] tubes = { 0.0062f, 0.0052f, 0.0052f, 0.0045f, 0.0052f, 0.0060f, 0.0052f };
@@ -587,10 +644,10 @@ namespace Starforge
             {
                 case PartCategory.Motherboard: local = new Vector3(0.005f, 0.008f, -0.044f); break;
                 case PartCategory.CPU: local = new Vector3(-0.006f, 0.136f, 0.0095f); break;
-                case PartCategory.GPU: local = new Vector3(0.032f, -0.362f, 0.129f); break;
+                case PartCategory.GPU: local = new Vector3(0.032f, -0.111f, 0.130f); break;
                 case PartCategory.RAM: local = new Vector3(-0.155f, 0.111f, 0.045f); break;
                 case PartCategory.Cooler: local = new Vector3(-0.006f, 0.136f, 0.100f); break;
-                case PartCategory.PSU: local = new Vector3(0.073f, -0.5235f, 0.072f); break;
+                case PartCategory.PSU: local = new Vector3(0.149f, -0.546f, 0.072f); break;
                 default: local = new Vector3(-0.005f, -0.025f, 0.0085f); break;
             }
             return partsFrame.TransformPoint(local);
@@ -607,9 +664,15 @@ namespace Starforge
                 case PartCategory.GPU: return 0.40f;
                 case PartCategory.RAM: return 0.23f;
                 case PartCategory.Cooler: return 0.24f;
-                case PartCategory.PSU: return 0.19f;
+                case PartCategory.PSU: return 0.145f;
                 default: return 0.086f;
             }
+        }
+
+        /// <summary>Seated / in-hand scale vector (kept as a vector in case a part needs an anisotropic fit).</summary>
+        public Vector3 GetInstallScaleVector(PartCategory cat)
+        {
+            return Vector3.one * GetInstallScale(cat);
         }
 
         public Vector3 GetBayMarkerWorld(PartCategory cat) { return bayMarkers[(int)cat].transform.position; }
@@ -618,8 +681,8 @@ namespace Starforge
         private void BuildPowerCableTargets()
         {
             // Both sockets sit on the board's real connector footprints: the 24-pin on the right-hand board edge
-            // (frame x = -0.270, y = -0.01) and the 8-pin EPS on the top edge beside the rear I/O (x = +0.165, y = +0.315).
-            BuildCableSocket("24-pin ATX", "24-PIN ATX", "连接 24-pin 主板供电线", new Vector3(-0.268f, -0.010f, 0.045f), UITheme.Cyan, true, out cableAtxPrompt, out cableAtxDone);
+            // (frame x = -0.250, y = -0.145) and the 8-pin EPS on the top edge beside the rear I/O (x = +0.165, y = +0.315).
+            BuildCableSocket("24-pin ATX", "24-PIN ATX", "连接 24-pin 主板供电线", new Vector3(-0.262f, -0.145f, 0.060f), UITheme.Cyan, true, out cableAtxPrompt, out cableAtxDone);
             BuildCableSocket("8-pin EPS", "8-PIN CPU", "连接 8-pin CPU 供电线", new Vector3(0.165f, 0.300f, 0.045f), UITheme.Amber, false, out cableEpsPrompt, out cableEpsDone);
             SetPowerCableVisuals(false, false, false, false);
         }
@@ -629,7 +692,7 @@ namespace Starforge
             Material glowMat = Kit.NewSolid("runtime_cable_socket_" + (atx ? "atx24" : "eps8"), new Color(accent.r * 0.16f, accent.g * 0.16f, accent.b * 0.16f), 0.35f, 0.65f, accent, 1.40f);
             Material bodyMat = Kit.Solid("case_cable_connector", new Color(0.10f, 0.13f, 0.17f), 0.70f, 0.55f);
             Material okMat = Kit.Solid("case_cable_connected", new Color(0.05f, 0.16f, 0.12f), 0.35f, 0.60f, UITheme.Good, 1.50f);
-            float radius = 0.056f;
+            float radius = atx ? 0.042f : 0.056f;
 
             var p = Kit.Node("Power Connector // " + id, partsFrame, localPos);
             Kit.Torus(p, "Connector Halo", Vector3.zero, radius, 0.0055f, glowMat, null, 44, 6);
@@ -671,6 +734,19 @@ namespace Starforge
             if (cableEpsPrompt != null && cableEpsPrompt.activeSelf != (showHints && !epsConnected)) cableEpsPrompt.SetActive(showHints && !epsConnected);
             if (cableAtxDone != null && cableAtxDone.activeSelf != atxConnected) cableAtxDone.SetActive(atxConnected);
             if (cableEpsDone != null && cableEpsDone.activeSelf != epsConnected) cableEpsDone.SetActive(epsConnected);
+            // Physical cable models slide their plug into the socket the moment the lead is latched.
+            if (cableAtxModel != null)
+            {
+                if (atxConnected && !cableAtxModel.activeSelf) cableAtxPlugAt = Time.time;
+                if (cableAtxModel.activeSelf != atxConnected) cableAtxModel.SetActive(atxConnected);
+                if (!atxConnected && cableAtxPlug != null) cableAtxPlug.localPosition = new Vector3(0f, 0f, CablePullOut);
+            }
+            if (cableEpsModel != null)
+            {
+                if (epsConnected && !cableEpsModel.activeSelf) cableEpsPlugAt = Time.time;
+                if (cableEpsModel.activeSelf != epsConnected) cableEpsModel.SetActive(epsConnected);
+                if (!epsConnected && cableEpsPlug != null) cableEpsPlug.localPosition = new Vector3(0f, 0f, CablePullOut);
+            }
         }
 
         private void UpdateBayMarkerVisuals()
@@ -748,6 +824,8 @@ namespace Starforge
             if (internalLight != null) internalLight.intensity = powerVisual * 1.65f;
             ApplyPowerButton(powerVisual);
             UpdateBayMarkerVisuals();
+            UpdateActionHardware(dt, false);
+            UpdateCableModels();
         }
 
         private void ApplyPowerButton(float level)
@@ -766,6 +844,351 @@ namespace Starforge
                 Color standby = new Color(1f, 0.21f, 0.30f);
                 Kit.SetEmission(powerLensMat, standby, 0.95f * breathe);
                 Kit.SetEmission(powerRingMat, standby, 0.70f * breathe);
+            }
+        }
+
+        // ============================================================================================
+        //  Hands-on assembly sub-actions: procedural load lever, DIMM latches, mounting screws,
+        //  tool-less M.2 clip, PCIe retention latch, press points and physical power cables.
+        //  AssemblyActions owns the state; this controller only mirrors it onto the baked geometry.
+        // ============================================================================================
+
+        private void BuildSubActionHardware()
+        {
+            Transform subRoot = Kit.Node("Hands-on Sub-Actions", partsFrame);
+            Material leverMat = Kit.Solid("ctl_lever_steel", new Color(0.28f, 0.32f, 0.38f), 0.94f, 0.78f);
+            Material latchMat = Kit.Solid("ctl_latch_plastic", new Color(0.075f, 0.095f, 0.13f), 0.30f, 0.55f);
+            Material latchTrim = Kit.Solid("ctl_latch_trim", new Color(0.20f, 0.27f, 0.35f), 0.55f, 0.66f);
+            Material screwMat = Kit.Solid("ctl_screw_steel", new Color(0.50f, 0.54f, 0.60f), 0.98f, 0.84f);
+            Material slotMat = Kit.Solid("ctl_screw_slot", new Color(0.03f, 0.04f, 0.055f), 0.20f, 0.35f);
+            actionRingMat = Kit.NewSolid("runtime_action_ring", new Color(0.05f, 0.16f, 0.22f), 0.3f, 0.7f, actionRingColor, 1.6f);
+            screwDoneMat = Kit.NewSolid("runtime_screw_done", new Color(0.10f, 0.30f, 0.22f), 0.55f, 0.7f, UITheme.Good, 0.85f);
+
+            var list = new List<ActionAnchor>();
+
+            // --- CPU load lever on the right side of the LGA socket ---
+            Transform leverPivot = Kit.Node("CPU Load Lever", subRoot, new Vector3(0.058f, 0.080f, 0.022f));
+            HardwareModels.Coin(leverPivot, "Lever Pivot", Vector3.zero, 0.024f, 0.014f, latchTrim);
+            Kit.Box(leverPivot, "Lever Arm", new Vector3(0f, 0.052f, 0f), new Vector3(0.010f, 0.104f, 0.010f), leverMat);
+            Kit.Box(leverPivot, "Lever Handle", new Vector3(0.013f, 0.106f, 0f), new Vector3(0.032f, 0.012f, 0.010f), leverMat);
+            Transform leverFocus = Kit.Node("Focus", leverPivot, new Vector3(0.014f, 0.106f, 0.014f));
+            list.Add(RegisterAnchor("cpu.lever", PartCategory.CPU, 0, leverPivot, leverFocus, 0.030f, "CPU 加载压杆",
+                Quaternion.identity, Quaternion.Euler(0f, 0f, -105f), 0f));
+
+            // --- RAM latches (A2 / B2 × top / bottom) and their press points ---
+            float[] dimmX = { -0.155f, -0.199f };
+            string[] dimmId = { "a2", "b2" };
+            for (int s = 0; s < 2; s++)
+            {
+                string slot = dimmId[s];
+                for (int e = 0; e < 2; e++)
+                {
+                    bool top = e == 0;
+                    float py = top ? 0.244f : -0.022f;
+                    Transform pivot = Kit.Node("RAM " + slot.ToUpperInvariant() + (top ? " Latch Top" : " Latch Bottom"), subRoot,
+                        new Vector3(dimmX[s], py, 0.040f));
+                    HardwareModels.Coin(pivot, "Latch Pin", Vector3.zero, 0.016f, 0.012f, latchTrim);
+                    Kit.Box(pivot, "Latch Clip", new Vector3(0f, top ? -0.016f : 0.016f, 0.004f), new Vector3(0.028f, 0.032f, 0.018f), latchMat);
+                    Transform focus = Kit.Node("Focus", pivot, new Vector3(0f, top ? -0.016f : 0.016f, 0.014f));
+                    list.Add(RegisterAnchor("ram." + slot + ".latch" + e, PartCategory.RAM, 0, pivot, focus, 0.026f,
+                        "RAM " + slot.ToUpperInvariant() + (top ? " 上端卡扣" : " 下端卡扣"),
+                        Quaternion.identity, Quaternion.Euler(0f, 0f, top ? -55f : 55f), 0f));
+                }
+                Transform press = Kit.Node("RAM " + slot.ToUpperInvariant() + " Press Point", subRoot, new Vector3(dimmX[s], 0.170f, 0.098f));
+                list.Add(RegisterAnchor("ram." + slot + ".press", PartCategory.RAM, 2, press, press, 0.034f,
+                    "RAM " + slot.ToUpperInvariant() + " 压紧点", Quaternion.identity, Quaternion.identity, 0f));
+            }
+
+            // --- M.2 tool-less latch + press point ---
+            Transform m2Pivot = Kit.Node("M.2 Tool-less Latch", subRoot, new Vector3(0.076f, -0.025f, 0.026f));
+            HardwareModels.Coin(m2Pivot, "M.2 Standoff", Vector3.zero, 0.018f, 0.014f, latchTrim);
+            Kit.Box(m2Pivot, "M.2 Clip", new Vector3(-0.008f, 0f, 0.006f), new Vector3(0.028f, 0.016f, 0.012f), latchMat);
+            Transform m2Focus = Kit.Node("Focus", m2Pivot, new Vector3(-0.006f, 0f, 0.014f));
+            list.Add(RegisterAnchor("m2.latch", PartCategory.Storage, 0, m2Pivot, m2Focus, 0.026f, "M.2 免工具卡扣",
+                Quaternion.identity, Quaternion.Euler(0f, 0f, 78f), 0f));
+            Transform m2Press = Kit.Node("M.2 Press Point", subRoot, new Vector3(0.026f, -0.025f, 0.024f));
+            list.Add(RegisterAnchor("m2.press", PartCategory.Storage, 2, m2Press, m2Press, 0.028f, "M.2 压平点",
+                Quaternion.identity, Quaternion.identity, 0f));
+
+            // --- PCIe retention latch at the front end of the ×16 slot (kept below the card outline so it stays visible once the GPU is seated) ---
+            Transform gpuPivot = Kit.Node("PCIe Retention Latch", subRoot, new Vector3(-0.222f, -0.210f, 0.030f));
+            HardwareModels.Coin(gpuPivot, "PCIe Latch Pin", Vector3.zero, 0.020f, 0.014f, latchTrim);
+            Kit.Box(gpuPivot, "PCIe Latch Tab", new Vector3(0.014f, 0.014f, 0.004f), new Vector3(0.020f, 0.040f, 0.014f), latchMat);
+            Transform gpuFocus = Kit.Node("Focus", gpuPivot, new Vector3(0.006f, 0.002f, 0.014f));
+            list.Add(RegisterAnchor("gpu.latch", PartCategory.GPU, 0, gpuPivot, gpuFocus, 0.028f, "PCIe 卡扣",
+                Quaternion.identity, Quaternion.Euler(0f, 0f, -62f), 0f));
+
+            // --- Motherboard standoff screws (player-view diagonal cross: top-left → bottom-right → top-right → bottom-left) ---
+            // The player stands on the glass side (+Z looking toward -Z), so frame +X is the player's left.
+            Vector3[] mbScrewPos =
+            {
+                new Vector3(0.262f, 0.320f, 0.010f),
+                new Vector3(-0.272f, -0.305f, 0.010f),
+                new Vector3(-0.272f, 0.320f, 0.010f),
+                new Vector3(0.262f, -0.305f, 0.010f)
+            };
+            for (int i = 0; i < 4; i++)
+                list.Add(BuildScrew(subRoot, "mb.screw." + i, PartCategory.Motherboard, mbScrewPos[i], 0.030f, "主板固定螺丝", screwMat, slotMat));
+
+            // --- Cooler corner bolts on the glass-facing side (diagonal cross: TL → BR → TR → BL), always visible from the side panel ---
+            Vector3[] coolScrewPos =
+            {
+                new Vector3(0.112f, 0.248f, 0.202f),
+                new Vector3(-0.102f, 0.024f, 0.202f),
+                new Vector3(-0.102f, 0.248f, 0.202f),
+                new Vector3(0.112f, 0.024f, 0.202f)
+            };
+            for (int i = 0; i < 4; i++)
+                list.Add(BuildScrew(subRoot, "cooler.screw." + i, PartCategory.Cooler, coolScrewPos[i], 0.032f, "散热器固定螺丝", screwMat, slotMat));
+
+            actionAnchors = list.ToArray();
+            BuildPowerCableModels();
+        }
+
+        private ActionAnchor RegisterAnchor(string key, PartCategory cat, int kind, Transform mover, Transform focus, float ringRadius,
+            string title, Quaternion restRot, Quaternion activeRot, float descend)
+        {
+            GameObject ring = Kit.Torus(focus, "Action Ring", new Vector3(0f, 0f, 0.008f), ringRadius, Mathf.Max(0.0034f, ringRadius * 0.12f), actionRingMat, null, 32, 6);
+            ring.SetActive(false);
+            Interactable it = focus.gameObject.AddComponent<Interactable>();
+            it.kind = InteractionKind.SubAction;
+            it.category = cat;
+            it.actionKey = key;
+            it.title = title;
+            it.actionHint = "";
+            it.accent = Catalog.CategoryColor(cat);
+            it.range = 3.9f;
+            it.focusAngle = 5.4f;
+            it.available = false;
+            var a = new ActionAnchor();
+            a.key = key;
+            a.category = cat;
+            a.kind = kind;
+            a.mover = mover;
+            a.focus = focus;
+            a.target = it;
+            a.ring = ring;
+            a.restRot = restRot;
+            a.activeRot = activeRot;
+            a.restPos = mover.localPosition;
+            a.activePos = mover.localPosition + new Vector3(0f, 0f, -descend);
+            a.title = title;
+            return a;
+        }
+
+        private ActionAnchor BuildScrew(Transform subRoot, string key, PartCategory cat, Vector3 pos, float diameter, string title, Material screwMat, Material slotMat)
+        {
+            Transform node = Kit.Node("Screw // " + key, subRoot, pos);
+            GameObject head = HardwareModels.Coin(node, "Screw Head", new Vector3(0f, 0f, 0.007f), diameter, 0.018f, screwMat);
+            GameObject slot = Kit.Box(node, "Drive Slot", new Vector3(0f, 0f, 0.0165f), new Vector3(diameter * 0.74f, diameter * 0.16f, 0.003f), slotMat, null, false);
+            Transform focus = Kit.Node("Focus", node, new Vector3(0f, 0f, 0.024f));
+            ActionAnchor a = RegisterAnchor(key, cat, 1, node, focus, diameter * 0.86f, title, Quaternion.identity, Quaternion.identity, 0.008f);
+            a.screwRenderers = new Renderer[] { head.GetComponent<Renderer>(), slot.GetComponent<Renderer>() };
+            a.screwBaseMat = screwMat;
+            return a;
+        }
+
+        private void BuildPowerCableModels()
+        {
+            Material plugMat = Kit.Solid("ctl_cable_plug", new Color(0.05f, 0.06f, 0.082f), 0.28f, 0.48f);
+            Material sleeveMat = Kit.Solid("ctl_cable_sleeve", new Color(0.040f, 0.048f, 0.062f), 0.08f, 0.34f);
+            Material wireYellow = Kit.Solid("ctl_cable_wire_yellow", new Color(0.86f, 0.66f, 0.14f), 0.15f, 0.45f);
+            Material wireRed = Kit.Solid("ctl_cable_wire_red", new Color(0.82f, 0.18f, 0.16f), 0.15f, 0.45f);
+            Material wireOrange = Kit.Solid("ctl_cable_wire_orange", new Color(0.88f, 0.42f, 0.12f), 0.15f, 0.45f);
+
+            cableAtxModel = Kit.Node("Power Cable // 24-pin ATX", partsFrame, new Vector3(-0.262f, -0.145f, 0.060f)).gameObject;
+            cableAtxPlug = Kit.Node("Plug", cableAtxModel.transform);
+            Kit.Box(cableAtxPlug, "24-pin Plug Body", new Vector3(0f, 0f, 0.018f), new Vector3(0.074f, 0.022f, 0.030f), plugMat);
+            Kit.Box(cableAtxPlug, "24-pin Plug Latch", new Vector3(0f, 0.016f, 0.020f), new Vector3(0.018f, 0.012f, 0.024f), plugMat);
+            Vector3[] atxRoute =
+            {
+                new Vector3(0.000f, -0.010f, 0.004f),
+                new Vector3(0.006f, -0.060f, 0.026f),
+                new Vector3(-0.022f, -0.185f, 0.042f),
+                new Vector3(0.008f, -0.290f, 0.052f),
+                new Vector3(0.160f, -0.326f, 0.060f),
+                new Vector3(0.292f, -0.336f, 0.072f),
+                new Vector3(0.388f, -0.350f, 0.070f)
+            };
+            BuildWireStrand(cableAtxModel.transform, atxRoute, 0.011f, new Vector3(0f, 0.004f, 0f), sleeveMat);
+            BuildWireStrand(cableAtxModel.transform, atxRoute, 0.008f, new Vector3(0f, -0.006f, 0.003f), wireYellow);
+            BuildWireStrand(cableAtxModel.transform, atxRoute, 0.008f, new Vector3(0f, -0.014f, 0.006f), wireRed);
+            cableAtxModel.SetActive(false);
+
+            cableEpsModel = Kit.Node("Power Cable // 8-pin EPS", partsFrame, new Vector3(0.165f, 0.300f, 0.045f)).gameObject;
+            cableEpsPlug = Kit.Node("Plug", cableEpsModel.transform);
+            Kit.Box(cableEpsPlug, "8-pin Plug Body", new Vector3(0f, 0f, 0.018f), new Vector3(0.034f, 0.052f, 0.030f), plugMat);
+            Kit.Box(cableEpsPlug, "8-pin Plug Latch", new Vector3(0f, 0.030f, 0.020f), new Vector3(0.016f, 0.010f, 0.024f), plugMat);
+            Vector3[] epsRoute =
+            {
+                new Vector3(0.000f, 0.010f, 0.004f),
+                new Vector3(0.000f, 0.034f, 0.012f),
+                new Vector3(0.000f, 0.040f, -0.030f),
+                new Vector3(0.000f, 0.020f, -0.130f),
+                new Vector3(0.000f, -0.340f, -0.130f),
+                new Vector3(0.010f, -0.640f, -0.120f),
+                new Vector3(0.020f, -0.762f, -0.045f),
+                new Vector3(0.020f, -0.790f, 0.060f)
+            };
+            BuildWireStrand(cableEpsModel.transform, epsRoute, 0.010f, new Vector3(0f, 0f, 0f), sleeveMat);
+            BuildWireStrand(cableEpsModel.transform, epsRoute, 0.007f, new Vector3(-0.008f, 0f, 0.004f), sleeveMat);
+            BuildWireStrand(cableEpsModel.transform, epsRoute, 0.007f, new Vector3(0.008f, 0f, 0.004f), wireOrange);
+            cableEpsModel.SetActive(false);
+        }
+
+        private static void BuildWireStrand(Transform parent, Vector3[] pts, float thickness, Vector3 offset, Material mat)
+        {
+            for (int i = 0; i < pts.Length - 1; i++)
+                Kit.BarBetween(parent, "Wire Segment", pts[i] + offset, pts[i + 1] + offset, thickness, mat, false);
+        }
+
+        private void EnsureAnchorLookup()
+        {
+            if (actionAnchors == null) actionAnchors = new ActionAnchor[0];
+            if (anchorAnim != null && anchorAnim.Length == actionAnchors.Length) return;
+            anchorAnim = new float[actionAnchors.Length];
+            anchorByKey.Clear();
+            for (int i = 0; i < actionAnchors.Length; i++)
+            {
+                ActionAnchor a = actionAnchors[i];
+                if (a != null && !string.IsNullOrEmpty(a.key)) anchorByKey[a.key] = a;
+            }
+        }
+
+        public ActionAnchor FindAnchor(string key)
+        {
+            if (actionAnchors == null || actionAnchors.Length == 0 || string.IsNullOrEmpty(key)) return null;
+            EnsureAnchorLookup();
+            ActionAnchor a;
+            return anchorByKey.TryGetValue(key, out a) ? a : null;
+        }
+
+        /// <summary>World position of a procedural sub-action anchor (drives the HUD wayfinder arrow).</summary>
+        public Vector3 GetActionWorld(string key)
+        {
+            ActionAnchor a = FindAnchor(key);
+            if (a != null && a.focus != null) return a.focus.position;
+            return InteriorWorld;
+        }
+
+        /// <summary>Shows a dropped-in part in its bay while its fixing actions are still pending.</summary>
+        public void SetPendingSeat(PartCategory cat, int ramStick)
+        {
+            pendingSeatCategory = (int)cat;
+            pendingSeatRamStick = ramStick;
+            RefreshFromState(true);
+        }
+
+        public void ClearPendingSeat()
+        {
+            pendingSeatCategory = -1;
+            pendingSeatRamStick = 0;
+        }
+
+        public void CancelPendingSeat(PartCategory cat)
+        {
+            if (pendingSeatCategory == (int)cat) ClearPendingSeat();
+        }
+
+        public bool HasPendingSeat(PartCategory cat)
+        {
+            return pendingSeatCategory == (int)cat;
+        }
+
+        /// <summary>Snaps every lever / latch / screw / cable back to its untouched pose after a run restart.</summary>
+        public void ResetSubActionVisuals()
+        {
+            pendingSeatCategory = -1;
+            pendingSeatRamStick = 0;
+            cableAtxPlugAt = -100f;
+            cableEpsPlugAt = -100f;
+            if (cableAtxPlug != null) cableAtxPlug.localPosition = new Vector3(0f, 0f, CablePullOut);
+            if (cableEpsPlug != null) cableEpsPlug.localPosition = new Vector3(0f, 0f, CablePullOut);
+            UpdateActionHardware(0f, true);
+        }
+
+        private void UpdateActionHardware(float dt, bool snap)
+        {
+            if (actionAnchors == null || actionAnchors.Length == 0) return;
+            EnsureAnchorLookup();
+            float t = Time.unscaledTime;
+            if (actionRingMat != null)
+                Kit.SetEmission(actionRingMat, actionRingColor, 1.55f + 0.70f * Mathf.Sin(t * 5.4f));
+            bool blocked = GameState.Powered || BuildFlow.Complete || IsSidePanelBlocking;
+            for (int i = 0; i < actionAnchors.Length; i++)
+            {
+                ActionAnchor a = actionAnchors[i];
+                if (a == null || a.mover == null || a.focus == null) continue;
+                PartCategory cat = a.category;
+                SubActionDef expected = AssemblyActions.CurrentExpected(cat);
+                bool interactive = !blocked && expected != null && expected.anchor == a.key
+                    && GameState.HasSelection(cat) && BuildFlow.IsOrderOpen(cat);
+                float target = 0f;
+                if (a.kind == 0)
+                {
+                    bool posed = cat == PartCategory.RAM
+                        ? AssemblyActions.IsPreDone(cat, a.key)
+                        : AssemblyActions.PreSatisfied(cat) && !AssemblyActions.IsPostDone(cat, a.key);
+                    target = posed ? 1f : 0f;
+                }
+                else if (a.kind == 1)
+                {
+                    target = AssemblyActions.IsPostDone(cat, a.key) ? 1f : 0f;
+                }
+                if (snap) anchorAnim[i] = target;
+                else anchorAnim[i] = Mathf.MoveTowards(anchorAnim[i], target, dt / 0.30f);
+                float k = Mathf.SmoothStep(0f, 1f, anchorAnim[i]);
+                if (a.kind == 0)
+                {
+                    a.mover.localRotation = Quaternion.Slerp(a.restRot, a.activeRot, k);
+                }
+                else if (a.kind == 1)
+                {
+                    a.mover.localPosition = Vector3.Lerp(a.restPos, a.activePos, k);
+                    a.mover.localRotation = a.restRot * Quaternion.Euler(0f, 0f, -720f * k);
+                    if (a.screwRenderers != null)
+                    {
+                        Material want = k > 0.55f ? screwDoneMat : a.screwBaseMat;
+                        if (want != null)
+                        {
+                            for (int r = 0; r < a.screwRenderers.Length; r++)
+                            {
+                                Renderer sr = a.screwRenderers[r];
+                                if (sr != null && sr.sharedMaterial != want) sr.sharedMaterial = want;
+                            }
+                        }
+                    }
+                }
+                if (a.ring != null)
+                {
+                    if (a.ring.activeSelf != interactive) a.ring.SetActive(interactive);
+                    if (interactive) a.ring.transform.localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(t * 6.4f + i * 0.9f));
+                }
+                if (a.target != null)
+                {
+                    if (a.target.available != interactive) a.target.available = interactive;
+                    if (interactive && expected != null)
+                    {
+                        if (a.target.title != a.title) a.target.title = a.title;
+                        if (a.target.actionHint != expected.hint) a.target.actionHint = expected.hint;
+                    }
+                }
+            }
+        }
+
+        private void UpdateCableModels()
+        {
+            if (cableAtxModel != null && cableAtxModel.activeSelf && cableAtxPlug != null)
+            {
+                float p = Mathf.Clamp01((Time.time - cableAtxPlugAt) / 0.30f);
+                float e = 1f - Mathf.Pow(1f - p, 3f);
+                cableAtxPlug.localPosition = new Vector3(0f, 0f, Mathf.Lerp(CablePullOut, 0f, e));
+            }
+            if (cableEpsModel != null && cableEpsModel.activeSelf && cableEpsPlug != null)
+            {
+                float p = Mathf.Clamp01((Time.time - cableEpsPlugAt) / 0.30f);
+                float e = 1f - Mathf.Pow(1f - p, 3f);
+                cableEpsPlug.localPosition = new Vector3(0f, 0f, Mathf.Lerp(CablePullOut, 0f, e));
             }
         }
     }

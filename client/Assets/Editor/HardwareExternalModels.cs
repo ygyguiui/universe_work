@@ -317,14 +317,6 @@ namespace Starforge.EditorTools
                 {
                     mat.mainTexture = tex;
                     mat.SetColor("_Color", new Color(0.95f, 0.95f, 0.97f, 1f));
-                    // The Maximus VI photo atlas is authored upside-down: the silkscreen reads inverted and the
-                    // printed socket / PCIe slots land in the wrong half of the PCB. Flip V so the artwork lines up
-                    // with the modelled LGA socket frame and the chassis expansion-slot stack.
-                    if (category == PartCategory.Motherboard && tex.name.IndexOf("Material_baseColor", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        mat.mainTextureScale = new Vector2(1f, -1f);
-                        mat.mainTextureOffset = new Vector2(0f, 1f);
-                    }
                 }
                 else
                 {
