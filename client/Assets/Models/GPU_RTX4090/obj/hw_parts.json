@@ -1,0 +1,195 @@
+{
+ "name": "GPU_RTX4090",
+ "center": [
+  -0.1122,
+  12.8921,
+  0.0195
+ ],
+ "size": [
+  0.886,
+  1.8915,
+  4.0256
+ ],
+ "parts": [
+  {
+   "file": "fan_001",
+   "texture": "Assets/Models/GPU_RTX4090/textures/fan.001_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 15300
+  },
+  {
+   "file": "chip",
+   "texture": "",
+   "color": [
+    1.0,
+    1.0,
+    0.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 626
+  },
+  {
+   "file": "heatsink",
+   "texture": "",
+   "color": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.7,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 2676
+  },
+  {
+   "file": "text",
+   "texture": "",
+   "color": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 345
+  },
+  {
+   "file": "black",
+   "texture": "",
+   "color": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 762
+  },
+  {
+   "file": "ports",
+   "texture": "",
+   "color": [
+    0.2952,
+    0.2952,
+    0.2952
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.7,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 264
+  },
+  {
+   "file": "chip2",
+   "texture": "",
+   "color": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.8,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1800
+  },
+  {
+   "file": "yellow",
+   "texture": "",
+   "color": [
+    1.0,
+    1.0,
+    0.2059
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 720
+  },
+  {
+   "file": "chip2_001",
+   "texture": "",
+   "color": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 5152
+  },
+  {
+   "file": "main_001",
+   "texture": "Assets/Models/GPU_RTX4090/textures/main.001_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 6378
+  }
+ ]
+}

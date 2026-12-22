@@ -1,0 +1,51 @@
+{
+ "name": "m.2_nvme_ssd_samsung_990_pro_1tb_3d_model",
+ "center": [
+  0.0003,
+  0.0048,
+  0.0003
+ ],
+ "size": [
+  4.3323,
+  0.0091,
+  1.201
+ ],
+ "parts": [
+  {
+   "file": "Material",
+   "texture": "Assets/Models/m.2_nvme_ssd_samsung_990_pro_1tb_3d_model/textures/Material_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.179,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1521
+  },
+  {
+   "file": "Material_001",
+   "texture": "Assets/Models/m.2_nvme_ssd_samsung_990_pro_1tb_3d_model/textures/Material.001_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 517
+  }
+ ]
+}

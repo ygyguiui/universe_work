@@ -10,6 +10,11 @@
 [Uu]ser[Ss]ettings/
 [Mm]emoryCaptures/
 
+# Models 下的 obj/ 是工程必需资源（HardwareExternalModels / HandModelBuilder 烘焙时读取的网格与 hw_parts.json），
+# 不是 Unity 的编译产物目录。必须从上面的 [Oo]bj/ 例外里捞回来，否则队友拉下来缺网格。
+!client/Assets/**/obj/
+!client/Assets/**/obj/**
+
 # Unity 自动生成的工程文件
 *.csproj
 *.unityproj

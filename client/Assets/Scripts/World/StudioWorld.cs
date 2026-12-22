@@ -158,7 +158,8 @@ namespace Starforge
             Kit.BoxColliderOnly(root, "PC Desk Surface", new Vector3(1.115f, 0.8125f, 2.99f), new Vector3(3.06f, 0.02f, 1.06f));
 
             // Hero PC case stands upright on the desk with the tempered-glass / motherboard side turned squarely toward the player's spawn.
-            caseController = CaseController.Build(root, new Vector3(1.300f, 1.305f, 2.880f), new Vector3(0f, -72f, 0f));
+            // Keep the rig's base seated on the desk pad (y = 0.830) at the hardware-fitted WorldScale.
+            caseController = CaseController.Build(root, new Vector3(1.300f, 0.830f + 0.43f * CaseController.WorldScale, 2.880f), new Vector3(0f, -72f, 0f));
             // Extra staging table right beside the rig: chosen parts are physically laid out here after returning from the market.
             partsBench = PartsBenchController.Build(root, new Vector3(3.43f, 0.79f, 2.99f));
 

@@ -1,0 +1,33 @@
+{
+ "name": "noctua_nh-d15_cpu_cooler",
+ "center": [
+  -0.0287,
+  0.6702,
+  -0.1292
+ ],
+ "size": [
+  0.3472,
+  0.3129,
+  0.3257
+ ],
+ "parts": [
+  {
+   "file": "Material",
+   "texture": "",
+   "color": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.02,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 10256
+  }
+ ]
+}

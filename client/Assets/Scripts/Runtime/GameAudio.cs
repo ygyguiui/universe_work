@@ -11,6 +11,7 @@ namespace Starforge
         private AudioSource sfx;
         private AudioClip studioAmbient, marketAmbient;
         private AudioClip click, select, install, error, portal, powerOn, bootChime, success;
+        private AudioClip leverClick, latchClick, screwRatchet;
         private string currentAmbient;
 
         public static GameAudio Create(Transform parent)
@@ -81,6 +82,34 @@ namespace Starforge
                 return (sum + sub) * Env(t, 1.9f, 0.16f);
             });
             success = Make("part_selected_success", 0.5f, t => Mathf.Sin(2f * Mathf.PI * (t < 0.12f ? 659.25f : 987.77f) * t) * Mathf.Exp(-t * 7.5f) * 0.32f * Env(t, 0.5f, 0.06f));
+            // Hands-on sub-action foley: sprung steel lever, plastic latch, screwdriver ratchet.
+            leverClick = Make("cpu_lever", 0.34f, t =>
+            {
+                float snap = Mathf.Sin(2f * Mathf.PI * 1320f * t) * Mathf.Exp(-t * 95f) * 0.55f;
+                float steel = Mathf.Sin(2f * Mathf.PI * 410f * t) * Mathf.Exp(-t * 22f) * 0.42f + Mathf.Sin(2f * Mathf.PI * 1230f * t) * Mathf.Exp(-t * 26f) * 0.16f;
+                float scrape = (t > 0.02f && t < 0.16f) ? Mathf.Sin(2f * Mathf.PI * (240f + 500f * t) * t) * 0.12f * Mathf.Exp(-(t - 0.02f) * 22f) : 0f;
+                return (snap + steel + scrape) * Env(t, 0.34f, 0.012f);
+            });
+            latchClick = Make("slot_latch", 0.20f, t =>
+            {
+                float tick = Mathf.Sin(2f * Mathf.PI * 2100f * t) * Mathf.Exp(-t * 120f) * 0.48f;
+                float body = Mathf.Sin(2f * Mathf.PI * 520f * t) * Mathf.Exp(-t * 55f) * 0.34f;
+                float second = t > 0.055f ? Mathf.Sin(2f * Mathf.PI * 1780f * (t - 0.055f)) * Mathf.Exp(-(t - 0.055f) * 130f) * 0.30f : 0f;
+                return (tick + body + second) * Env(t, 0.20f, 0.010f);
+            });
+            screwRatchet = Make("screw_ratchet", 0.44f, t =>
+            {
+                float sum = 0f;
+                for (int k = 0; k < 6; k++)
+                {
+                    float start = k * 0.062f;
+                    if (t < start) continue;
+                    float lt = t - start;
+                    sum += Mathf.Sin(2f * Mathf.PI * (1450f + k * 40f) * lt) * Mathf.Exp(-lt * 150f) * 0.36f;
+                    sum += Mathf.Sin(2f * Mathf.PI * 360f * lt) * Mathf.Exp(-lt * 60f) * 0.22f;
+                }
+                return sum * Env(t, 0.44f, 0.010f);
+            });
             studioAmbient = MakeLoop("ambient_studio", 8f, t =>
             {
                 float lfo = 0.72f + 0.28f * Mathf.Sin(2f * Mathf.PI * t / 8f);
@@ -159,6 +188,9 @@ namespace Starforge
         public void PowerOn() { Play(powerOn, 0.86f); }
         public void BootChime() { Play(bootChime, 0.74f); }
         public void Success() { Play(success, 0.78f); }
+        public void Lever() { Play(leverClick, 0.74f); }
+        public void Latch() { Play(latchClick, 0.68f); }
+        public void Screw() { Play(screwRatchet, 0.66f); }
 
         private void Play(AudioClip clip, float volume)
         {

@@ -1,0 +1,867 @@
+{
+ "name": "robotic_prosthetic_arm",
+ "bones": [
+  {
+   "name": "_rootJoint",
+   "parent": "",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Bone_00",
+   "parent": "_rootJoint",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -4.4756419015357096e-08,
+    -0.7070403695106506,
+    0.7071731686592102,
+    6.201211277812035e-08
+   ],
+   "scale": [
+    1.0,
+    1.0000001192092896,
+    1.0
+   ]
+  },
+  {
+   "name": "Bone.001_01",
+   "parent": "Bone_00",
+   "pos": [
+    -2.8189256484623115e-17,
+    0.15327675640583038,
+    1.819462983054798e-12
+   ],
+   "rot": [
+    -0.0011893199989572167,
+    -0.0008581416332162917,
+    -0.0008579808054491878,
+    0.9999985694885254
+   ],
+   "scale": [
+    0.9999999403953552,
+    0.9999999403953552,
+    1.0
+   ]
+  },
+  {
+   "name": "Bone.002_02",
+   "parent": "Bone.001_01",
+   "pos": [
+    -1.9042545318370685e-11,
+    0.23136727511882782,
+    7.992184691829607e-11
+   ],
+   "rot": [
+    0.004593529272824526,
+    0.0025771711952984333,
+    0.07386156171560287,
+    0.9972546100616455
+   ],
+   "scale": [
+    1.0,
+    0.9999999403953552,
+    0.9999999403953552
+   ]
+  },
+  {
+   "name": "Bone.003_03",
+   "parent": "Bone.002_02",
+   "pos": [
+    0.02080732025206089,
+    0.029109396040439606,
+    -0.0047765737399458885
+   ],
+   "rot": [
+    -0.3852907717227936,
+    -0.4199548065662384,
+    -0.5571087002754211,
+    0.6040023565292358
+   ],
+   "scale": [
+    0.9999999403953552,
+    0.9999999403953552,
+    1.0
+   ]
+  },
+  {
+   "name": "Bone.015_04",
+   "parent": "Bone.003_03",
+   "pos": [
+    1.1408701539039612e-08,
+    0.01814420148730278,
+    -2.4330802261829376e-08
+   ],
+   "rot": [
+    0.2063911408185959,
+    -0.07473830133676529,
+    0.0613025426864624,
+    0.9736831784248352
+   ],
+   "scale": [
+    0.9999999403953552,
+    0.9999998211860657,
+    1.0
+   ]
+  },
+  {
+   "name": "Bone.004_05",
+   "parent": "Bone.015_04",
+   "pos": [
+    6.51925802230835e-09,
+    0.019085464999079704,
+    8.381903171539307e-09
+   ],
+   "rot": [
+    0.09991075098514557,
+    0.7028549313545227,
+    0.15891732275485992,
+    0.6861181259155273
+   ],
+   "scale": [
+    1.0000001192092896,
+    1.000000238418579,
+    1.0000001192092896
+   ]
+  },
+  {
+   "name": "Bone.005_06",
+   "parent": "Bone.004_05",
+   "pos": [
+    -3.259629011154175e-09,
+    0.030686723068356514,
+    4.656612873077393e-10
+   ],
+   "rot": [
+    0.005678239278495312,
+    -0.02703215181827545,
+    -0.02677040547132492,
+    0.9992600083351135
+   ],
+   "scale": [
+    0.9999998807907104,
+    0.9999999403953552,
+    1.0
+   ]
+  },
+  {
+   "name": "Bone.006_07",
+   "parent": "Bone.002_02",
+   "pos": [
+    0.007628252729773521,
+    0.08959829807281494,
+    0.0024011831264942884
+   ],
+   "rot": [
+    -0.0032078055664896965,
+    0.0056879217736423016,
+    -0.041675738990306854,
+    0.9991098642349243
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Bone.007_08",
+   "parent": "Bone.006_07",
+   "pos": [
+    -4.20550350099802e-09,
+    0.03729396313428879,
+    1.8917489796876907e-10
+   ],
+   "rot": [
+    -0.007623882964253426,
+    0.002364054089412093,
+    5.7148274208884686e-05,
+    0.9999681711196899
+   ],
+   "scale": [
+    1.0000001192092896,
+    0.9999999403953552,
+    0.9999999403953552
+   ]
+  },
+  {
+   "name": "Bone.008_09",
+   "parent": "Bone.007_08",
+   "pos": [
+    5.020410753786564e-10,
+    0.03003462217748165,
+    1.3242242857813835e-09
+   ],
+   "rot": [
+    -0.010995186865329742,
+    0.0096062570810318,
+    -0.00042361466330476105,
+    0.9998934268951416
+   ],
+   "scale": [
+    0.9999998807907104,
+    0.9999997615814209,
+    0.9999998807907104
+   ]
+  },
+  {
+   "name": "Bone.009_010",
+   "parent": "Bone.002_02",
+   "pos": [
+    -0.011765612289309502,
+    0.08746031671762466,
+    0.0023566128220409155
+   ],
+   "rot": [
+    -0.0037045697681605816,
+    -0.00026945435092784464,
+    0.0475301630795002,
+    0.9988629221916199
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Bone.010_011",
+   "parent": "Bone.009_010",
+   "pos": [
+    7.809831004124135e-09,
+    0.034852877259254456,
+    7.275957614183426e-11
+   ],
+   "rot": [
+    -0.007622702047228813,
+    0.003823544131591916,
+    0.00014165593893267214,
+    0.999963641166687
+   ],
+   "scale": [
+    1.0,
+    1.0000001192092896,
+    1.0
+   ]
+  },
+  {
+   "name": "Bone.011_012",
+   "parent": "Bone.010_011",
+   "pos": [
+    -1.1859810911118984e-08,
+    0.028068561106920242,
+    1.7462298274040222e-10
+   ],
+   "rot": [
+    -0.010997972451150417,
+    0.011712238192558289,
+    -0.00034122244687750936,
+    0.9998708963394165
+   ],
+   "scale": [
+    0.9999999403953552,
+    0.9999999403953552,
+    1.0
+   ]
+  },
+  {
+   "name": "Bone.012_013",
+   "parent": "Bone.002_02",
+   "pos": [
+    -0.029217369854450226,
+    0.07943734526634216,
+    0.0023600345011800528
+   ],
+   "rot": [
+    -0.00416205171495676,
+    0.0022531754802912474,
+    0.1234154924750328,
+    0.9923439025878906
+   ],
+   "scale": [
+    0.9999999403953552,
+    0.9999999403953552,
+    0.9999999403953552
+   ]
+  },
+  {
+   "name": "Bone.013_014",
+   "parent": "Bone.012_013",
+   "pos": [
+    -6.899426807649434e-09,
+    0.027904778718948364,
+    1.7462298274040222e-10
+   ],
+   "rot": [
+    -0.007623409852385521,
+    0.004952302202582359,
+    9.866316395346075e-05,
+    0.9999586939811707
+   ],
+   "scale": [
+    1.0000001192092896,
+    1.0000001192092896,
+    0.9999999403953552
+   ]
+  },
+  {
+   "name": "Bone.014_015",
+   "parent": "Bone.013_014",
+   "pos": [
+    2.0383595256134868e-08,
+    0.022473083809018135,
+    6.402842700481415e-10
+   ],
+   "rot": [
+    -0.01099481899291277,
+    0.013341051526367664,
+    -0.0004337301361374557,
+    0.9998505711555481
+   ],
+   "scale": [
+    0.9999999403953552,
+    0.9999999403953552,
+    0.9999999403953552
+   ]
+  },
+  {
+   "name": "Bone.016_016",
+   "parent": "Bone.002_02",
+   "pos": [
+    0.03057447075843811,
+    0.08581344783306122,
+    0.001252395217306912
+   ],
+   "rot": [
+    -0.0017912214389070868,
+    0.01225778367370367,
+    -0.11185005307197571,
+    0.9936478734016418
+   ],
+   "scale": [
+    0.9999998807907104,
+    1.0,
+    0.9999999403953552
+   ]
+  },
+  {
+   "name": "Bone.017_017",
+   "parent": "Bone.016_016",
+   "pos": [
+    -1.709850039333105e-09,
+    0.03651689738035202,
+    5.820766091346741e-11
+   ],
+   "rot": [
+    -0.007623973768204451,
+    0.001183666754513979,
+    -3.8990561733953655e-05,
+    0.9999702572822571
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    0.9999999403953552
+   ]
+  },
+  {
+   "name": "Bone.018_018",
+   "parent": "Bone.017_017",
+   "pos": [
+    1.9426806829869747e-09,
+    0.02940889075398445,
+    1.1641532182693481e-10
+   ],
+   "rot": [
+    -0.01099059171974659,
+    0.007902898825705051,
+    -0.0005306503735482693,
+    0.9999083280563354
+   ],
+   "scale": [
+    0.9999999403953552,
+    0.9999999403953552,
+    1.0000001192092896
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "file": "Buttons_low_UpperArm_0",
+   "bone": "Bone_00",
+   "material": "UpperArm",
+   "tris": 432
+  },
+  {
+   "file": "Vents1_low_UpperArm_0",
+   "bone": "Bone_00",
+   "material": "UpperArm",
+   "tris": 628
+  },
+  {
+   "file": "Pipes_low_UpperArm_0",
+   "bone": "Bone_00",
+   "material": "UpperArm",
+   "tris": 1664
+  },
+  {
+   "file": "Vents2_low_UpperArm_0",
+   "bone": "Bone_00",
+   "material": "UpperArm",
+   "tris": 628
+  },
+  {
+   "file": "BallJoint_low_UpperArm_0",
+   "bone": "Bone.001_01",
+   "material": "UpperArm",
+   "tris": 3312
+  },
+  {
+   "file": "UpperArm_low_UpperArm_0",
+   "bone": "Bone_00",
+   "material": "UpperArm",
+   "tris": 1960
+  },
+  {
+   "file": "Padding_low_UpperArm_0",
+   "bone": "Bone_00",
+   "material": "UpperArm",
+   "tris": 1152
+  },
+  {
+   "file": "PaddingArm_low_LowerArm_0",
+   "bone": "Bone.001_01",
+   "material": "LowerArm",
+   "tris": 1408
+  },
+  {
+   "file": "LowerArm_low_LowerArm_0",
+   "bone": "Bone.001_01",
+   "material": "LowerArm",
+   "tris": 2240
+  },
+  {
+   "file": "WristBolts3_low_LowerArm_0",
+   "bone": "Bone.001_01",
+   "material": "LowerArm",
+   "tris": 2728
+  },
+  {
+   "file": "WristBolts1_low_LowerArm_0",
+   "bone": "Bone.001_01",
+   "material": "LowerArm",
+   "tris": 1584
+  },
+  {
+   "file": "WristBolts2_low_LowerArm_0",
+   "bone": "Bone.001_01",
+   "material": "LowerArm",
+   "tris": 1200
+  },
+  {
+   "file": "WristDial_low_LowerArm_0",
+   "bone": "Bone.001_01",
+   "material": "LowerArm",
+   "tris": 1480
+  },
+  {
+   "file": "Wrist_low_LowerArm_0",
+   "bone": "Bone.001_01",
+   "material": "LowerArm",
+   "tris": 2496
+  },
+  {
+   "file": "WristJoint_low_Hand_0",
+   "bone": "Bone.001_01",
+   "material": "Hand",
+   "tris": 512
+  },
+  {
+   "file": "Palm_low_Hand_0",
+   "bone": "Bone.002_02",
+   "material": "Hand",
+   "tris": 1312
+  },
+  {
+   "file": "ThumbJoint_low_Hand_0",
+   "bone": "Bone.003_03",
+   "material": "Hand",
+   "tris": 576
+  },
+  {
+   "file": "Balls_low_Hand_0",
+   "bone": "Bone.002_02",
+   "material": "Hand",
+   "tris": 288
+  },
+  {
+   "file": "Hand_low_Hand_0",
+   "bone": "Bone.002_02",
+   "material": "Hand",
+   "tris": 2160
+  },
+  {
+   "file": "HandDetail_low_Hand_0",
+   "bone": "Bone.002_02",
+   "material": "Hand",
+   "tris": 1276
+  },
+  {
+   "file": "BallJoint1_low_Fingers_0",
+   "bone": "Bone.004_05",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint3_low_Fingers_0",
+   "bone": "Bone.016_016",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint4_low_Fingers_0",
+   "bone": "Bone.017_017",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint5_low_Fingers_0",
+   "bone": "Bone.018_018",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint6_low_Fingers_0",
+   "bone": "Bone.006_07",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint7_low_Fingers_0",
+   "bone": "Bone.007_08",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint8_low_Fingers_0",
+   "bone": "Bone.008_09",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint9_low_Fingers_0",
+   "bone": "Bone.009_010",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint10_low_Fingers_0",
+   "bone": "Bone.010_011",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint11_low_Fingers_0",
+   "bone": "Bone.011_012",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint12_low_Fingers_0",
+   "bone": "Bone.012_013",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint13_low_Fingers_0",
+   "bone": "Bone.013_014",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint14_low_Fingers_0",
+   "bone": "Bone.014_015",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "BallJoint2_low_Fingers_0",
+   "bone": "Bone.005_06",
+   "material": "Fingers",
+   "tris": 1152
+  },
+  {
+   "file": "Finger1_low_Fingers_0",
+   "bone": "Bone.004_05",
+   "material": "Fingers",
+   "tris": 772
+  },
+  {
+   "file": "Finger2_low_Fingers_0",
+   "bone": "Bone.005_06",
+   "material": "Fingers",
+   "tris": 712
+  },
+  {
+   "file": "Finger5_low_Fingers_0",
+   "bone": "Bone.018_018",
+   "material": "Fingers",
+   "tris": 712
+  },
+  {
+   "file": "Finger8_low_Fingers_0",
+   "bone": "Bone.008_09",
+   "material": "Fingers",
+   "tris": 712
+  },
+  {
+   "file": "Finger11_low_Fingers_0",
+   "bone": "Bone.011_012",
+   "material": "Fingers",
+   "tris": 712
+  },
+  {
+   "file": "Finger14_low_Fingers_0",
+   "bone": "Bone.014_015",
+   "material": "Fingers",
+   "tris": 712
+  },
+  {
+   "file": "Finger3_low_Fingers_0",
+   "bone": "Bone.016_016",
+   "material": "Fingers",
+   "tris": 808
+  },
+  {
+   "file": "Finger6_low_Fingers_0",
+   "bone": "Bone.006_07",
+   "material": "Fingers",
+   "tris": 808
+  },
+  {
+   "file": "Finger9_low_Fingers_0",
+   "bone": "Bone.009_010",
+   "material": "Fingers",
+   "tris": 808
+  },
+  {
+   "file": "Finger12_low_Fingers_0",
+   "bone": "Bone.012_013",
+   "material": "Fingers",
+   "tris": 808
+  },
+  {
+   "file": "Finger4_low_Fingers_0",
+   "bone": "Bone.017_017",
+   "material": "Fingers",
+   "tris": 808
+  },
+  {
+   "file": "Finger7_low_Fingers_0",
+   "bone": "Bone.007_08",
+   "material": "Fingers",
+   "tris": 808
+  },
+  {
+   "file": "Finger10_low_Fingers_0",
+   "bone": "Bone.010_011",
+   "material": "Fingers",
+   "tris": 808
+  },
+  {
+   "file": "Finger13_low_Fingers_0",
+   "bone": "Bone.013_014",
+   "material": "Fingers",
+   "tris": 808
+  }
+ ],
+ "materials": [
+  {
+   "name": "UpperArm",
+   "baseColor": "Assets/Models/robotic_prosthetic_arm/textures/UpperArm_baseColor.png",
+   "metalRough": "Assets/Models/robotic_prosthetic_arm/textures/UpperArm_metallicRoughness.png",
+   "normal": "Assets/Models/robotic_prosthetic_arm/textures/UpperArm_normal.png",
+   "emissive": "Assets/Models/robotic_prosthetic_arm/textures/UpperArm_emissive.png",
+   "emissiveFactor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "doubleSided": true
+  },
+  {
+   "name": "LowerArm",
+   "baseColor": "Assets/Models/robotic_prosthetic_arm/textures/LowerArm_baseColor.png",
+   "metalRough": "Assets/Models/robotic_prosthetic_arm/textures/LowerArm_metallicRoughness.png",
+   "normal": "Assets/Models/robotic_prosthetic_arm/textures/LowerArm_normal.png",
+   "emissive": "Assets/Models/robotic_prosthetic_arm/textures/LowerArm_emissive.png",
+   "emissiveFactor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "doubleSided": true
+  },
+  {
+   "name": "Hand",
+   "baseColor": "Assets/Models/robotic_prosthetic_arm/textures/Hand_baseColor.png",
+   "metalRough": "Assets/Models/robotic_prosthetic_arm/textures/Hand_metallicRoughness.png",
+   "normal": "Assets/Models/robotic_prosthetic_arm/textures/Hand_normal.png",
+   "emissive": "",
+   "emissiveFactor": [
+    0,
+    0,
+    0
+   ],
+   "doubleSided": true
+  },
+  {
+   "name": "Fingers",
+   "baseColor": "Assets/Models/robotic_prosthetic_arm/textures/Fingers_baseColor.png",
+   "metalRough": "Assets/Models/robotic_prosthetic_arm/textures/Fingers_metallicRoughness.png",
+   "normal": "Assets/Models/robotic_prosthetic_arm/textures/Fingers_normal.png",
+   "emissive": "",
+   "emissiveFactor": [
+    0,
+    0,
+    0
+   ],
+   "doubleSided": true
+  }
+ ],
+ "fistBones": [
+  "Bone.001_01",
+  "Bone.002_02",
+  "Bone.003_03",
+  "Bone.015_04",
+  "Bone.004_05",
+  "Bone.005_06",
+  "Bone.006_07",
+  "Bone.007_08",
+  "Bone.008_09",
+  "Bone.009_010",
+  "Bone.010_011",
+  "Bone.011_012",
+  "Bone.012_013",
+  "Bone.013_014",
+  "Bone.014_015",
+  "Bone.016_016",
+  "Bone.017_017",
+  "Bone.018_018"
+ ],
+ "fistRotFlat": [
+  -0.001189319882541895,
+  -0.0008581416332162917,
+  -0.0008579808054491878,
+  0.9999985694885254,
+  0.004593526478856802,
+  0.0025771635118871927,
+  0.07386156916618347,
+  0.9972546100616455,
+  -0.38529080152511597,
+  -0.4199548363685608,
+  -0.5571087002754211,
+  0.6040023565292358,
+  0.0025340106803923845,
+  0.20793510973453522,
+  0.5839794278144836,
+  0.7846812009811401,
+  0.005107146222144365,
+  0.05626672878861427,
+  0.08329727500677109,
+  0.994921863079071,
+  -0.07840467244386673,
+  -0.02493075653910637,
+  0.36914512515068054,
+  0.9257229566574097,
+  -0.675575315952301,
+  0.03209667652845383,
+  -0.03688713535666466,
+  0.7356678247451782,
+  -0.6793769001960754,
+  0.0014975870726630092,
+  -0.008318020030856133,
+  0.7337408065795898,
+  -0.6818898320198059,
+  0.007139837369322777,
+  -0.003793467301875353,
+  0.7314102053642273,
+  -0.6813467144966125,
+  -0.03264668956398964,
+  0.03322865441441536,
+  0.7304770350456238,
+  -0.6849828958511353,
+  0.002581770531833172,
+  0.0012030621292069554,
+  0.7285535931587219,
+  -0.6874083280563354,
+  0.008706380613148212,
+  0.006222492549568415,
+  0.7261923551559448,
+  -0.6687490940093994,
+  -0.08137930929660797,
+  0.08867718279361725,
+  0.7336814403533936,
+  -0.6764662861824036,
+  0.003449046751484275,
+  -0.0011308732209727168,
+  0.7364646792411804,
+  -0.6789319515228271,
+  0.01001572422683239,
+  0.004110873676836491,
+  0.7341213822364807,
+  -0.667477548122406,
+  0.08378986269235611,
+  -0.09372249245643616,
+  0.7339407801628113,
+  -0.6758034825325012,
+  0.0006045342306606472,
+  -0.0183832049369812,
+  0.7368523478507996,
+  -0.678388774394989,
+  0.005856224335730076,
+  -0.014244879595935345,
+  0.734541654586792
+ ],
+ "restBounds": {
+  "min": [
+   -0.0841,
+   -0.0524,
+   -0.5648
+  ],
+  "max": [
+   0.0688,
+   0.0524,
+   -0.0214
+  ]
+ },
+ "handBounds": {
+  "min": [
+   -0.0841,
+   -0.0225,
+   -0.5648
+  ],
+  "max": [
+   0.0688,
+   0.0217,
+   -0.372
+  ]
+ }
+}

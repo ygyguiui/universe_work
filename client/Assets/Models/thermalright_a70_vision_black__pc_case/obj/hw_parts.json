@@ -1,0 +1,1143 @@
+{
+ "name": "thermalright_a70_vision_black__pc_case",
+ "center": [
+  0.0,
+  0.2385,
+  -0.0
+ ],
+ "size": [
+  0.298,
+  0.477,
+  0.4557
+ ],
+ "parts": [
+  {
+   "file": "Matte_black_lower_IO_fascia",
+   "texture": "",
+   "color": [
+    0.012,
+    0.012,
+    0.014
+   ],
+   "metallic": 0.04,
+   "smoothness": 0.43,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1975
+  },
+  {
+   "file": "Black_structural_steel",
+   "texture": "",
+   "color": [
+    0.013,
+    0.015,
+    0.019
+   ],
+   "metallic": 0.24,
+   "smoothness": 0.55,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 74865
+  },
+  {
+   "file": "Black_powder_coated_steel",
+   "texture": "",
+   "color": [
+    0.023,
+    0.026,
+    0.031
+   ],
+   "metallic": 0.16,
+   "smoothness": 0.53,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 102168
+  },
+  {
+   "file": "Molded_black_ABS",
+   "texture": "",
+   "color": [
+    0.017,
+    0.019,
+    0.022
+   ],
+   "metallic": 0.04,
+   "smoothness": 0.51,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 8496
+  },
+  {
+   "file": "Black_rubber_and_port_cavities",
+   "texture": "",
+   "color": [
+    0.009,
+    0.011,
+    0.014
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.41,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 20827
+  },
+  {
+   "file": "Neutral_black_exterior_panels",
+   "texture": "",
+   "color": [
+    0.014,
+    0.014,
+    0.016
+   ],
+   "metallic": 0.1,
+   "smoothness": 0.48,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 9071
+  },
+  {
+   "file": "Black_badge_and_service_return__satin_graphite_e",
+   "texture": "",
+   "color": [
+    0.026,
+    0.028,
+    0.029
+   ],
+   "metallic": 0.12,
+   "smoothness": 0.56,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 298
+  },
+  {
+   "file": "Satin_black_exposed_edges",
+   "texture": "",
+   "color": [
+    0.027,
+    0.03,
+    0.034
+   ],
+   "metallic": 0.26,
+   "smoothness": 0.64,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 9800
+  },
+  {
+   "file": "Dark_nickel_USB_port_shell",
+   "texture": "",
+   "color": [
+    0.14,
+    0.135,
+    0.128
+   ],
+   "metallic": 0.72,
+   "smoothness": 0.69,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 864
+  },
+  {
+   "file": "Black_USB_connector_insert",
+   "texture": "",
+   "color": [
+    0.012,
+    0.012,
+    0.014
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.54,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 564
+  },
+  {
+   "file": "Recessed_USB_contact_plating",
+   "texture": "",
+   "color": [
+    0.43,
+    0.29,
+    0.115
+   ],
+   "metallic": 0.7,
+   "smoothness": 0.64,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 3384
+  },
+  {
+   "file": "Polished_nickel_headset_jack_collar",
+   "texture": "",
+   "color": [
+    0.65,
+    0.62,
+    0.57
+   ],
+   "metallic": 0.96,
+   "smoothness": 0.81,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1280
+  },
+  {
+   "file": "White_power_indicator_diffuser",
+   "texture": "",
+   "color": [
+    0.66,
+    0.72,
+    0.75
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.59,
+   "emissive": true,
+   "emissiveColor": [
+    0.317,
+    0.346,
+    0.36
+   ],
+   "tri": 188
+  },
+  {
+   "file": "A70_Black__warm_metallic_gold_signature",
+   "texture": "",
+   "color": [
+    0.58,
+    0.336,
+    0.112
+   ],
+   "metallic": 0.52,
+   "smoothness": 0.68,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 286
+  },
+  {
+   "file": "Black_rear_captive_thumb_head__black-zinc_steel",
+   "texture": "",
+   "color": [
+    0.028,
+    0.032,
+    0.034
+   ],
+   "metallic": 0.48,
+   "smoothness": 0.58,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 4728
+  },
+  {
+   "file": "A70_Black__neutral_polished_tempered_face",
+   "texture": "",
+   "color": [
+    0.036,
+    0.04,
+    0.043
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.983,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 64
+  },
+  {
+   "file": "A70_Black__polished_cut_edge",
+   "texture": "",
+   "color": [
+    0.154,
+    0.182,
+    0.18
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.954,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 252
+  },
+  {
+   "file": "A70_Black__neutral_polished_roof_glass",
+   "texture": "",
+   "color": [
+    0.039,
+    0.042,
+    0.046
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.977,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 60
+  },
+  {
+   "file": "A70_Black__recessed_neutral_seam",
+   "texture": "",
+   "color": [
+    0.071,
+    0.077,
+    0.082
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 188
+  },
+  {
+   "file": "A70_Black__charcoal_lower_border_ink",
+   "texture": "",
+   "color": [
+    0.018,
+    0.021,
+    0.023
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.57,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 376
+  },
+  {
+   "file": "A70_Black__clear_molded_corner_support",
+   "texture": "",
+   "color": [
+    0.37,
+    0.39,
+    0.4
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.95,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1140
+  },
+  {
+   "file": "Warm_gold_trim",
+   "texture": "",
+   "color": [
+    0.58,
+    0.33,
+    0.095
+   ],
+   "metallic": 0.66,
+   "smoothness": 0.73,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 564
+  },
+  {
+   "file": "Glass_latch_backing_-_satin_graphite",
+   "texture": "",
+   "color": [
+    0.067,
+    0.073,
+    0.083
+   ],
+   "metallic": 0.48,
+   "smoothness": 0.72,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 188
+  },
+  {
+   "file": "A70_Black__oxidized_keeper_fastener",
+   "texture": "",
+   "color": [
+    0.032,
+    0.035,
+    0.037
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.67,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 108
+  },
+  {
+   "file": "Port_rims_and_plated_screws",
+   "texture": "",
+   "color": [
+    0.19,
+    0.205,
+    0.23
+   ],
+   "metallic": 0.69,
+   "smoothness": 0.68,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1520
+  },
+  {
+   "file": "A70_Black__golden_yellow_woven_nylon_with_warp_a",
+   "texture": "",
+   "color": [
+    0.68,
+    0.38,
+    0.031
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.21,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 6896
+  },
+  {
+   "file": "LCD_dark_surface",
+   "texture": "",
+   "color": [
+    0.0045,
+    0.007,
+    0.012
+   ],
+   "metallic": 0.04,
+   "smoothness": 0.76,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.001,
+    0.001
+   ],
+   "tri": 186
+  },
+  {
+   "file": "TR-A70_Vision_Black__official_gallery_hero_LCD_a",
+   "texture": "",
+   "color": [
+    0.0003,
+    0.0003,
+    0.0003
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.47,
+   "emissive": true,
+   "emissiveColor": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tri": 2
+  },
+  {
+   "file": "Black_LCD_housing_recessed_nickel_black-zinc_edg",
+   "texture": "",
+   "color": [
+    0.33,
+    0.347,
+    0.35
+   ],
+   "metallic": 0.72,
+   "smoothness": 0.67,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 7308
+  },
+  {
+   "file": "ARGB_hue_20",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.1643,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.263,
+    0.992
+   ],
+   "tri": 84
+  },
+  {
+   "file": "ARGB_hue_21",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.0504,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.081,
+    0.992
+   ],
+   "tri": 72
+  },
+  {
+   "file": "ARGB_hue_22",
+   "texture": "",
+   "color": [
+    0.0883,
+    0.0124,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.141,
+    0.02,
+    0.992
+   ],
+   "tri": 72
+  },
+  {
+   "file": "ARGB_hue_23",
+   "texture": "",
+   "color": [
+    0.2023,
+    0.0124,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.324,
+    0.02,
+    0.992
+   ],
+   "tri": 72
+  },
+  {
+   "file": "ARGB_hue_24",
+   "texture": "",
+   "color": [
+    0.3162,
+    0.0124,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.506,
+    0.02,
+    0.992
+   ],
+   "tri": 96
+  },
+  {
+   "file": "ARGB_hue_25",
+   "texture": "",
+   "color": [
+    0.4301,
+    0.0124,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.688,
+    0.02,
+    0.992
+   ],
+   "tri": 96
+  },
+  {
+   "file": "ARGB_hue_26",
+   "texture": "",
+   "color": [
+    0.5441,
+    0.0124,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.87,
+    0.02,
+    0.992
+   ],
+   "tri": 96
+  },
+  {
+   "file": "ARGB_hue_27",
+   "texture": "",
+   "color": [
+    0.62,
+    0.0124,
+    0.582
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.02,
+    0.931
+   ],
+   "tri": 84
+  },
+  {
+   "file": "ARGB_hue_28",
+   "texture": "",
+   "color": [
+    0.62,
+    0.0124,
+    0.4681
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.02,
+    0.749
+   ],
+   "tri": 72
+  },
+  {
+   "file": "ARGB_hue_29",
+   "texture": "",
+   "color": [
+    0.62,
+    0.0124,
+    0.3542
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.02,
+    0.567
+   ],
+   "tri": 60
+  },
+  {
+   "file": "ARGB_hue_30",
+   "texture": "",
+   "color": [
+    0.62,
+    0.0124,
+    0.2402
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.02,
+    0.384
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_31",
+   "texture": "",
+   "color": [
+    0.62,
+    0.0124,
+    0.1263
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.02,
+    0.202
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_00",
+   "texture": "",
+   "color": [
+    0.62,
+    0.0124,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.02,
+    0.02
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_01",
+   "texture": "",
+   "color": [
+    0.62,
+    0.1263,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.202,
+    0.02
+   ],
+   "tri": 60
+  },
+  {
+   "file": "ARGB_hue_02",
+   "texture": "",
+   "color": [
+    0.62,
+    0.2402,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.384,
+    0.02
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_03",
+   "texture": "",
+   "color": [
+    0.62,
+    0.3542,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.567,
+    0.02
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_04",
+   "texture": "",
+   "color": [
+    0.62,
+    0.4681,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.749,
+    0.02
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_05",
+   "texture": "",
+   "color": [
+    0.62,
+    0.582,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.992,
+    0.931,
+    0.02
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_06",
+   "texture": "",
+   "color": [
+    0.5441,
+    0.62,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.87,
+    0.992,
+    0.02
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_07",
+   "texture": "",
+   "color": [
+    0.4301,
+    0.62,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.688,
+    0.992,
+    0.02
+   ],
+   "tri": 36
+  },
+  {
+   "file": "ARGB_hue_08",
+   "texture": "",
+   "color": [
+    0.3162,
+    0.62,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.506,
+    0.992,
+    0.02
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_09",
+   "texture": "",
+   "color": [
+    0.2023,
+    0.62,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.324,
+    0.992,
+    0.02
+   ],
+   "tri": 48
+  },
+  {
+   "file": "ARGB_hue_10",
+   "texture": "",
+   "color": [
+    0.0883,
+    0.62,
+    0.0124
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.141,
+    0.992,
+    0.02
+   ],
+   "tri": 72
+  },
+  {
+   "file": "ARGB_hue_11",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.62,
+    0.0504
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.992,
+    0.081
+   ],
+   "tri": 72
+  },
+  {
+   "file": "ARGB_hue_12",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.62,
+    0.1643
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.992,
+    0.263
+   ],
+   "tri": 84
+  },
+  {
+   "file": "ARGB_hue_13",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.62,
+    0.2782
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.992,
+    0.445
+   ],
+   "tri": 72
+  },
+  {
+   "file": "ARGB_hue_14",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.62,
+    0.3921
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.992,
+    0.627
+   ],
+   "tri": 84
+  },
+  {
+   "file": "ARGB_hue_15",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.62,
+    0.5061
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.992,
+    0.81
+   ],
+   "tri": 72
+  },
+  {
+   "file": "ARGB_hue_16",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.62,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.992,
+    0.992
+   ],
+   "tri": 96
+  },
+  {
+   "file": "ARGB_hue_17",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.5061,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.81,
+    0.992
+   ],
+   "tri": 84
+  },
+  {
+   "file": "ARGB_hue_18",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.3921,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.627,
+    0.992
+   ],
+   "tri": 84
+  },
+  {
+   "file": "ARGB_hue_19",
+   "texture": "",
+   "color": [
+    0.0124,
+    0.2782,
+    0.62
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.62,
+   "emissive": true,
+   "emissiveColor": [
+    0.02,
+    0.445,
+    0.992
+   ],
+   "tri": 84
+  }
+ ],
+ "panel": {
+  "part": {
+   "file": "Panel_Side",
+   "texture": "",
+   "color": [
+    0.036,
+    0.04,
+    0.043
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.983,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 188
+  },
+  "center": [
+   0.1385,
+   0.2506,
+   0.0028
+  ],
+  "size": [
+   0.004,
+   0.4376,
+   0.4393
+  ]
+ }
+}

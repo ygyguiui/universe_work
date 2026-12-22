@@ -1,0 +1,195 @@
+{
+ "name": "ddr5_ram_-_teamgroup_t-force_black",
+ "center": [
+  0.3479,
+  3.6085,
+  0.1168
+ ],
+ "size": [
+  22.7801,
+  7.4654,
+  1.1189
+ ],
+ "parts": [
+  {
+   "file": "Gray_white_plastic",
+   "texture": "",
+   "color": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 4267
+  },
+  {
+   "file": "Material_005",
+   "texture": "",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 741
+  },
+  {
+   "file": "Carbon_fiber",
+   "texture": "Assets/Models/ddr5_ram_-_teamgroup_t-force_black/textures/Carbon_fiber_baseColor.jpeg",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1926
+  },
+  {
+   "file": "Metallic_Gold_001",
+   "texture": "",
+   "color": [
+    0.1857,
+    0.1394,
+    0.0269
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 46
+  },
+  {
+   "file": "Metallic_Gold",
+   "texture": "Assets/Models/ddr5_ram_-_teamgroup_t-force_black/textures/Metallic_Gold_baseColor.jpeg",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 20592
+  },
+  {
+   "file": "Dark_metal",
+   "texture": "Assets/Models/ddr5_ram_-_teamgroup_t-force_black/textures/Dark_metal_baseColor.jpeg",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 992
+  },
+  {
+   "file": "Dark_metal_0",
+   "texture": "Assets/Models/ddr5_ram_-_teamgroup_t-force_black/textures/Dark_metal_baseColor.jpeg",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 868
+  },
+  {
+   "file": "Metallic_Gold_002",
+   "texture": "",
+   "color": [
+    0.1989,
+    0.1989,
+    0.1989
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 8926
+  },
+  {
+   "file": "Material_002",
+   "texture": "",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1386
+  },
+  {
+   "file": "Metallic_Gold_0",
+   "texture": "Assets/Models/ddr5_ram_-_teamgroup_t-force_black/textures/Metallic_Gold_baseColor.jpeg",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 26
+  }
+ ]
+}

@@ -166,6 +166,9 @@ namespace Starforge.EditorTools
                 }
             }
 
+            // Player hands: robotic prosthetic arm glTF converted to rigid segments (Assets/Resources/Hands/ProstheticArm.prefab).
+            HandModelBuilder.Build();
+
             Debug.Log("[StarforgeBaker] Saved 15 hardware prefabs + 1 tower cooler prefab under " + prefabDir + " and manifest " + libraryPath);
         }
 

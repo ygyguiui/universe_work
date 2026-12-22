@@ -52,9 +52,10 @@ namespace Starforge
             int index = BuildFlow.CurrentIndex;
             BuildStepDef step = BuildFlow.Current;
             bool finished = BuildFlow.Complete;
+            string subTag = finished || step.isPost ? null : AssemblyActions.ProgressTag(step.category);
             stepCounterText.text = finished
                 ? "STEP 08 / 08  ·  COMPLETE"
-                : "STEP " + (index + 1).ToString("00") + " / " + BuildFlow.StepCount.ToString("00");
+                : "STEP " + (index + 1).ToString("00") + " / " + BuildFlow.StepCount.ToString("00") + (string.IsNullOrEmpty(subTag) ? "" : "  ·  " + subTag);
             stepTitleText.text = finished ? "装机完成 · SYSTEM ONLINE" : step.title;
             stepActionText.text = finished
                 ? "POST 自检通过，Orbital OS 已进入桌面  ·  可以继续自由查看，或按 F2 开始新的一局"

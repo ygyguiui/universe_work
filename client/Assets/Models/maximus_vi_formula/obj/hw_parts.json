@@ -1,0 +1,177 @@
+{
+ "name": "maximus_vi_formula",
+ "center": [
+  0.3383,
+  1.6558,
+  2.5453
+ ],
+ "size": [
+  0.7999,
+  5.4179,
+  4.6868
+ ],
+ "parts": [
+  {
+   "file": "Material",
+   "texture": "Assets/Models/maximus_vi_formula/textures/Material_baseColor.jpeg",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.05,
+   "smoothness": 0.45,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 25203
+  },
+  {
+   "file": "Material_001",
+   "texture": "",
+   "color": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "metallic": 0.1,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 21390
+  },
+  {
+   "file": "Material_002",
+   "texture": "",
+   "color": [
+    0.3844,
+    0.0332,
+    0.0358
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1551
+  },
+  {
+   "file": "Material_003",
+   "texture": "Assets/Models/maximus_vi_formula/textures/Material.003_baseColor.jpeg",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 12
+  },
+  {
+   "file": "Material_010",
+   "texture": "",
+   "color": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "metallic": 0.4,
+   "smoothness": 0.692,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 487
+  },
+  {
+   "file": "Material_029",
+   "texture": "",
+   "color": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "metallic": 0.5,
+   "smoothness": 0.7,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 106
+  },
+  {
+   "file": "Material_027",
+   "texture": "",
+   "color": [
+    0.05,
+    0.05,
+    0.06
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 1396
+  },
+  {
+   "file": "Material_025",
+   "texture": "Assets/Models/maximus_vi_formula/textures/Material.025_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 10548
+  },
+  {
+   "file": "material_0",
+   "texture": "",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 233
+  }
+ ]
+}

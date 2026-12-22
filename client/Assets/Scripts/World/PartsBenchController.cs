@@ -134,7 +134,8 @@ namespace Starforge
             for (int i = 0; i < Catalog.Categories.Length; i++)
             {
                 PartCategory cat = Catalog.Categories[i];
-                bool shouldShow = GameState.HasSelection(cat) && !GameState.IsInstalled(cat);
+                // A part that already sits in the chassis waiting for its fixing sub-actions is no longer staged here.
+                bool shouldShow = GameState.HasSelection(cat) && !GameState.IsInstalled(cat) && !AssemblyActions.IsSeatedPending(cat);
                 if (!shouldShow)
                 {
                     if (holders[i] != null) holders[i].gameObject.SetActive(false);
@@ -230,7 +231,7 @@ namespace Starforge
             if (!isPicked && holders[i] != null) holders[i].localScale = Vector3.one;
             if (holders[i] != null)
             {
-                bool show = !isPicked && GameState.HasSelection(category) && !GameState.IsInstalled(category);
+                bool show = !isPicked && GameState.HasSelection(category) && !GameState.IsInstalled(category) && !AssemblyActions.IsSeatedPending(category);
                 holders[i].gameObject.SetActive(show);
                 if (colliders[i] != null) colliders[i].enabled = interactionEnabled && show;
             }
