@@ -33,6 +33,25 @@ namespace Starforge
         private GameAudio audioFx;
         private AssemblyDragController dragController;
         private FirstPersonHands firstPersonHands;
+        private FloatingCompanion companion;
+        private VrRig vrRig;
+        private ScrewdriverCarry screwdriverCarry;
+        private bool hasScrewdriver;
+        public bool HasScrewdriver { get { return hasScrewdriver; } }
+        // Press-and-hold primary interaction: screws twist, levers press down, latches snap, cable plugs slide in.
+        private bool desktopPrimaryHeld;
+        private bool vrPrimaryHeld;
+        private Interactable holdTarget;
+        private string holdLabel = "";
+        private float holdDuration;
+        private float holdElapsed;
+        private System.Action holdComplete;
+        public bool HoldActive { get { return holdTarget != null && holdComplete != null; } }
+        public float HoldProgress { get { return holdDuration > 0f ? Mathf.Clamp01(holdElapsed / holdDuration) : 0f; } }
+        public string HoldLabel { get { return holdLabel; } }
+        public bool IsPrimaryHeld { get { return desktopPrimaryHeld || vrPrimaryHeld; } }
+        public void SetDesktopPrimaryHeld(bool held) { desktopPrimaryHeld = held; }
+        public void SetVrPrimaryHeld(bool held) { vrPrimaryHeld = held; }
         private UiMode mode = UiMode.Normal;
         private bool introLocked = true;
         private bool transitioning;
@@ -82,6 +101,15 @@ namespace Starforge
             firstPersonHands = GetComponent<FirstPersonHands>();
             if (firstPersonHands == null) firstPersonHands = gameObject.AddComponent<FirstPersonHands>();
             firstPersonHands.Initialize(this, cam);
+            companion = GetComponent<FloatingCompanion>();
+            if (companion == null) companion = gameObject.AddComponent<FloatingCompanion>();
+            companion.Initialize(this, cam);
+            screwdriverCarry = GetComponent<ScrewdriverCarry>();
+            if (screwdriverCarry == null) screwdriverCarry = gameObject.AddComponent<ScrewdriverCarry>();
+            screwdriverCarry.Initialize(this, cam);
+            vrRig = GetComponent<VrRig>();
+            if (vrRig == null) vrRig = gameObject.AddComponent<VrRig>();
+            vrRig.Initialize(this, cam, player, firstPersonHands, screwdriverCarry);
             ui.SetTransition(1f, "ORBITAL WORKSHOP", "星隙工坊  //  STARFORGE LAB · BAY 07", UITheme.Cyan);
             ui.ShowHud(true);
             ui.SetRoomTag("ORBITAL STATION  //  SECTOR 07  ·  星隙工坊");
@@ -204,6 +232,7 @@ namespace Starforge
 
         private void Update()
         {
+            UpdateHoldInteraction();
             if (transitioning) return;
             if (Input.GetKeyDown(KeyCode.F2))
             {
@@ -230,6 +259,8 @@ namespace Starforge
                     // PRD FR-18: "为什么这么做" is a counted hint, not free text.
                     RequestHint();
                 }
+                if (PlayerInputEnabled && Input.GetKeyDown(KeyCode.C))
+                    CallCompanion();
             }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
@@ -268,8 +299,49 @@ namespace Starforge
         public void HandlePrimaryInput()
         {
             if (!PlayerInputEnabled) return;
+            if (hasScrewdriver)
+            {
+                Interactable focus = player != null ? player.focus : null;
+                // Aiming at the next screw drives it in; clicking anywhere else puts the screwdriver back on its bench spot.
+                if (IsScrewTarget(focus)) HandleInteract(focus);
+                else ReturnScrewdriver(false);
+                return;
+            }
             if (dragController != null && dragController.HandlePrimaryInput()) return;
             if (player != null && player.focus != null) HandleInteract(player.focus);
+        }
+
+        private static bool IsScrewTarget(Interactable it)
+        {
+            if (it == null || it.kind != InteractionKind.SubAction) return false;
+            SubActionDef expected = AssemblyActions.Expected(it.category, it.actionKey);
+            return expected != null && expected.kind == SubActionKind.Screw;
+        }
+
+        /// <summary>Puts the held screwdriver back on its resting spot on the parts bench (click again / F2 / restart).</summary>
+        private void ReturnScrewdriver(bool silent)
+        {
+            if (!hasScrewdriver) return;
+            hasScrewdriver = false;
+            Transform prop = screwdriverCarry != null ? screwdriverCarry.Unequip() : null;
+            if (studio != null && studio.partsBench != null) studio.partsBench.RestoreScrewdriver(prop);
+            if (audioFx != null) audioFx.Click();
+            if (!silent && ui != null) ui.ShowToast("已放回螺丝刀  ·  回到待装区原位", UITheme.Cyan, 2.0f);
+        }
+
+        /// <summary>Carry-prompt text while the screwdriver is in hand (driven by ScrewdriverCarry in LateUpdate).</summary>
+        public void SetScrewdriverPrompt(bool visible, bool aimed)
+        {
+            if (ui == null) return;
+            if (!visible)
+            {
+                ui.SetCarryPrompt(false, "", "", Color.white);
+                return;
+            }
+            if (aimed)
+                ui.SetCarryPrompt(true, "按住左键 / 扳机 · 拧紧螺丝", "松手停止  ·  移开视线后点击左键 / 按 E 可放回螺丝刀", UITheme.Cyan);
+            else
+                ui.SetCarryPrompt(true, "手中：十字螺丝刀  ·  再次点击可放回", "对准螺丝按住左键 / 扳机拧紧  ·  点击左键 / 按 E 放回待装区原位", UITheme.Cyan);
         }
 
         /// <summary>Call when a part enters or leaves the player's hand, or after it is seated.</summary>
@@ -289,6 +361,7 @@ namespace Starforge
         public void HandleInteract(Interactable it)
         {
             if (it == null || !PlayerInputEnabled) return;
+            if (holdTarget != null && holdTarget != it) CancelHold();
             switch (it.kind)
             {
                 case InteractionKind.Shop:
@@ -315,12 +388,100 @@ namespace Starforge
                     HandleSidePanel();
                     break;
                 case InteractionKind.SubAction:
-                    PerformSubAction(it);
+                    BeginSubActionHold(it);
+                    break;
+                case InteractionKind.Tool:
+                    PickUpScrewdriver();
                     break;
             }
         }
 
-        /// <summary>Player clicked a procedural hands-on anchor (load lever / DIMM latch / mounting screw / press point).</summary>
+        private void PickUpScrewdriver()
+        {
+            if (hasScrewdriver || screwdriverCarry == null || studio == null || studio.partsBench == null) return;
+            Transform prop = studio.partsBench.TakeScrewdriver();
+            if (prop == null) return;
+            hasScrewdriver = true;
+            screwdriverCarry.Equip(prop);
+            if (audioFx != null) audioFx.Click();
+            if (ui != null) ui.ShowToast("拿到十字螺丝刀  ·  对准螺丝按住左键 / 手柄扳机拧紧", UITheme.Cyan, 2.4f);
+        }
+
+        /// <summary>Press-and-hold primary input: keeps the hands-on interaction going while the button is held and the reticle stays on target.</summary>
+        private void StartHold(Interactable target, float duration, string label, System.Action onComplete)
+        {
+            if (holdTarget != null && holdTarget != target) CancelHold();
+            holdTarget = target;
+            holdDuration = Mathf.Max(0.05f, duration);
+            holdElapsed = 0f;
+            holdLabel = label;
+            holdComplete = onComplete;
+        }
+
+        private void ClearHoldState()
+        {
+            holdTarget = null;
+            holdComplete = null;
+            holdDuration = 0f;
+            holdElapsed = 0f;
+            holdLabel = "";
+        }
+
+        private void CancelHold()
+        {
+            if (holdTarget == null && holdComplete == null) return;
+            ClearHoldState();
+        }
+
+        private void UpdateHoldInteraction()
+        {
+            if (!HoldActive) return;
+            bool keepAiming = player != null && player.focus == holdTarget;
+            if (!IsPrimaryHeld || !PlayerInputEnabled || GameState.Powered || CurrentRoom != "studio" || !keepAiming)
+            {
+                CancelHold();
+                return;
+            }
+            holdElapsed += Time.unscaledDeltaTime;
+            if (holdElapsed < holdDuration) return;
+            System.Action callback = holdComplete;
+            ClearHoldState();
+            if (callback != null) callback();
+        }
+
+        private void BeginSubActionHold(Interactable it)
+        {
+            if (it == null || mode != UiMode.Normal || transitioning || CurrentRoom != "studio") return;
+            if (GameState.Powered || BuildFlow.Complete) return;
+            if (studio == null || studio.caseController == null) return;
+            SubActionDef expected = AssemblyActions.Expected(it.category, it.actionKey);
+            if (expected == null) return;
+            if (expected.kind != SubActionKind.Screw)
+            {
+                // Only screws need a held twist; levers, latches and press-downs stay single clicks.
+                CancelHold();
+                PerformSubAction(it);
+                return;
+            }
+            if (!hasScrewdriver)
+            {
+                if (audioFx != null) audioFx.Error();
+                if (ui != null) ui.ShowToast("需要先到待装区拿起十字螺丝刀，才能拧紧螺丝", UITheme.Amber, 2.4f);
+                return;
+            }
+            string orderReason;
+            if (!BuildFlow.CheckOrder(it.category, out orderReason))
+            {
+                if (audioFx != null) audioFx.Error();
+                if (ui != null) ui.ShowToast(orderReason, UITheme.Amber, 2.4f);
+                return;
+            }
+            if (holdTarget == it) return;
+            if (audioFx != null) audioFx.Click();
+            StartHold(it, 0.72f, "按住持续拧紧螺丝", () => PerformSubAction(it));
+        }
+
+        /// <summary>Player held a procedural hands-on anchor (load lever / DIMM latch / mounting screw / press point).</summary>
         private void PerformSubAction(Interactable it)
         {
             if (it == null || mode != UiMode.Normal || transitioning || CurrentRoom != "studio") return;
@@ -554,9 +715,18 @@ namespace Starforge
         }
 
         /// <summary>PRD FR-18: shared entry for the H key and the clickable "为什么这么做" row on the step card.</summary>
+        /// <summary>Key C / dialogue entry: brings the AI buddy to the corner of the view with a greeting.</summary>
+        public void CallCompanion()
+        {
+            if (companion != null) companion.Summon(7f);
+            if (audioFx != null) audioFx.Click();
+            if (ui != null) ui.ShowToast("小助手：我在，需要什么？", UITheme.Cyan, 1.6f);
+        }
+
         public void RequestHint()
         {
             if (CurrentRoom != "studio" || GameState.Powered) return;
+            if (companion != null) companion.Summon(8f);
             if (BuildFlow.RevealHint())
             {
                 if (audioFx != null) audioFx.Click();
@@ -574,6 +744,7 @@ namespace Starforge
             // PRD FR-19: the same mistake on the same part is only explained and penalised once.
             BuildErrorEntry entry = BuildFlow.RecordError(kind, category, message);
             bool repeat = entry == null;
+            if (companion != null) companion.Summon(6f);
             if (audioFx != null) audioFx.Error();
             if (studio != null && studio.caseController != null) studio.caseController.FlashBay(category, 1.8f);
             if (ui != null)
@@ -673,6 +844,7 @@ namespace Starforge
         public void RestartDemo()
         {
             if (transitioning || introLocked) return;
+            CancelHold();
             if (resultOpen)
             {
                 resultOpen = false;
@@ -689,6 +861,7 @@ namespace Starforge
                 studio.caseController.ResetSidePanel();
                 studio.caseController.ResetSubActionVisuals();
             }
+            ReturnScrewdriver(true);
             mode = UiMode.Normal;
             ui.HideShop();
             ui.ShowHud(true);

@@ -96,9 +96,15 @@ namespace Starforge
         private readonly Dictionary<string, ActionAnchor> anchorByKey = new Dictionary<string, ActionAnchor>();
         private int pendingSeatCategory = -1;
         private int pendingSeatRamStick;
-        private float cableAtxPlugAt = -100f;
-        private float cableEpsPlugAt = -100f;
-        private const float CablePullOut = 0.060f;
+        private float cableAtxInsert = 0f;
+        private float cableEpsInsert = 0f;
+        private float cableAtxAnimFrom = 0f;
+        private float cableEpsAnimFrom = 0f;
+        private float cableAtxAnimStart = -100f;
+        private float cableEpsAnimStart = -100f;
+        private bool cableAtxWasConnected;
+        private bool cableEpsWasConnected;
+        private const float CablePullOut = 0.040f;
 
         public Vector3 PowerButtonWorld { get { return buttonAnchor != null ? buttonAnchor.position : transform.position; } }
         public Vector3 InteriorWorld { get { return partsFrame != null ? partsFrame.TransformPoint(new Vector3(0.01f, 0.02f, 0.14f)) : transform.position; } }
@@ -734,18 +740,48 @@ namespace Starforge
             if (cableEpsPrompt != null && cableEpsPrompt.activeSelf != (showHints && !epsConnected)) cableEpsPrompt.SetActive(showHints && !epsConnected);
             if (cableAtxDone != null && cableAtxDone.activeSelf != atxConnected) cableAtxDone.SetActive(atxConnected);
             if (cableEpsDone != null && cableEpsDone.activeSelf != epsConnected) cableEpsDone.SetActive(epsConnected);
-            // Physical cable models slide their plug into the socket the moment the lead is latched.
+            // Physical leads are visible as soon as all hardware is in: plugs hang pulled out until clicked in,
+            // then slide smoothly home into their sockets.
+            if (!hardwareComplete)
+            {
+                cableAtxInsert = 0f;
+                cableEpsInsert = 0f;
+                cableAtxAnimStart = -100f;
+                cableEpsAnimStart = -100f;
+                cableAtxWasConnected = false;
+                cableEpsWasConnected = false;
+            }
+            if (!atxConnected)
+            {
+                cableAtxInsert = 0f;
+                cableAtxAnimStart = -100f;
+            }
+            else if (!cableAtxWasConnected)
+            {
+                cableAtxAnimFrom = cableAtxInsert;
+                cableAtxAnimStart = Time.time;
+            }
+            cableAtxWasConnected = atxConnected;
+            if (!epsConnected)
+            {
+                cableEpsInsert = 0f;
+                cableEpsAnimStart = -100f;
+            }
+            else if (!cableEpsWasConnected)
+            {
+                cableEpsAnimFrom = cableEpsInsert;
+                cableEpsAnimStart = Time.time;
+            }
+            cableEpsWasConnected = epsConnected;
             if (cableAtxModel != null)
             {
-                if (atxConnected && !cableAtxModel.activeSelf) cableAtxPlugAt = Time.time;
-                if (cableAtxModel.activeSelf != atxConnected) cableAtxModel.SetActive(atxConnected);
-                if (!atxConnected && cableAtxPlug != null) cableAtxPlug.localPosition = new Vector3(0f, 0f, CablePullOut);
+                if (cableAtxModel.activeSelf != hardwareComplete) cableAtxModel.SetActive(hardwareComplete);
+                if (cableAtxPlug != null) cableAtxPlug.localPosition = new Vector3(0f, 0f, Mathf.Lerp(CablePullOut, 0f, Mathf.Clamp01(cableAtxInsert)));
             }
             if (cableEpsModel != null)
             {
-                if (epsConnected && !cableEpsModel.activeSelf) cableEpsPlugAt = Time.time;
-                if (cableEpsModel.activeSelf != epsConnected) cableEpsModel.SetActive(epsConnected);
-                if (!epsConnected && cableEpsPlug != null) cableEpsPlug.localPosition = new Vector3(0f, 0f, CablePullOut);
+                if (cableEpsModel.activeSelf != hardwareComplete) cableEpsModel.SetActive(hardwareComplete);
+                if (cableEpsPlug != null) cableEpsPlug.localPosition = new Vector3(0f, 0f, Mathf.Lerp(CablePullOut, 0f, Mathf.Clamp01(cableEpsInsert)));
             }
         }
 
@@ -862,7 +898,8 @@ namespace Starforge
             Material screwMat = Kit.Solid("ctl_screw_steel", new Color(0.50f, 0.54f, 0.60f), 0.98f, 0.84f);
             Material slotMat = Kit.Solid("ctl_screw_slot", new Color(0.03f, 0.04f, 0.055f), 0.20f, 0.35f);
             actionRingMat = Kit.NewSolid("runtime_action_ring", new Color(0.05f, 0.16f, 0.22f), 0.3f, 0.7f, actionRingColor, 1.6f);
-            screwDoneMat = Kit.NewSolid("runtime_screw_done", new Color(0.10f, 0.30f, 0.22f), 0.55f, 0.7f, UITheme.Good, 0.85f);
+            Material externalDone = Resources.Load<Material>("Tools/Materials/Screw_Done");
+            screwDoneMat = externalDone != null ? externalDone : Kit.NewSolid("runtime_screw_done", new Color(0.10f, 0.30f, 0.22f), 0.55f, 0.7f, UITheme.Good, 0.85f);
 
             var list = new List<ActionAnchor>();
 
@@ -979,67 +1016,314 @@ namespace Starforge
         private ActionAnchor BuildScrew(Transform subRoot, string key, PartCategory cat, Vector3 pos, float diameter, string title, Material screwMat, Material slotMat)
         {
             Transform node = Kit.Node("Screw // " + key, subRoot, pos);
-            GameObject head = HardwareModels.Coin(node, "Screw Head", new Vector3(0f, 0f, 0.007f), diameter, 0.018f, screwMat);
-            GameObject slot = Kit.Box(node, "Drive Slot", new Vector3(0f, 0f, 0.0165f), new Vector3(diameter * 0.74f, diameter * 0.16f, 0.003f), slotMat, null, false);
+            GameObject screwPrefab = Resources.Load<GameObject>("Tools/Screw");
+            Renderer[] screwRenderers;
+            Material screwBaseMat = screwMat;
+            if (screwPrefab != null)
+            {
+                // Downloaded "Just a screw" model (CC-BY XialiMu.Bell), baked at 0.03 m head diameter with its head top at local z=0.
+                GameObject model = Object.Instantiate(screwPrefab, node, false);
+                model.name = "Screw Model";
+                model.transform.localPosition = new Vector3(0f, 0f, 0.0165f);
+                model.transform.localRotation = Quaternion.identity;
+                model.transform.localScale = Vector3.one * (diameter / 0.03f);
+                screwRenderers = model.GetComponentsInChildren<Renderer>(true);
+                if (screwRenderers.Length > 0 && screwRenderers[0].sharedMaterial != null) screwBaseMat = screwRenderers[0].sharedMaterial;
+            }
+            else
+            {
+                GameObject head = HardwareModels.Coin(node, "Screw Head", new Vector3(0f, 0f, 0.007f), diameter, 0.018f, screwMat);
+                GameObject slot = Kit.Box(node, "Drive Slot", new Vector3(0f, 0f, 0.0165f), new Vector3(diameter * 0.74f, diameter * 0.16f, 0.003f), slotMat, null, false);
+                screwRenderers = new Renderer[] { head.GetComponent<Renderer>(), slot.GetComponent<Renderer>() };
+            }
             Transform focus = Kit.Node("Focus", node, new Vector3(0f, 0f, 0.024f));
             ActionAnchor a = RegisterAnchor(key, cat, 1, node, focus, diameter * 0.86f, title, Quaternion.identity, Quaternion.identity, 0.008f);
-            a.screwRenderers = new Renderer[] { head.GetComponent<Renderer>(), slot.GetComponent<Renderer>() };
-            a.screwBaseMat = screwMat;
+            a.screwRenderers = screwRenderers;
+            a.screwBaseMat = screwBaseMat;
             return a;
         }
 
         private void BuildPowerCableModels()
         {
-            Material plugMat = Kit.Solid("ctl_cable_plug", new Color(0.05f, 0.06f, 0.082f), 0.28f, 0.48f);
-            Material sleeveMat = Kit.Solid("ctl_cable_sleeve", new Color(0.040f, 0.048f, 0.062f), 0.08f, 0.34f);
-            Material wireYellow = Kit.Solid("ctl_cable_wire_yellow", new Color(0.86f, 0.66f, 0.14f), 0.15f, 0.45f);
-            Material wireRed = Kit.Solid("ctl_cable_wire_red", new Color(0.82f, 0.18f, 0.16f), 0.15f, 0.45f);
-            Material wireOrange = Kit.Solid("ctl_cable_wire_orange", new Color(0.88f, 0.42f, 0.12f), 0.15f, 0.45f);
+            Material plugMat = Kit.Solid("ctl_cable_plug", new Color(0.045f, 0.052f, 0.068f), 0.20f, 0.58f);
+            Material plugTrim = Kit.Solid("ctl_cable_plug_trim", new Color(0.082f, 0.094f, 0.118f), 0.34f, 0.54f);
+            Material bootMat = Kit.Solid("ctl_cable_boot", new Color(0.028f, 0.033f, 0.044f), 0.08f, 0.40f);
+            Material goldMat = Kit.Solid("ctl_cable_pin_gold", new Color(0.78f, 0.58f, 0.22f), 0.90f, 0.68f);
+            Material braidMat = StudioWorld.Textured("ctl_cable_braid", ProceduralTextures.BraidedSleeve(), new Vector2(1f, 1f), Color.white, 0.30f, 0.58f);
+            Material collarMat = Kit.Solid("ctl_cable_collar", new Color(0.024f, 0.028f, 0.036f), 0.06f, 0.36f);
+            Material tieMat = Kit.Solid("ctl_cable_tie", new Color(0.018f, 0.022f, 0.030f), 0.04f, 0.28f);
+            Material wireBlack = Kit.Solid("ctl_cable_wire_black", new Color(0.034f, 0.038f, 0.048f), 0.10f, 0.46f);
+            Material wireYellow = Kit.Solid("ctl_cable_wire_yellow", new Color(0.88f, 0.68f, 0.14f), 0.14f, 0.48f);
+            Material wireRed = Kit.Solid("ctl_cable_wire_red", new Color(0.82f, 0.17f, 0.15f), 0.14f, 0.48f);
+            Material wireOrange = Kit.Solid("ctl_cable_wire_orange", new Color(0.90f, 0.44f, 0.12f), 0.14f, 0.48f);
+            Material wireBlue = Kit.Solid("ctl_cable_wire_blue", new Color(0.14f, 0.32f, 0.74f), 0.14f, 0.48f);
+            Material wireGreen = Kit.Solid("ctl_cable_wire_green", new Color(0.14f, 0.52f, 0.24f), 0.14f, 0.48f);
 
+            // Plug motion and sleeve mouth stay coupled: the coloured wire fan is parented to the plug and telescopes
+            // into the fixed braided sleeve, so the lead stays connected while the plug hovers out of its socket.
+            const float bootRearZ = 0.051f;
+            const float mouthZ = bootRearZ + CablePullOut - 0.002f;
+            const float fanStartZ = 0.050f;
+            const float fanEndZ = bootRearZ + CablePullOut + 0.010f;
+
+            // ---- 24-pin ATX motherboard lead ----
             cableAtxModel = Kit.Node("Power Cable // 24-pin ATX", partsFrame, new Vector3(-0.262f, -0.145f, 0.060f)).gameObject;
             cableAtxPlug = Kit.Node("Plug", cableAtxModel.transform);
-            Kit.Box(cableAtxPlug, "24-pin Plug Body", new Vector3(0f, 0f, 0.018f), new Vector3(0.074f, 0.022f, 0.030f), plugMat);
-            Kit.Box(cableAtxPlug, "24-pin Plug Latch", new Vector3(0f, 0.016f, 0.020f), new Vector3(0.018f, 0.012f, 0.024f), plugMat);
+            BuildAtx24Plug(cableAtxPlug, plugMat, plugTrim, bootMat, goldMat);
+            Material[] atxPalette =
+            {
+                wireOrange, wireYellow, wireRed, wireBlack, wireGreen, wireBlack, wireYellow, wireOrange,
+                wireBlack, wireRed, wireBlack, wireBlue, wireBlack, wireYellow, wireRed, wireBlack
+            };
+            BuildAtx24WireFan(cableAtxPlug, atxPalette, fanStartZ, fanEndZ);
             Vector3[] atxRoute =
             {
-                new Vector3(0.000f, -0.010f, 0.004f),
-                new Vector3(0.006f, -0.060f, 0.026f),
-                new Vector3(-0.022f, -0.185f, 0.042f),
-                new Vector3(0.008f, -0.290f, 0.052f),
-                new Vector3(0.160f, -0.326f, 0.060f),
-                new Vector3(0.292f, -0.336f, 0.072f),
+                new Vector3(0.000f, 0.002f, 0.085f),
+                new Vector3(0.000f, 0.003f, 0.112f),
+                new Vector3(0.000f, 0.000f, 0.146f),
+                new Vector3(-0.007f, -0.050f, 0.132f),
+                new Vector3(-0.019f, -0.126f, 0.090f),
+                new Vector3(-0.023f, -0.196f, 0.053f),
+                new Vector3(0.006f, -0.288f, 0.052f),
+                new Vector3(0.095f, -0.322f, 0.058f),
+                new Vector3(0.200f, -0.336f, 0.066f),
+                new Vector3(0.300f, -0.340f, 0.072f),
                 new Vector3(0.388f, -0.350f, 0.070f)
             };
-            BuildWireStrand(cableAtxModel.transform, atxRoute, 0.011f, new Vector3(0f, 0.004f, 0f), sleeveMat);
-            BuildWireStrand(cableAtxModel.transform, atxRoute, 0.008f, new Vector3(0f, -0.006f, 0.003f), wireYellow);
-            BuildWireStrand(cableAtxModel.transform, atxRoute, 0.008f, new Vector3(0f, -0.014f, 0.006f), wireRed);
+            var atxSamples = SampleCableCurve(atxRoute, 2);
+            BuildCableTube(cableAtxModel.transform, "24-pin Braided Sleeve", atxSamples, 0.0115f, braidMat, 8, 0.036f, false);
+            BuildCableCollar(cableAtxModel.transform, "24-pin Sleeve Collar", mouthZ, 0.0134f, collarMat);
+            BuildCableTie(cableAtxModel.transform, "24-pin Zip Tie A", atxSamples, 0.38f, 0.0115f, tieMat);
+            BuildCableTie(cableAtxModel.transform, "24-pin Zip Tie B", atxSamples, 0.66f, 0.0115f, tieMat);
             cableAtxModel.SetActive(false);
 
+            // ---- 8-pin EPS CPU lead ----
             cableEpsModel = Kit.Node("Power Cable // 8-pin EPS", partsFrame, new Vector3(0.165f, 0.300f, 0.045f)).gameObject;
             cableEpsPlug = Kit.Node("Plug", cableEpsModel.transform);
-            Kit.Box(cableEpsPlug, "8-pin Plug Body", new Vector3(0f, 0f, 0.018f), new Vector3(0.034f, 0.052f, 0.030f), plugMat);
-            Kit.Box(cableEpsPlug, "8-pin Plug Latch", new Vector3(0f, 0.030f, 0.020f), new Vector3(0.016f, 0.010f, 0.024f), plugMat);
+            BuildEps8Plug(cableEpsPlug, plugMat, plugTrim, bootMat, goldMat);
+            BuildEps8WireFan(cableEpsPlug, wireYellow, wireBlack, fanStartZ, fanEndZ);
             Vector3[] epsRoute =
             {
-                new Vector3(0.000f, 0.010f, 0.004f),
-                new Vector3(0.000f, 0.034f, 0.012f),
-                new Vector3(0.000f, 0.040f, -0.030f),
-                new Vector3(0.000f, 0.020f, -0.130f),
+                new Vector3(0.000f, 0.002f, 0.085f),
+                new Vector3(0.000f, 0.004f, 0.116f),
+                new Vector3(0.000f, 0.008f, 0.150f),
+                new Vector3(0.000f, 0.042f, 0.142f),
+                new Vector3(0.000f, 0.066f, 0.100f),
+                new Vector3(0.000f, 0.072f, 0.030f),
+                new Vector3(0.000f, 0.052f, -0.045f),
+                new Vector3(0.000f, 0.018f, -0.130f),
                 new Vector3(0.000f, -0.340f, -0.130f),
                 new Vector3(0.010f, -0.640f, -0.120f),
                 new Vector3(0.020f, -0.762f, -0.045f),
                 new Vector3(0.020f, -0.790f, 0.060f)
             };
-            BuildWireStrand(cableEpsModel.transform, epsRoute, 0.010f, new Vector3(0f, 0f, 0f), sleeveMat);
-            BuildWireStrand(cableEpsModel.transform, epsRoute, 0.007f, new Vector3(-0.008f, 0f, 0.004f), sleeveMat);
-            BuildWireStrand(cableEpsModel.transform, epsRoute, 0.007f, new Vector3(0.008f, 0f, 0.004f), wireOrange);
+            var epsSamples = SampleCableCurve(epsRoute, 2);
+            BuildCableTube(cableEpsModel.transform, "8-pin Braided Sleeve", epsSamples, 0.0090f, braidMat, 8, 0.034f, false);
+            BuildCableCollar(cableEpsModel.transform, "8-pin Sleeve Collar", mouthZ, 0.0106f, collarMat);
+            BuildCableTie(cableEpsModel.transform, "8-pin Zip Tie A", epsSamples, 0.30f, 0.0090f, tieMat);
             cableEpsModel.SetActive(false);
         }
 
-        private static void BuildWireStrand(Transform parent, Vector3[] pts, float thickness, Vector3 offset, Material mat)
+        /// <summary>Molded 24-pin ATX plug: two-row housing, gold contact face, side retention latch and ribbed strain relief.</summary>
+        private static void BuildAtx24Plug(Transform plug, Material plugMat, Material plugTrim, Material bootMat, Material goldMat)
         {
-            for (int i = 0; i < pts.Length - 1; i++)
-                Kit.BarBetween(parent, "Wire Segment", pts[i] + offset, pts[i + 1] + offset, thickness, mat, false);
+            Kit.Box(plug, "24-pin Housing", new Vector3(0f, 0f, 0.018f), new Vector3(0.074f, 0.0235f, 0.028f), plugMat);
+            Kit.Box(plug, "24-pin Front Bezel", new Vector3(0f, 0f, 0.003f), new Vector3(0.0775f, 0.0265f, 0.005f), plugMat);
+            Kit.Box(plug, "24-pin Rear Shoulder", new Vector3(0f, 0f, 0.0315f), new Vector3(0.0775f, 0.0265f, 0.004f), plugMat);
+            Kit.Box(plug, "24-pin Mold Seam", new Vector3(0f, 0f, 0.023f), new Vector3(0.0752f, 0.0246f, 0.0018f), plugTrim);
+            Kit.Box(plug, "24-pin Contact Row A", new Vector3(0f, 0.0055f, 0.0004f), new Vector3(0.062f, 0.0030f, 0.0016f), goldMat);
+            Kit.Box(plug, "24-pin Contact Row B", new Vector3(0f, -0.0055f, 0.0004f), new Vector3(0.062f, 0.0030f, 0.0016f), goldMat);
+            Kit.Box(plug, "24-pin Key Notch", new Vector3(0f, 0f, 0.0004f), new Vector3(0.0055f, 0.0105f, 0.0012f), bootMat);
+            Kit.Box(plug, "24-pin Latch Arm", new Vector3(0.0415f, 0f, 0.019f), new Vector3(0.0050f, 0.014f, 0.026f), plugTrim);
+            Kit.Box(plug, "24-pin Latch Hook", new Vector3(0.0415f, 0.0075f, 0.0075f), new Vector3(0.0075f, 0.0075f, 0.0075f), plugTrim);
+            Kit.Box(plug, "24-pin Latch Lever", new Vector3(0.0435f, -0.001f, 0.0345f), new Vector3(0.0085f, 0.016f, 0.006f), plugTrim);
+            Kit.Box(plug, "24-pin Boot A", new Vector3(0f, 0f, 0.0365f), new Vector3(0.068f, 0.0195f, 0.006f), bootMat);
+            Kit.Box(plug, "24-pin Boot B", new Vector3(0f, 0f, 0.0425f), new Vector3(0.060f, 0.0170f, 0.006f), bootMat);
+            Kit.Box(plug, "24-pin Boot C", new Vector3(0f, 0f, 0.0480f), new Vector3(0.054f, 0.0145f, 0.006f), bootMat);
+        }
+
+        /// <summary>Molded 8-pin EPS plug: tall housing, gold contact face, top retention latch and ribbed strain relief.</summary>
+        private static void BuildEps8Plug(Transform plug, Material plugMat, Material plugTrim, Material bootMat, Material goldMat)
+        {
+            Kit.Box(plug, "8-pin Housing", new Vector3(0f, 0f, 0.017f), new Vector3(0.032f, 0.049f, 0.028f), plugMat);
+            Kit.Box(plug, "8-pin Front Bezel", new Vector3(0f, 0f, 0.003f), new Vector3(0.036f, 0.0545f, 0.005f), plugMat);
+            Kit.Box(plug, "8-pin Rear Shoulder", new Vector3(0f, 0f, 0.0305f), new Vector3(0.036f, 0.0545f, 0.004f), plugMat);
+            Kit.Box(plug, "8-pin Mold Seam", new Vector3(0f, 0f, 0.0225f), new Vector3(0.0336f, 0.0516f, 0.0018f), plugTrim);
+            Kit.Box(plug, "8-pin Contact Row A", new Vector3(-0.0068f, 0f, 0.0004f), new Vector3(0.0030f, 0.034f, 0.0016f), goldMat);
+            Kit.Box(plug, "8-pin Contact Row B", new Vector3(0.0068f, 0f, 0.0004f), new Vector3(0.0030f, 0.034f, 0.0016f), goldMat);
+            Kit.Box(plug, "8-pin Key Notch", new Vector3(0f, 0f, 0.0004f), new Vector3(0.0085f, 0.0055f, 0.0012f), bootMat);
+            Kit.Box(plug, "8-pin Latch Arm", new Vector3(0f, 0.0305f, 0.019f), new Vector3(0.016f, 0.005f, 0.026f), plugTrim);
+            Kit.Box(plug, "8-pin Latch Hook", new Vector3(0f, 0.0315f, 0.0075f), new Vector3(0.010f, 0.0065f, 0.0075f), plugTrim);
+            Kit.Box(plug, "8-pin Latch Lever", new Vector3(0f, 0.0335f, 0.0345f), new Vector3(0.020f, 0.007f, 0.006f), plugTrim);
+            Kit.Box(plug, "8-pin Boot A", new Vector3(0f, 0f, 0.0365f), new Vector3(0.028f, 0.044f, 0.006f), bootMat);
+            Kit.Box(plug, "8-pin Boot B", new Vector3(0f, 0f, 0.0425f), new Vector3(0.025f, 0.038f, 0.006f), bootMat);
+            Kit.Box(plug, "8-pin Boot C", new Vector3(0f, 0f, 0.0480f), new Vector3(0.022f, 0.033f, 0.006f), bootMat);
+        }
+
+        /// <summary>Two rows of coloured 24-pin wires fanning from the strain relief into the round sleeved bundle.</summary>
+        private static void BuildAtx24WireFan(Transform plug, Material[] palette, float startZ, float endZ)
+        {
+            const int cols = 8;
+            const float wireRadius = 0.0026f;
+            Vector3 bundleCenter = new Vector3(0f, 0.001f, endZ);
+            const float bundleRadius = 0.0056f;
+            for (int row = 0; row < 2; row++)
+            {
+                float y = row == 0 ? 0.0042f : -0.0042f;
+                for (int col = 0; col < cols; col++)
+                {
+                    int idx = row * cols + col;
+                    float x = -0.024f + col * (0.048f / (cols - 1));
+                    Vector3 start = new Vector3(x, y, startZ);
+                    float ang = idx / (float)(cols * 2) * Mathf.PI * 2f;
+                    Vector3 end = bundleCenter + new Vector3(Mathf.Cos(ang) * bundleRadius, Mathf.Sin(ang) * bundleRadius, 0f);
+                    Vector3 c1 = Vector3.Lerp(start, end, 0.45f); c1.z = Mathf.Lerp(startZ, endZ, 0.45f);
+                    Vector3 c2 = Vector3.Lerp(start, end, 0.86f); c2.z = Mathf.Lerp(startZ, endZ, 0.86f);
+                    var samples = SampleCableCurve(new[] { start, c1, c2, end }, 1);
+                    BuildCableTube(plug, "24-pin Wire " + (idx + 1), samples, wireRadius, palette[idx % palette.Length], 5, 0.05f, false);
+                }
+            }
+        }
+
+        /// <summary>Two columns of yellow +12V and black COM wires fanning into the 8-pin sleeved bundle.</summary>
+        private static void BuildEps8WireFan(Transform plug, Material wireYellow, Material wireBlack, float startZ, float endZ)
+        {
+            const float wireRadius = 0.0026f;
+            Vector3 bundleCenter = new Vector3(0f, 0.0015f, endZ);
+            const float bundleRadius = 0.0046f;
+            float[] rowY = { 0.0135f, 0.0045f, -0.0045f, -0.0135f };
+            for (int row = 0; row < 4; row++)
+            {
+                float y = rowY[row];
+                for (int col = 0; col < 2; col++)
+                {
+                    int idx = row * 2 + col;
+                    float x = col == 0 ? -0.0060f : 0.0060f;
+                    Vector3 start = new Vector3(x, y, startZ);
+                    float ang = idx / 8f * Mathf.PI * 2f;
+                    Vector3 end = bundleCenter + new Vector3(Mathf.Cos(ang) * bundleRadius, Mathf.Sin(ang) * bundleRadius, 0f);
+                    Vector3 c1 = Vector3.Lerp(start, end, 0.45f); c1.z = Mathf.Lerp(startZ, endZ, 0.45f);
+                    Vector3 c2 = Vector3.Lerp(start, end, 0.86f); c2.z = Mathf.Lerp(startZ, endZ, 0.86f);
+                    var samples = SampleCableCurve(new[] { start, c1, c2, end }, 1);
+                    BuildCableTube(plug, "8-pin Wire " + (idx + 1), samples, wireRadius, row < 2 ? wireYellow : wireBlack, 5, 0.05f, false);
+                }
+            }
+        }
+
+        private static void BuildCableCollar(Transform parent, string name, float mouthZ, float radius, Material mat)
+        {
+            var points = new List<Vector3>
+            {
+                new Vector3(0f, 0.001f, mouthZ - 0.008f),
+                new Vector3(0f, 0.002f, mouthZ + 0.002f),
+                new Vector3(0f, 0.002f, mouthZ + 0.014f)
+            };
+            BuildCableTube(parent, name, points, radius, mat, 8, 0.02f, false);
+        }
+
+        private static void BuildCableTie(Transform parent, string name, List<Vector3> path, float t, float radius, Material mat)
+        {
+            int i = Mathf.Clamp(Mathf.RoundToInt(t * (path.Count - 1)), 1, path.Count - 2);
+            Vector3 tangent = (path[i + 1] - path[i - 1]).normalized;
+            Vector3 p = path[i];
+            var ring = new List<Vector3> { p - tangent * 0.0055f, p, p + tangent * 0.0055f };
+            BuildCableTube(parent, name, ring, radius + 0.0015f, mat, 8, 0.02f, false);
+            Quaternion rot = Quaternion.FromToRotation(Vector3.forward, tangent);
+            Vector3 headPos = p + rot * new Vector3(radius + 0.0028f, 0f, 0f);
+            Kit.Box(parent, name + " Head", headPos, new Vector3(0.0075f, 0.0085f, 0.0060f), mat, rot.eulerAngles);
+        }
+
+        private static Vector3 CatmullRomPoint(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+        {
+            float t2 = t * t;
+            float t3 = t2 * t;
+            return 0.5f * ((2f * p1) + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
+        }
+
+        private static List<Vector3> SampleCableCurve(Vector3[] ctrl, int subdiv)
+        {
+            var pts = new List<Vector3>();
+            int n = ctrl.Length;
+            for (int i = 0; i < n - 1; i++)
+            {
+                Vector3 p0 = ctrl[Mathf.Max(i - 1, 0)];
+                Vector3 p1 = ctrl[i];
+                Vector3 p2 = ctrl[i + 1];
+                Vector3 p3 = ctrl[Mathf.Min(i + 2, n - 1)];
+                for (int s = 0; s < subdiv; s++) pts.Add(CatmullRomPoint(p0, p1, p2, p3, s / (float)subdiv));
+            }
+            pts.Add(ctrl[n - 1]);
+            return pts;
+        }
+
+        /// <summary>Sweeps a round tube along sampled points with rotation-minimising frames and arc-length UVs for the braid.</summary>
+        private static GameObject BuildCableTube(Transform parent, string name, List<Vector3> samples, float radius, Material mat, int sides, float weaveTile, bool castShadows)
+        {
+            int count = samples.Count;
+            var verts = new List<Vector3>(count * (sides + 1));
+            var norms = new List<Vector3>(count * (sides + 1));
+            var uvs = new List<Vector2>(count * (sides + 1));
+            var tris = new List<int>(count * sides * 6);
+            Vector3 prevT = Vector3.forward;
+            Vector3 normal = Vector3.right;
+            float arc = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 tangent = i == 0 ? samples[1] - samples[0]
+                    : (i == count - 1 ? samples[count - 1] - samples[count - 2] : samples[i + 1] - samples[i - 1]);
+                if (tangent.sqrMagnitude < 1e-10f) tangent = prevT;
+                tangent.Normalize();
+                if (i == 0)
+                {
+                    normal = Vector3.Cross(tangent, Vector3.up);
+                    if (normal.sqrMagnitude < 0.01f) normal = Vector3.Cross(tangent, Vector3.right);
+                    normal.Normalize();
+                }
+                else
+                {
+                    normal = Quaternion.FromToRotation(prevT, tangent) * normal;
+                    normal = (normal - tangent * Vector3.Dot(normal, tangent)).normalized;
+                    arc += Vector3.Distance(samples[i], samples[i - 1]);
+                }
+                Vector3 binormal = Vector3.Cross(tangent, normal);
+                prevT = tangent;
+                for (int j = 0; j <= sides; j++)
+                {
+                    float ang = j / (float)sides * Mathf.PI * 2f;
+                    Vector3 radial = normal * Mathf.Cos(ang) + binormal * Mathf.Sin(ang);
+                    verts.Add(samples[i] + radial * radius);
+                    norms.Add(radial);
+                    uvs.Add(new Vector2(arc / weaveTile, j / (float)sides * (2f * Mathf.PI * radius) / weaveTile));
+                }
+            }
+            int ring = sides + 1;
+            for (int i = 0; i < count - 1; i++)
+            {
+                for (int j = 0; j < sides; j++)
+                {
+                    int a = i * ring + j;
+                    int b = (i + 1) * ring + j;
+                    int c = a + 1;
+                    int d = b + 1;
+                    tris.Add(a); tris.Add(c); tris.Add(b);
+                    tris.Add(c); tris.Add(d); tris.Add(b);
+                }
+            }
+            var mesh = new Mesh();
+            mesh.name = name;
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = castShadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return go;
         }
 
         private void EnsureAnchorLookup()
@@ -1100,8 +1384,12 @@ namespace Starforge
         {
             pendingSeatCategory = -1;
             pendingSeatRamStick = 0;
-            cableAtxPlugAt = -100f;
-            cableEpsPlugAt = -100f;
+            cableAtxInsert = 0f;
+            cableEpsInsert = 0f;
+            cableAtxAnimStart = -100f;
+            cableEpsAnimStart = -100f;
+            cableAtxWasConnected = false;
+            cableEpsWasConnected = false;
             if (cableAtxPlug != null) cableAtxPlug.localPosition = new Vector3(0f, 0f, CablePullOut);
             if (cableEpsPlug != null) cableEpsPlug.localPosition = new Vector3(0f, 0f, CablePullOut);
             UpdateActionHardware(0f, true);
@@ -1180,15 +1468,25 @@ namespace Starforge
         {
             if (cableAtxModel != null && cableAtxModel.activeSelf && cableAtxPlug != null)
             {
-                float p = Mathf.Clamp01((Time.time - cableAtxPlugAt) / 0.30f);
-                float e = 1f - Mathf.Pow(1f - p, 3f);
-                cableAtxPlug.localPosition = new Vector3(0f, 0f, Mathf.Lerp(CablePullOut, 0f, e));
+                if (cableAtxWasConnected && cableAtxAnimStart >= 0f)
+                {
+                    float p = Mathf.Clamp01((Time.time - cableAtxAnimStart) / 0.32f);
+                    float e = 1f - Mathf.Pow(1f - p, 3f);
+                    cableAtxInsert = Mathf.Lerp(cableAtxAnimFrom, 1f, e);
+                    if (p >= 1f) { cableAtxInsert = 1f; cableAtxAnimStart = -100f; }
+                }
+                cableAtxPlug.localPosition = new Vector3(0f, 0f, Mathf.Lerp(CablePullOut, 0f, Mathf.Clamp01(cableAtxInsert)));
             }
             if (cableEpsModel != null && cableEpsModel.activeSelf && cableEpsPlug != null)
             {
-                float p = Mathf.Clamp01((Time.time - cableEpsPlugAt) / 0.30f);
-                float e = 1f - Mathf.Pow(1f - p, 3f);
-                cableEpsPlug.localPosition = new Vector3(0f, 0f, Mathf.Lerp(CablePullOut, 0f, e));
+                if (cableEpsWasConnected && cableEpsAnimStart >= 0f)
+                {
+                    float p = Mathf.Clamp01((Time.time - cableEpsAnimStart) / 0.32f);
+                    float e = 1f - Mathf.Pow(1f - p, 3f);
+                    cableEpsInsert = Mathf.Lerp(cableEpsAnimFrom, 1f, e);
+                    if (p >= 1f) { cableEpsInsert = 1f; cableEpsAnimStart = -100f; }
+                }
+                cableEpsPlug.localPosition = new Vector3(0f, 0f, Mathf.Lerp(CablePullOut, 0f, Mathf.Clamp01(cableEpsInsert)));
             }
         }
     }

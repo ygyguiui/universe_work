@@ -11,7 +11,8 @@ namespace Starforge
         CableAtx,
         CableEps,
         SidePanel,
-        SubAction
+        SubAction,
+        Tool
     }
 
     /// <summary>A soft-targetable world object. The crosshair uses angular proximity rather than tiny physics colliders.</summary>

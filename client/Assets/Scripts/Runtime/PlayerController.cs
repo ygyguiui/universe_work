@@ -24,6 +24,8 @@ namespace Starforge
         public float pitch = -3.2f;
         public Interactable focus;
         public CharacterController controller;
+        /// <summary>True while the VR rig (VrRig) drives head tracking, locomotion and the camera instead of mouse/keyboard.</summary>
+        public bool vrMode;
         private float verticalVelocity;
         private float bobPhase;
         private float bobAmount;
@@ -64,6 +66,11 @@ namespace Starforge
         private void Update()
         {
             if (app == null) return;
+            if (vrMode)
+            {
+                app.SetDesktopPrimaryHeld(false);
+                return;
+            }
             bool lockedNow = Cursor.lockState == CursorLockMode.Locked;
             bool capturedAtFrameStart = lockedNow;
             if (lockedNow && !cursorWasLocked)
@@ -74,6 +81,7 @@ namespace Starforge
             cursorWasLocked = lockedNow;
             if (!app.PlayerInputEnabled)
             {
+                app.SetDesktopPrimaryHeld(false);
                 if (focus != null)
                 {
                     focus = null;
@@ -129,6 +137,8 @@ namespace Starforge
             ApplyCamera(dt);
             // E / captured left click: first-person assembly (pick up, seat, power) shares the same primary action as normal interactions.
             bool primaryClicked = capturedAtFrameStart && Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(0);
+            bool primaryHeld = (capturedAtFrameStart && Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButton(0)) || Input.GetKey(KeyCode.E);
+            app.SetDesktopPrimaryHeld(primaryHeld);
             if (Input.GetKeyDown(KeyCode.E) || primaryClicked) app.HandlePrimaryInput();
             if (Input.GetKeyDown(KeyCode.Escape) && Cursor.lockState == CursorLockMode.Locked)
             {
@@ -140,10 +150,22 @@ namespace Starforge
 
         public void ApplyCamera(float dt)
         {
-            if (cam == null) return;
+            if (cam == null || vrMode) return;
             float bob = Mathf.Sin(bobPhase) * 0.024f * bobAmount;
             cam.transform.position = transform.position + Vector3.up * (eyeHeight + bob);
             cam.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+        }
+
+        /// <summary>VR head gaze has no mouse-driven Update, so VrRig asks the same soft-target scan to refresh focus.</summary>
+        public void RefreshFocusForVr()
+        {
+            if (app == null || cam == null) return;
+            if (!app.PlayerInputEnabled || app.IsCarryingPart)
+            {
+                SetFocus(null);
+                return;
+            }
+            UpdateFocus();
         }
 
         private void UpdateFocus()
