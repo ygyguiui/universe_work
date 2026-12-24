@@ -31,6 +31,10 @@ namespace Starforge
         private Text promptKeyText;
         private Text promptTitle;
         private Text promptAction;
+        private CanvasGroup holdGroup;
+        private Image holdFill;
+        private Text holdLabelText;
+        private float holdAlpha;
         private Text cursorHint;
         private Text roomTag;
         private readonly Text[] manifestNames = new Text[7];
@@ -212,6 +216,19 @@ namespace Starforge
             crosshairTicks[2] = UIFactory.AddImage(UIFactory.Rect(crosshair, "Tick Left", 0.5f, 0.5f, -12f, 0f, 7f, 2f), UITheme.A(UITheme.Text, 0.72f));
             crosshairTicks[3] = UIFactory.AddImage(UIFactory.Rect(crosshair, "Tick Right", 0.5f, 0.5f, 12f, 0f, 7f, 2f), UITheme.A(UITheme.Text, 0.72f));
 
+            // Hold-to-operate progress: screws, levers, latches, cable plugs and the power key.
+            var holdRoot = UIFactory.Rect(hudRoot, "Hold Interaction", 0.5f, 0.5f, 0f, -96f, 360f, 66f);
+            holdGroup = UIFactory.AddCanvasGroup(holdRoot, 0f, false, false);
+            UIFactory.AddImage(UIFactory.Rect(holdRoot, "Bg", 0.5f, 0.5f, 0f, 0f, 360f, 66f), UITheme.A(UITheme.Ink, 0.9f), true);
+            holdLabelText = UIFactory.AddText(UIFactory.Rect(holdRoot, "Label", 0.5f, 0.5f, 0f, 12f, 330f, 28f), "", 18, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold, false, false, true);
+            var holdBar = UIFactory.Rect(holdRoot, "Bar", 0.5f, 0.5f, 0f, -16f, 300f, 8f);
+            UIFactory.AddImage(holdBar, UITheme.A(UITheme.Line, 0.95f), true);
+            holdFill = UIFactory.AddImage(UIFactory.Rect(holdBar, "Fill", 0f, 0.5f, 0f, 0f, 300f, 8f, 0f, 0.5f), UITheme.Cyan, true);
+            holdFill.type = Image.Type.Filled;
+            holdFill.fillMethod = Image.FillMethod.Horizontal;
+            holdFill.fillOrigin = 0;
+            holdFill.fillAmount = 0f;
+
             // Interaction prompt, bottom center.
             promptRoot = BC(hudRoot, "Interact Prompt", 88f, 720f, 64f);
             promptGroup = UIFactory.AddCanvasGroup(promptRoot, 0f, false, false);
@@ -232,7 +249,7 @@ namespace Starforge
 
             // Bottom hints.
             var controls = UIFactory.Rect(hudRoot, "Controls", 0f, 0f, 38f, 24f, 1040f, 30f, 0f, 0f);
-            UIFactory.AddText(controls, "WASD 移动    鼠标环顾    Shift 疾跑    E / 左键 互动    R 旋转    H 原理    F2 重开", 16, UITheme.A(UITheme.Dim, 0.86f), TextAnchor.MiddleLeft, FontStyle.Normal, false, false, true);
+            UIFactory.AddText(controls, "WASD 移动    鼠标环顾    Shift 疾跑    E / 左键 互动    R 旋转    H 原理    C 呼唤小助手    F2 重开", 16, UITheme.A(UITheme.Dim, 0.86f), TextAnchor.MiddleLeft, FontStyle.Normal, false, false, true);
             var hintRt = BC(hudRoot, "Cursor Hint", 48f, 520f, 30f);
             cursorHint = UIFactory.AddText(hintRt, "单击画面捕捉鼠标  ·  释放后可自由点击界面", 17, UITheme.A(UITheme.Amber, 0.94f), TextAnchor.MiddleCenter, FontStyle.Normal, false, false, true);
         }
@@ -329,6 +346,7 @@ namespace Starforge
             if (hudVisible)
             {
                 UpdateFocusVisuals();
+                UpdateHoldVisuals();
                 UpdateWayfinder();
                 UpdateCursorHint();
                 UpdatePartInfoCard();
@@ -353,6 +371,19 @@ namespace Starforge
                 Color tickColor = focusTarget != null ? Color.Lerp(focusTarget.accent, Color.white, 0.35f) : UITheme.A(UITheme.Text, 0.72f);
                 for (int i = 0; i < 4; i++) crosshairTicks[i].color = tickColor;
             }
+        }
+
+        private void UpdateHoldVisuals()
+        {
+            bool active = hudVisible && app != null && app.HoldActive;
+            holdAlpha = Mathf.MoveTowards(holdAlpha, active ? 1f : 0f, Time.unscaledDeltaTime * 12f);
+            if (holdGroup != null) holdGroup.alpha = holdAlpha;
+            if (!active || holdFill == null || holdLabelText == null) return;
+            holdLabelText.text = app.HoldLabel;
+            float p = app.HoldProgress;
+            holdFill.fillAmount = p;
+            holdFill.color = Color.Lerp(UITheme.Cyan, UITheme.Good, p);
+            holdLabelText.color = Color.Lerp(UITheme.Text, UITheme.Good, p);
         }
 
         private void UpdateWayfinder()

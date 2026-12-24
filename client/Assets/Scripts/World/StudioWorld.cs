@@ -130,43 +130,45 @@ namespace Starforge
             Material deskMat = Kit.Solid("studio_desktop", new Color(0.085f, 0.115f, 0.16f), 0.55f, 0.62f);
             Material deskTrim = Kit.Solid("studio_desktop_edge", new Color(0.18f, 0.25f, 0.34f), 0.82f, 0.72f);
             const float monitorDeskShift = 0.72f;
-            BuildDesk(root, "Monitor Desk", new Vector3(-2.30f + monitorDeskShift, 0.79f, 2.95f), new Vector3(2.14f, 0.065f, 0.90f), deskMat, deskTrim, pinkEmit);
-            var monitorDeskGroup = Kit.Node("Monitor Desk // Display and Accessories", root, new Vector3(monitorDeskShift, 0f, 0f));
+            // Standing-height workbenches so the player's eyes (desktop 1.68 m, VR ~1.6 m) face the PC case squarely instead of looking down at it.
+            const float DeskLift = 0.34f;
+            BuildDesk(root, "Monitor Desk", new Vector3(-2.30f + monitorDeskShift, 0.79f + DeskLift, 2.95f), new Vector3(2.14f, 0.065f, 0.90f), deskMat, deskTrim, pinkEmit);
+            var monitorDeskGroup = Kit.Node("Monitor Desk // Display and Accessories", root, new Vector3(monitorDeskShift, DeskLift, 0f));
             BuildMonitors(monitorDeskGroup, deskMat, trimMat, darkMat, cyanEmit, pinkEmit);
             // Small desktop speaker pair and a stylus tumbler on the monitor desk.
-            BuildSpeaker(root, new Vector3(-3.16f + monitorDeskShift, 0.865f, 2.61f), pinkEmit, 0.13f, -8f);
-            BuildSpeaker(root, new Vector3(-1.40f + monitorDeskShift, 0.865f, 2.66f), cyanEmit, 0.12f, 12f);
-            Kit.Cylinder(root, "Stylus Tumbler", new Vector3(-1.60f + monitorDeskShift, 0.90f, 3.12f), new Vector3(0.085f, 0.075f, 0.085f), Kit.Solid("studio_cup_dark", new Color(0.1f, 0.14f, 0.20f), 0.55f, 0.55f));
-            Kit.Cylinder(root, "Stylus 1", new Vector3(-1.60f + monitorDeskShift, 1.005f, 3.12f), new Vector3(0.014f, 0.13f, 0.014f), pinkEmit, new Vector3(0f, 0f, 8f), false);
-            Kit.Cylinder(root, "Stylus 2", new Vector3(-1.62f + monitorDeskShift, 1.00f, 3.11f), new Vector3(0.012f, 0.105f, 0.012f), trimMat, new Vector3(4f, 0f, -10f), false);
+            BuildSpeaker(root, new Vector3(-3.16f + monitorDeskShift, 0.865f + DeskLift, 2.61f), pinkEmit, 0.13f, -8f);
+            BuildSpeaker(root, new Vector3(-1.40f + monitorDeskShift, 0.865f + DeskLift, 2.66f), cyanEmit, 0.12f, 12f);
+            Kit.Cylinder(root, "Stylus Tumbler", new Vector3(-1.60f + monitorDeskShift, 0.90f + DeskLift, 3.12f), new Vector3(0.085f, 0.075f, 0.085f), Kit.Solid("studio_cup_dark", new Color(0.1f, 0.14f, 0.20f), 0.55f, 0.55f));
+            Kit.Cylinder(root, "Stylus 1", new Vector3(-1.60f + monitorDeskShift, 1.005f + DeskLift, 3.12f), new Vector3(0.014f, 0.13f, 0.014f), pinkEmit, new Vector3(0f, 0f, 8f), false);
+            Kit.Cylinder(root, "Stylus 2", new Vector3(-1.62f + monitorDeskShift, 1.00f + DeskLift, 3.11f), new Vector3(0.012f, 0.105f, 0.012f), trimMat, new Vector3(4f, 0f, -10f), false);
             // Desk mat + stylus tablet.
-            Kit.Box(root, "Monitor Desk Mat", new Vector3(-2.13f + monitorDeskShift, 0.825f, 2.63f), new Vector3(0.92f, 0.008f, 0.31f), Kit.Solid("studio_deskmat_pink", new Color(0.07f, 0.055f, 0.09f), 0.1f, 0.35f), new Vector3(0f, 3f, 0f), false);
-            Kit.Box(root, "Drawing Tablet", new Vector3(-2.17f + monitorDeskShift, 0.844f, 2.67f), new Vector3(0.46f, 0.024f, 0.28f), darkMat, new Vector3(0f, 4f, 0f));
-            Kit.Box(root, "Drawing Tablet Screen", new Vector3(-2.185f + monitorDeskShift, 0.858f, 2.67f), new Vector3(0.37f, 0.006f, 0.20f), Kit.Solid("studio_tablet_screen", new Color(0.04f, 0.11f, 0.16f), 0.4f, 0.90f, UITheme.Cyan, 0.26f), new Vector3(0f, 4f, 0f), false);
+            Kit.Box(root, "Monitor Desk Mat", new Vector3(-2.13f + monitorDeskShift, 0.825f + DeskLift, 2.63f), new Vector3(0.92f, 0.008f, 0.31f), Kit.Solid("studio_deskmat_pink", new Color(0.07f, 0.055f, 0.09f), 0.1f, 0.35f), new Vector3(0f, 3f, 0f), false);
+            Kit.Box(root, "Drawing Tablet", new Vector3(-2.17f + monitorDeskShift, 0.844f + DeskLift, 2.67f), new Vector3(0.46f, 0.024f, 0.28f), darkMat, new Vector3(0f, 4f, 0f));
+            Kit.Box(root, "Drawing Tablet Screen", new Vector3(-2.185f + monitorDeskShift, 0.858f + DeskLift, 2.67f), new Vector3(0.37f, 0.006f, 0.20f), Kit.Solid("studio_tablet_screen", new Color(0.04f, 0.11f, 0.16f), 0.4f, 0.90f, UITheme.Cyan, 0.26f), new Vector3(0f, 4f, 0f), false);
 
             // --- Hero PC desk on the right ----------------------------------------------------------
-            BuildDesk(root, "PC Desk", new Vector3(1.115f, 0.79f, 2.99f), new Vector3(3.06f, 0.065f, 1.06f), deskMat, deskTrim, cyanEmit);
+            BuildDesk(root, "PC Desk", new Vector3(1.115f, 0.79f + DeskLift, 2.99f), new Vector3(3.06f, 0.065f, 1.06f), deskMat, deskTrim, cyanEmit);
             // Raised edge and coiled cable detail.
-            Kit.Box(root, "PC Desk Back Riser", new Vector3(1.12f, 0.86f, 3.48f), new Vector3(2.96f, 0.08f, 0.048f), darkMat);
-            Kit.Box(root, "PC Desk Riser Light", new Vector3(1.12f, 0.881f, 3.449f), new Vector3(2.56f, 0.018f, 0.018f), cyanEmit, null, false);
-            Kit.Box(root, "PC Desk Front Glow", new Vector3(1.12f, 0.742f, 2.458f), new Vector3(2.62f, 0.018f, 0.016f), cyanEmit, null, false);
-            Kit.Box(root, "PC Desk Catwalk Pad", new Vector3(1.10f, 0.826f, 2.94f), new Vector3(2.80f, 0.008f, 0.84f), Kit.Solid("studio_deskmat_dark", new Color(0.035f, 0.056f, 0.082f), 0.1f, 0.38f), null, false);
-            Kit.Box(root, "Desk Pad Edge Pink", new Vector3(0.34f, 0.832f, 2.527f), new Vector3(0.88f, 0.008f, 0.018f), Kit.Solid("studio_deskmat_pink_line", new Color(0.14f, 0.06f, 0.1f), 0.2f, 0.6f, UITheme.Pink, 1.25f), null, false);
-            Kit.Box(root, "Desk Pad Edge Cyan", new Vector3(1.42f, 0.832f, 3.352f), new Vector3(0.70f, 0.008f, 0.018f), Kit.Solid("studio_deskmat_cyan_line", new Color(0.06f, 0.12f, 0.15f), 0.2f, 0.6f, UITheme.Cyan, 1.25f), null, false);
+            Kit.Box(root, "PC Desk Back Riser", new Vector3(1.12f, 0.86f + DeskLift, 3.48f), new Vector3(2.96f, 0.08f, 0.048f), darkMat);
+            Kit.Box(root, "PC Desk Riser Light", new Vector3(1.12f, 0.881f + DeskLift, 3.449f), new Vector3(2.56f, 0.018f, 0.018f), cyanEmit, null, false);
+            Kit.Box(root, "PC Desk Front Glow", new Vector3(1.12f, 0.742f + DeskLift, 2.458f), new Vector3(2.62f, 0.018f, 0.016f), cyanEmit, null, false);
+            Kit.Box(root, "PC Desk Catwalk Pad", new Vector3(1.10f, 0.826f + DeskLift, 2.94f), new Vector3(2.80f, 0.008f, 0.84f), Kit.Solid("studio_deskmat_dark", new Color(0.035f, 0.056f, 0.082f), 0.1f, 0.38f), null, false);
+            Kit.Box(root, "Desk Pad Edge Pink", new Vector3(0.34f, 0.832f + DeskLift, 2.527f), new Vector3(0.88f, 0.008f, 0.018f), Kit.Solid("studio_deskmat_pink_line", new Color(0.14f, 0.06f, 0.1f), 0.2f, 0.6f, UITheme.Pink, 1.25f), null, false);
+            Kit.Box(root, "Desk Pad Edge Cyan", new Vector3(1.42f, 0.832f + DeskLift, 3.352f), new Vector3(0.70f, 0.008f, 0.018f), Kit.Solid("studio_deskmat_cyan_line", new Color(0.06f, 0.12f, 0.15f), 0.2f, 0.6f, UITheme.Cyan, 1.25f), null, false);
             // The desktop meshes carry no colliders, so add an invisible surface: it is the landing spot for the
             // removable glass cover once it is lifted off the rig.
-            Kit.BoxColliderOnly(root, "PC Desk Surface", new Vector3(1.115f, 0.8125f, 2.99f), new Vector3(3.06f, 0.02f, 1.06f));
+            Kit.BoxColliderOnly(root, "PC Desk Surface", new Vector3(1.115f, 0.8125f + DeskLift, 2.99f), new Vector3(3.06f, 0.02f, 1.06f));
 
             // Hero PC case stands upright on the desk with the tempered-glass / motherboard side turned squarely toward the player's spawn.
-            // Keep the rig's base seated on the desk pad (y = 0.830) at the hardware-fitted WorldScale.
-            caseController = CaseController.Build(root, new Vector3(1.300f, 0.830f + 0.43f * CaseController.WorldScale, 2.880f), new Vector3(0f, -72f, 0f));
+            // Keep the rig's base seated on the desk pad (y = 0.830 + DeskLift) at the hardware-fitted WorldScale.
+            caseController = CaseController.Build(root, new Vector3(1.300f, 0.830f + DeskLift + 0.43f * CaseController.WorldScale, 2.880f), new Vector3(0f, -72f, 0f));
             // Extra staging table right beside the rig: chosen parts are physically laid out here after returning from the market.
-            partsBench = PartsBenchController.Build(root, new Vector3(3.43f, 0.79f, 2.99f));
+            partsBench = PartsBenchController.Build(root, new Vector3(3.43f, 0.79f + DeskLift, 2.99f));
 
             // The desktop stays clear beside the rig so the removable glass cover can be set down there.
-            BuildPlant(root, new Vector3(2.38f, 0.86f, 3.16f), 0.32f);
-            BuildMug(root, new Vector3(2.28f, 0.90f, 2.69f), pinkEmit);
-            BuildHeadsetStand(root, new Vector3(-0.20f, 0.85f, 3.24f), trimMat, cyanEmit);
+            BuildPlant(root, new Vector3(2.38f, 0.86f + DeskLift, 3.16f), 0.32f);
+            BuildMug(root, new Vector3(2.28f, 0.90f + DeskLift, 2.69f), pinkEmit);
+            BuildHeadsetStand(root, new Vector3(-0.20f, 0.85f + DeskLift, 3.24f), trimMat, cyanEmit);
 
             // Holographic overhead wordmark above the rig, with a soft additive aura.
             var holo = Kit.Node("Hologram // Studio Wordmark", root, new Vector3(1.16f, 3.16f, 3.26f), new Vector3(0f, 180f, 0f));
@@ -198,7 +200,7 @@ namespace Starforge
             var portalGlow = Kit.PointLight(portal, "Portal Bounce", new Vector3(0f, 0.05f, 0.85f), new Color(0.36f, 0.6f, 1f), 2.2f, 6.5f);
 
             // Interaction registration.
-            var caseIt = MakeInteractable(root, "Open Assembly // Case", new Vector3(1.17f, 1.34f, 2.90f), InteractionKind.Case, PartCategory.CPU, "AURORA-X 主机", "打开装机台", UITheme.Cyan, 5.4f, 11.5f);
+            var caseIt = MakeInteractable(root, "Open Assembly // Case", new Vector3(1.17f, 1.34f + 0.34f, 2.90f), InteractionKind.Case, PartCategory.CPU, "AURORA-X 主机", "打开装机台", UITheme.Cyan, 5.4f, 11.5f);
             caseIt.available = false; // The old modal/open-workbench path is retired: assembly is done directly in first person.
             interactables.Add(caseIt);
             var powerIt = MakeInteractable(root, "Power Key // Focus", caseController.PowerButtonWorld, InteractionKind.Power, PartCategory.CPU, "电源键  //  POWER", "按下电源键开机", new Color(1f, 0.30f, 0.42f), 5.5f, 5.0f);

@@ -533,5 +533,34 @@ namespace Starforge
                 return new Color(0f, 0.01f, 0.035f, d * d * 0.78f);
             }, false);
         }
+
+        /// <summary>Tileable diagonal over-under nylon braid used to sleeve the PSU power leads.</summary>
+        public static Texture2D BraidedSleeve()
+        {
+            return Make("cable_braid", 128, 128, (x, y) =>
+            {
+                float u = (x + 0.5f) / 128f;
+                float v = (y + 0.5f) / 128f;
+                const float strands = 6f;
+                float a = (u + v) * strands;
+                float b = (u - v) * strands;
+                int ia = Mathf.FloorToInt(a);
+                int ib = Mathf.FloorToInt(b);
+                float ridgeA = Mathf.Sin((a - ia) * Mathf.PI);
+                float ridgeB = Mathf.Sin((b - ib) * Mathf.PI);
+                bool aOver = ((ia + ib) & 1) == 0;
+                float over = aOver ? ridgeA : ridgeB;
+                float under = aOver ? ridgeB : ridgeA;
+                // Micro fibre grain running along each diagonal strand.
+                float grain = 0.90f + 0.10f * Mathf.Sin((u + v) * 190f + Hash(x, y, 17) * 2.2f);
+                float lit = 0.50f + 0.64f * over * (0.62f + 0.38f * under);
+                Color baseCol = new Color(0.105f, 0.116f, 0.140f);
+                Color c = baseCol * (lit * grain) + new Color(0.036f, 0.044f, 0.058f) * Mathf.Pow(over, 5f) * (aOver ? 1f : 0.72f);
+                // Dark grooves where strands dip under one another.
+                c *= Mathf.Lerp(0.62f, 1f, Mathf.Clamp01(over * 3.4f));
+                c.a = 1f;
+                return c;
+            });
+        }
     }
 }

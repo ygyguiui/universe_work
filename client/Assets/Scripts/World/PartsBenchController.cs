@@ -7,18 +7,17 @@ namespace Starforge
     {
         private const float TableHalfWidth = 0.72f;
         private const float TableDepth = 1.06f;
-        // CPU, GPU, RAM, Storage, Motherboard, Cooler, PSU — laid out so no two staging pads overlap.
-        private static readonly float[] OffX = { 0.00f, -0.36f, 0.44f, 0.12f, -0.42f, 0.38f, 0.06f };
-        private static readonly float[] OffZ = { 0.32f, -0.26f, -0.26f, -0.26f, 0.24f, 0.24f, 0.04f };
-        private static readonly float[] BaseY = { 0.858f, 0.864f, 0.858f, 0.860f, 0.864f, 0.860f, 0.858f };
-        private static readonly float[] Yaw = { 15f, 6f, 8f, 90f, -5f, 8f, -6f };
-        private static readonly float[] DisplayScale = { 0.255f, 0.35f, 0.37f, 0.28f, 0.335f, 0.24f, 0.175f };
-        private static readonly Vector3[] ColliderSize =
-        {
-            new Vector3(0.32f, 0.14f, 0.32f), new Vector3(0.66f, 0.14f, 0.28f), new Vector3(0.29f, 0.14f, 0.46f),
-            new Vector3(0.24f, 0.12f, 0.46f), new Vector3(0.39f, 0.14f, 0.40f), new Vector3(0.32f, 0.20f, 0.32f),
-            new Vector3(0.34f, 0.18f, 0.24f)
-        };
+        // CPU, GPU, RAM, Storage, Motherboard, Cooler, PSU — two rows spaced from the measured prefab bounds so models never touch.
+        private static readonly float[] OffX = { -0.13f, -0.38f, 0.42f, -0.04f, -0.44f, 0.17f, 0.48f };
+        private static readonly float[] OffZ = { 0.28f, -0.21f, -0.19f, -0.20f, 0.23f, 0.27f, 0.25f };
+        private static readonly float[] Yaw = { 12f, 7f, 6f, 90f, -5f, 10f, -8f };
+        // Lamp / sign heights were authored for a bench center at y = 0.79; lift them with the table.
+        private const float AuthoredCenterY = 0.79f;
+        private float benchLift;
+        // Scaled down to table-top display sizes; models are bottom-aligned to the pad at build time.
+        private static readonly float[] DisplayScale = { 0.21f, 0.27f, 0.30f, 0.23f, 0.27f, 0.185f, 0.095f };
+        /// <summary>Holder origin height above the bench center: rests on top of the anti-static mat.</summary>
+        private const float PadTopOffset = 0.0555f;
 
         [SerializeField] private Vector3 tableCenter;
         [SerializeField] private float surfaceY;
@@ -30,10 +29,48 @@ namespace Starforge
         [SerializeField] private bool[] picked = new bool[7];
         [SerializeField] private bool interactionEnabled;
         [SerializeField] private int hoveredIndex = -1;
+        [SerializeField] private Transform screwdriverProp;
+        [SerializeField] private Interactable screwdriverInteractable;
+        [SerializeField] private Transform screwdriverHomeParent;
+        [SerializeField] private Vector3 screwdriverHomeLocalPos;
+        [SerializeField] private Quaternion screwdriverHomeLocalRot = Quaternion.identity;
+        [SerializeField] private Vector3 screwdriverHomeLocalScale = Vector3.one;
         private int targetIndex = -1;
         public float WorkLightIntensity = 2.85f;
 
         public Vector3 Center { get { return tableCenter; } }
+
+        /// <summary>Hands the bench screwdriver prop to the player (detached from the bench) or null if already taken.</summary>
+        public Transform TakeScrewdriver()
+        {
+            if (screwdriverProp == null) return null;
+            Transform prop = screwdriverProp;
+            screwdriverProp = null;
+            if (screwdriverInteractable != null)
+            {
+                screwdriverInteractable.available = false;
+                screwdriverInteractable.enabled = false;
+            }
+            return prop;
+        }
+
+        /// <summary>Returns the screwdriver to its resting spot on the anti-static mat (used by F2 restart).</summary>
+        public void RestoreScrewdriver(Transform prop)
+        {
+            if (prop == null) return;
+            prop.SetParent(screwdriverHomeParent != null ? screwdriverHomeParent : transform, false);
+            prop.localPosition = screwdriverHomeLocalPos;
+            prop.localRotation = screwdriverHomeLocalRot;
+            prop.localScale = screwdriverHomeLocalScale;
+            prop.gameObject.SetActive(true);
+            screwdriverProp = prop;
+            if (screwdriverInteractable == null) screwdriverInteractable = prop.GetComponent<Interactable>();
+            if (screwdriverInteractable != null)
+            {
+                screwdriverInteractable.enabled = true;
+                screwdriverInteractable.available = true;
+            }
+        }
 
         public static PartsBenchController Build(Transform parent, Vector3 tableCenter)
         {
@@ -48,6 +85,7 @@ namespace Starforge
         {
             tableCenter = center;
             transform.localPosition = Vector3.zero;
+            benchLift = center.y - AuthoredCenterY;
             surfaceY = center.y + 0.0325f + 0.016f;
 
             Material topMat = Kit.Solid("bench_top", new Color(0.10f, 0.135f, 0.20f), 0.62f, 0.58f);
@@ -93,13 +131,13 @@ namespace Starforge
                 Vector3 padSize;
                 switch (cat)
                 {
-                    case PartCategory.CPU: padSize = new Vector3(0.24f, 0.006f, 0.25f); break;
-                    case PartCategory.GPU: padSize = new Vector3(0.66f, 0.006f, 0.23f); break;
-                    case PartCategory.RAM: padSize = new Vector3(0.23f, 0.006f, 0.42f); break;
-                    case PartCategory.Storage: padSize = new Vector3(0.22f, 0.006f, 0.46f); break;
-                    case PartCategory.Cooler: padSize = new Vector3(0.26f, 0.006f, 0.28f); break;
-                    case PartCategory.PSU: padSize = new Vector3(0.34f, 0.006f, 0.26f); break;
-                    default: padSize = new Vector3(0.36f, 0.006f, 0.40f); break;
+                    case PartCategory.CPU: padSize = new Vector3(0.26f, 0.006f, 0.26f); break;
+                    case PartCategory.GPU: padSize = new Vector3(0.40f, 0.006f, 0.14f); break;
+                    case PartCategory.RAM: padSize = new Vector3(0.155f, 0.006f, 0.37f); break;
+                    case PartCategory.Storage: padSize = new Vector3(0.13f, 0.006f, 0.38f); break;
+                    case PartCategory.Cooler: padSize = new Vector3(0.23f, 0.006f, 0.20f); break;
+                    case PartCategory.PSU: padSize = new Vector3(0.20f, 0.006f, 0.14f); break;
+                    default: padSize = new Vector3(0.30f, 0.006f, 0.33f); break;
                 }
                 Material padMat = Kit.Solid("bench_pad_" + cat, Color.Lerp(accent, new Color(0.035f, 0.05f, 0.08f), 0.84f), 0.2f, 0.38f, accent, 0.55f);
                 Kit.Box(transform, "Staging Pad // " + cat, new Vector3(center.x + OffX[i], center.y + 0.0325f + 0.016f + 0.003f, center.z + OffZ[i]), padSize, padMat, null, false);
@@ -108,22 +146,50 @@ namespace Starforge
             // Desk lamp casting a cool pool of light onto the work area.
             Vector3 lampBase = new Vector3(center.x + 0.64f, center.y + 0.035f, center.z + 0.43f);
             HardwareModels.Coin(transform, "Work Lamp Base", lampBase, 0.13f, 0.026f, lampMat);
-            Kit.BarBetween(transform, "Work Lamp Stem", lampBase + Vector3.up * 0.015f, new Vector3(lampBase.x, 1.58f, lampBase.z), 0.028f, lampMat, true);
-            Kit.BarBetween(transform, "Work Lamp Arm", new Vector3(lampBase.x, 1.58f, lampBase.z), new Vector3(center.x + 0.17f, 1.83f, center.z + 0.10f), 0.025f, trimMat, true);
-            var head = Kit.Node("Work Lamp Head", transform, new Vector3(center.x + 0.17f, 1.83f, center.z + 0.10f), new Vector3(26f, 18f, 0f));
+            float lampStemTop = 1.58f + benchLift;
+            float lampHeadY = 1.83f + benchLift;
+            Kit.BarBetween(transform, "Work Lamp Stem", lampBase + Vector3.up * 0.015f, new Vector3(lampBase.x, lampStemTop, lampBase.z), 0.028f, lampMat, true);
+            Kit.BarBetween(transform, "Work Lamp Arm", new Vector3(lampBase.x, lampStemTop, lampBase.z), new Vector3(center.x + 0.17f, lampHeadY, center.z + 0.10f), 0.025f, trimMat, true);
+            var head = Kit.Node("Work Lamp Head", transform, new Vector3(center.x + 0.17f, lampHeadY, center.z + 0.10f), new Vector3(26f, 18f, 0f));
             Kit.Box(head, "Lamp Hood", Vector3.zero, new Vector3(0.27f, 0.07f, 0.17f), lampMat);
             Kit.Box(head, "Lamp Lens", new Vector3(0f, -0.04f, 0f), new Vector3(0.215f, 0.02f, 0.115f), lampGlow, null, false);
-            var workLight = Kit.PointLight(transform, "Work Lamp Illumination", new Vector3(center.x + 0.05f, 1.72f, center.z + 0.04f), new Color(0.78f, 0.90f, 1f), WorkLightIntensity, 2.8f);
-            workLight.transform.localPosition = new Vector3(center.x + 0.05f, 1.72f, center.z + 0.04f);
-            var warmFill = Kit.PointLight(transform, "Work Lamp Warm Spill", new Vector3(center.x - 0.48f, 1.38f, center.z - 0.32f), new Color(1f, 0.72f, 0.56f), 0.80f, 2.4f);
+            var workLight = Kit.PointLight(transform, "Work Lamp Illumination", new Vector3(center.x + 0.05f, 1.72f + benchLift, center.z + 0.04f), new Color(0.78f, 0.90f, 1f), WorkLightIntensity, 2.8f);
+            workLight.transform.localPosition = new Vector3(center.x + 0.05f, 1.72f + benchLift, center.z + 0.04f);
+            var warmFill = Kit.PointLight(transform, "Work Lamp Warm Spill", new Vector3(center.x - 0.48f, 1.38f + benchLift, center.z - 0.32f), new Color(1f, 0.72f, 0.56f), 0.80f, 2.4f);
 
             // Holographic sign hovering over the back rail.
-            var sign = Kit.Node("Bench Holo Sign", transform, new Vector3(center.x, 1.27f, center.z + 0.40f), new Vector3(0f, 180f, 0f));
+            var sign = Kit.Node("Bench Holo Sign", transform, new Vector3(center.x, 1.27f + benchLift, center.z + 0.40f), new Vector3(0f, 180f, 0f));
             Kit.GlowQuad(sign, "Sign Halo", new Vector3(0f, 0.015f, -0.045f), new Vector2(1.62f, 0.58f), UITheme.Cyan, 0.16f);
             Kit.WorldText(sign, "Bench Sign Title", "PARTS BENCH  //  待装区", new Vector3(0f, 0.018f, 0f), 0.070f, new Color(0.68f, 0.95f, 1f), TextAnchor.MiddleCenter, true, false, false);
             Kit.WorldText(sign, "Bench Sign Sub", "选中的配件会暂存在这里  ·  DRAG TO ASSEMBLE", new Vector3(0f, -0.052f, 0f), 0.030f, new Color(0.44f, 0.68f, 0.80f), TextAnchor.MiddleCenter, true, false, false);
             Kit.Box(sign, "Sign Rule L", new Vector3(-0.61f, -0.024f, -0.005f), new Vector3(0.36f, 0.008f, 0.008f), cyanMat, null, false);
             Kit.Box(sign, "Sign Rule R", new Vector3(0.61f, -0.024f, -0.005f), new Vector3(0.36f, 0.008f, 0.008f), pinkMat, null, false);
+
+            // Downloaded Phillips screwdriver (TheoClarke, CC-BY-4.0) resting on the free spot between the front pads.
+            GameObject driverPrefab = Resources.Load<GameObject>("Tools/Screwdriver");
+            if (driverPrefab != null)
+            {
+                GameObject driver = Instantiate(driverPrefab, transform);
+                driver.name = "Screwdriver // Bench Tool";
+                driver.transform.localPosition = new Vector3(center.x + 0.18f, center.y + PadTopOffset + 0.013f, center.z - 0.26f);
+                driver.transform.localRotation = Quaternion.Euler(0f, -12f, 0f);
+                driver.transform.localScale = Vector3.one;
+                var toolIt = driver.AddComponent<Interactable>();
+                toolIt.kind = InteractionKind.Tool;
+                toolIt.title = "十字螺丝刀";
+                toolIt.actionHint = "点击左键 / 按 E 拿起螺丝刀";
+                toolIt.accent = UITheme.Cyan;
+                toolIt.range = 3.8f;
+                toolIt.focusAngle = 9f;
+                toolIt.focusOffset = new Vector3(0f, 0f, 0.04f);
+                toolIt.available = true;
+                screwdriverProp = driver.transform;
+                screwdriverInteractable = toolIt;
+                screwdriverHomeParent = transform;
+                screwdriverHomeLocalPos = driver.transform.localPosition;
+                screwdriverHomeLocalRot = driver.transform.localRotation;
+                screwdriverHomeLocalScale = driver.transform.localScale;
+            }
 
             itemRoot = Kit.Node("Staged Hardware Items", transform);
             RefreshFromState();
@@ -155,7 +221,8 @@ namespace Starforge
 
         private void BuildSlot(int index, PartCategory cat, int tier)
         {
-            Vector3 holderPos = new Vector3(tableCenter.x + OffX[index], BaseY[index], tableCenter.z + OffZ[index]);
+            // Recompute at runtime: benchLift is not serialized, tableCenter is.
+            Vector3 holderPos = new Vector3(tableCenter.x + OffX[index], tableCenter.y + PadTopOffset, tableCenter.z + OffZ[index]);
             var holder = Kit.Node("Staged Part // " + cat, itemRoot, holderPos, new Vector3(0f, Yaw[index], 0f));
             GameObject modelGo = HardwareModels.InstantiateHardware(cat, tier, holder);
             if (modelGo == null) return;
@@ -171,9 +238,27 @@ namespace Starforge
             dyn.targetPower = 0.52f;
             dyn.power = 0f;
             dyn.spinLevel = 0f;
+            // Prefabs are modeled around their own centre: shift the mesh up so its lowest point rests on the pad
+            // instead of sinking halfway into the bench top. Bounds are computed from mesh data in holder space, not
+            // from Renderer.bounds, because parts are often staged while the studio room is inactive (market visit).
+            Bounds localBounds = ComputeMeshBounds(modelGo, holder);
+            bool hasBounds = localBounds.size.sqrMagnitude > 0f;
+            if (hasBounds)
+            {
+                model.localPosition -= new Vector3(0f, localBounds.min.y, 0f);
+                localBounds.center -= new Vector3(0f, localBounds.min.y, 0f);
+            }
             var col = holder.gameObject.AddComponent<BoxCollider>();
-            col.size = ColliderSize[index];
-            col.center = new Vector3(0f, 0.015f, 0f);
+            if (hasBounds)
+            {
+                col.center = localBounds.center;
+                col.size = Vector3.Max(localBounds.size, new Vector3(0.06f, 0.04f, 0.06f)) * 1.06f;
+            }
+            else
+            {
+                col.center = new Vector3(0f, 0.06f, 0f);
+                col.size = new Vector3(0.24f, 0.12f, 0.24f);
+            }
             col.enabled = false;
             var tag = holder.gameObject.AddComponent<BenchPartTag>();
             tag.category = cat;
@@ -183,6 +268,31 @@ namespace Starforge
             shownTier[index] = tier;
             picked[index] = false;
             holder.localScale = Vector3.one;
+        }
+
+        /// <summary>Combined bounds of all mesh filters under <paramref name="root"/>, expressed in <paramref name="space"/> local space. Works while inactive.</summary>
+        private static Bounds ComputeMeshBounds(GameObject root, Transform space)
+        {
+            MeshFilter[] filters = root.GetComponentsInChildren<MeshFilter>(true);
+            Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+            bool has = false;
+            for (int i = 0; i < filters.Length; i++)
+            {
+                MeshFilter mf = filters[i];
+                if (mf == null || mf.sharedMesh == null) continue;
+                MeshRenderer mr = mf.GetComponent<MeshRenderer>();
+                if (mr != null && !mr.enabled) continue;
+                Bounds mb = mf.sharedMesh.bounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    Vector3 corner = mb.center + Vector3.Scale(mb.extents, new Vector3(
+                        (c & 1) == 0 ? -1f : 1f, (c & 2) == 0 ? -1f : 1f, (c & 4) == 0 ? -1f : 1f));
+                    Vector3 local = space.InverseTransformPoint(mf.transform.TransformPoint(corner));
+                    if (!has) { bounds = new Bounds(local, Vector3.zero); has = true; }
+                    else bounds.Encapsulate(local);
+                }
+            }
+            return bounds;
         }
 
         /// <summary>Highlights the part the crosshair is resting on: brighter RGB accents and a gentle rise.</summary>
