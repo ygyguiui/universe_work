@@ -10,6 +10,11 @@
 [Uu]ser[Ss]ettings/
 [Mm]emoryCaptures/
 
+# Models 下的 obj/ 是工程必需资源（HardwareExternalModels / HandModelBuilder 烘焙时读取的网格与 hw_parts.json），
+# 不是 Unity 的编译产物目录。必须从上面的 [Oo]bj/ 例外里捞回来，否则队友拉下来缺网格。
+!client/Assets/**/obj/
+!client/Assets/**/obj/**
+
 # Unity 自动生成的工程文件
 *.csproj
 *.unityproj
@@ -67,8 +72,11 @@ Desktop.ini
 .idea/
 *.swp
 
-# 日志文件
-*.log
+# AI 工作区（本地缓存/记忆，不共享给组员）
+.workbuddy/
+
+# 本地场景备份（仅本机回滚用，不进仓库）
+_backup/
 
 # ==========================================
 # 4. 后端运行时产物（server/）
@@ -95,3 +103,13 @@ sysinfo.txt
 
 # 预览/临时产物
 *.miora
+
+# 日志文件
+*.log
+
+# ==========================================
+# 6. 资源导出中间物（不入库，仅本机导出用）
+# ==========================================
+# Unity 编辑器导出目录与导出压缩包（体积大、可由工程重新导出）
+unity_exported_resources/
+unity_exported_resources.zip

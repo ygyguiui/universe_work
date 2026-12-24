@@ -1,0 +1,28 @@
+{
+  "name": "Miibot",
+  "source": "https://sketchfab.com/3d-models/miibot-3d-model-7606b66321934033a5dcfecf0f7925e5",
+  "author": "itsmejhade",
+  "license": "CC-BY-4.0",
+  "sourceTris": 262836,
+  "tris": 62305,
+  "verts": 31158,
+  "simplify": {
+    "method": "quadric edge collapse (endpoint placement, per-corner UV)",
+    "targetTris": 36000
+  },
+  "boundsMin": [
+    -0.8325,
+    -1.0015,
+    -0.6504
+  ],
+  "boundsMax": [
+    0.8308,
+    1.0004,
+    0.6416
+  ],
+  "heightUnits": 2.0019,
+  "widthUnits": 1.6633,
+  "depthUnits": 1.292,
+  "baseColor": "Assets/Models/miibot_3d_model/textures/Material.001_baseColor.jpeg",
+  "prefabHeightMeters": 0.3
+}

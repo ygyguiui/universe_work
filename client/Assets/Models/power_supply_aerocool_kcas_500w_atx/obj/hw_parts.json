@@ -1,0 +1,51 @@
+{
+ "name": "power_supply_aerocool_kcas_500w_atx",
+ "center": [
+  0.0,
+  0.0,
+  -0.0
+ ],
+ "size": [
+  0.1521,
+  0.0863,
+  0.1583
+ ],
+ "parts": [
+  {
+   "file": "front_low__0",
+   "texture": "Assets/Models/power_supply_aerocool_kcas_500w_atx/textures/front_low__0_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 18856
+  },
+  {
+   "file": "Unwrap_Texture_Checker_Material",
+   "texture": "Assets/Models/power_supply_aerocool_kcas_500w_atx/textures/front_low__0_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 1.0,
+   "smoothness": 0.0,
+   "emissive": false,
+   "emissiveColor": [
+    0,
+    0,
+    0
+   ],
+   "tri": 2496
+  }
+ ]
+}

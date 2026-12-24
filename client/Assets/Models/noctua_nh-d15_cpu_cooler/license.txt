@@ -1,0 +1,11 @@
+Model Information:
+* title:	Noctua NH-D15 CPU cooler
+* source:	https://sketchfab.com/3d-models/noctua-nh-d15-cpu-cooler-23e225925e174a9f929d995cd9bd22e2
+* author:	SzaBa (https://sketchfab.com/SzaBa)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Noctua NH-D15 CPU cooler" (https://sketchfab.com/3d-models/noctua-nh-d15-cpu-cooler-23e225925e174a9f929d995cd9bd22e2) by SzaBa (https://sketchfab.com/SzaBa) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

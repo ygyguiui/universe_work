@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8404f01a3b099eb4b9cddf2cca99538d, type: 3}
+  m_Name: HardwarePrefabLibrary
+  m_EditorClassIdentifier: 
+  models:
+  - {fileID: 5827905543394483753, guid: 1d50b1a75fd59d744802fe94ca8a80e5, type: 3}
+  - {fileID: 4990832857134162609, guid: 1c312715c3d93364fb54c3695ac7be73, type: 3}
+  - {fileID: 7916310706252127899, guid: 3f3261b6efac7e247941db8b409defb5, type: 3}
+  - {fileID: 563408439348086207, guid: 634a85e69bb1cf84782ff598577755f6, type: 3}
+  - {fileID: 1193152510760905195, guid: 67cc1e9301ce7964f862eda11980b055, type: 3}
+  - {fileID: 1457103727958413401, guid: 1e9e38a9d1a486a42bd6417e3656e1c5, type: 3}
+  - {fileID: 2170378122751388064, guid: 457455fcdd4ff7046a2d6808bcbcaa95, type: 3}
+  - {fileID: 8082911055977167058, guid: 9abb1750a3f248742a18fe25df8e346e, type: 3}
+  - {fileID: 6502170117160758996, guid: f126c760db7b4434089fa01e1e3287c6, type: 3}
+  - {fileID: 623764949995985169, guid: 8777058b86251bd49bf22447d88df1e5, type: 3}
+  - {fileID: 6274328716211478029, guid: 680824e8a7b52994c8d7b8979308956e, type: 3}
+  - {fileID: 4819254898936574130, guid: 5254fa39c38db6d4ead6bdcf14278b13, type: 3}
+  - {fileID: 5950513402411233395, guid: 559c10360d5fedd4a9b4787ee33be628, type: 3}
+  - {fileID: 963817390629918647, guid: dddc0e263af7af043a4a998b51643816, type: 3}
+  - {fileID: 3961062738570386171, guid: c5bab75b767538b4eaf7e04cfe276d42, type: 3}
+  - {fileID: 8138834273739527529, guid: f69ff4892f301a0428efe92c8190f5d5, type: 3}
+  - {fileID: 2816971206919407611, guid: f7fea64b6600a2d4fb6f92e8dac501e6, type: 3}
+  - {fileID: 7304332743165249992, guid: 81268169d45556b4bba543f940e88f76, type: 3}
+  - {fileID: 3276743818381556844, guid: 22e049e8d9cb9094e90708f9440f8d81, type: 3}
+  - {fileID: 7183051213364927988, guid: c95f9f82e9fae3147a27439558b138cb, type: 3}
+  - {fileID: 2524844023547639524, guid: 473e12d909faecd4e8d4f7a7887d4e82, type: 3}
+  cpuTowerCooler: {fileID: 3344196677924083404, guid: 9d54168e00bfb1542bdef566203e6eb0, type: 3}

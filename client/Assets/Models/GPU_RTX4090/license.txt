@@ -1,0 +1,11 @@
+Model Information:
+* title:	Geforce RTX 4090
+* source:	https://sketchfab.com/3d-models/geforce-rtx-4090-15e554a470884b83a9272d2ed66078f8
+* author:	k26_k29 (https://sketchfab.com/John_Benoveth)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Geforce RTX 4090" (https://sketchfab.com/3d-models/geforce-rtx-4090-15e554a470884b83a9272d2ed66078f8) by k26_k29 (https://sketchfab.com/John_Benoveth) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
