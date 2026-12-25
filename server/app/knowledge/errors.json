@@ -1,0 +1,567 @@
+[
+  {
+    "id": "err_cpu_orientation",
+    "stepIndex": 1,
+    "errorType": "orientation",
+    "partId": "cpu",
+    "tags": [
+      "CPU",
+      "三角",
+      "方向",
+      "插反",
+      "防呆"
+    ],
+    "cause": "CPU 的三角标记没有对准插槽左下角",
+    "consequence": "针脚受力弯曲，主板可能报废",
+    "correct": "抬起压杆，保持三角对齐，让 CPU 自然落槽，再压下压杆",
+    "knowledge": "CPU 三角和插槽三角是防呆设计，方向错了放不平"
+  },
+  {
+    "id": "err_cpu_not_seated",
+    "stepIndex": 1,
+    "errorType": "not_fully_inserted",
+    "partId": "cpu",
+    "tags": [
+      "CPU",
+      "没插到底",
+      "压杆",
+      "针脚"
+    ],
+    "cause": "CPU 没有完全落槽就压压杆",
+    "consequence": "压杆压不动，针脚可能受损",
+    "correct": "先确认 CPU 四边与插槽齐平，再压下压杆",
+    "knowledge": "CPU 应该零阻力落入插槽，不能用力按"
+  },
+  {
+    "id": "err_cpu_lever_open",
+    "stepIndex": 1,
+    "errorType": "latch_not_engaged",
+    "partId": "cpu",
+    "tags": [
+      "CPU",
+      "压杆",
+      "卡扣",
+      "没锁"
+    ],
+    "cause": "CPU 压杆没有锁回卡扣",
+    "consequence": "CPU 接触不良，开机不亮",
+    "correct": "把压杆压回卡扣，确认已经锁定",
+    "knowledge": "压杆锁回才会让 CPU 与插槽触点压紧"
+  },
+  {
+    "id": "err_cpu_force",
+    "stepIndex": 1,
+    "errorType": "force_damage",
+    "partId": "cpu",
+    "tags": [
+      "CPU",
+      "硬压",
+      "针脚",
+      "装不进去"
+    ],
+    "cause": "方向不对还用力硬压 CPU",
+    "consequence": "针脚弯曲，主板可能损坏",
+    "correct": "退出来重新对三角，装不进去就是方向不对",
+    "knowledge": "防呆设计的目的就是让你装错时装不进去"
+  },
+  {
+    "id": "err_ram_orientation",
+    "stepIndex": 2,
+    "errorType": "orientation",
+    "partId": "ram",
+    "tags": [
+      "内存",
+      "RAM",
+      "缺口",
+      "方向",
+      "插反"
+    ],
+    "cause": "内存缺口没有对准插槽凸起",
+    "consequence": "插不进去，硬压会损坏插槽",
+    "correct": "转 180 度让缺口对齐，再两端同时下压",
+    "knowledge": "内存缺口是防插反设计"
+  },
+  {
+    "id": "err_ram_not_seated",
+    "stepIndex": 2,
+    "errorType": "not_fully_inserted",
+    "partId": "ram",
+    "tags": [
+      "内存",
+      "RAM",
+      "卡扣",
+      "没插到底",
+      "咔哒"
+    ],
+    "cause": "只压了一端，卡扣没有扣上",
+    "consequence": "开机不亮，主板报内存错误",
+    "correct": "两端同时用力，听到两声咔哒，卡扣自动扣住",
+    "knowledge": "卡扣扣住才代表内存插到底"
+  },
+  {
+    "id": "err_ram_wrong_slots",
+    "stepIndex": 2,
+    "errorType": "wrong_slot",
+    "partId": "ram",
+    "tags": [
+      "内存",
+      "双通道",
+      "A2",
+      "B2",
+      "插槽",
+      "隔一个"
+    ],
+    "cause": "两根内存插在相邻槽，或插在 A1/A2",
+    "consequence": "只能单通道，性能下降",
+    "correct": "优先插 A2/B2，中间隔一个槽",
+    "knowledge": "双通道需要两组通道各一根内存"
+  },
+  {
+    "id": "err_ram_mixed_kits",
+    "stepIndex": 2,
+    "errorType": "wrong_accessory",
+    "partId": "ram",
+    "tags": [
+      "内存",
+      "混插",
+      "频率",
+      "规格",
+      "兼容"
+    ],
+    "cause": "两根内存规格或频率差异太大",
+    "consequence": "可能不兼容，或按最低频率运行",
+    "correct": "尽量用同品牌同规格的内存，插满双通道",
+    "knowledge": "混插时主板会按最低频率和保守时序运行"
+  },
+  {
+    "id": "err_ssd_angle",
+    "stepIndex": 3,
+    "errorType": "wrong_angle",
+    "partId": "ssd",
+    "tags": [
+      "M.2",
+      "SSD",
+      "固态",
+      "角度",
+      "斜插",
+      "平推"
+    ],
+    "cause": "M.2 没有以约 30 度斜插，直接平推",
+    "consequence": "金手指接触不良，或顶坏插槽",
+    "correct": "先斜插到金手指没入，再压平固定",
+    "knowledge": "M.2 插槽有防呆缺口，斜插是让金手指顺利进入"
+  },
+  {
+    "id": "err_ssd_not_seated",
+    "stepIndex": 3,
+    "errorType": "not_fully_inserted",
+    "partId": "ssd",
+    "tags": [
+      "M.2",
+      "SSD",
+      "没插到底",
+      "识别不到",
+      "金手指"
+    ],
+    "cause": "SSD 没有插到底就压平",
+    "consequence": "主板识别不到硬盘",
+    "correct": "看到金手指完全没入，再压下尾端",
+    "knowledge": "M.2 尾端固定前，先确认插到底"
+  },
+  {
+    "id": "err_ssd_missing_fastener",
+    "stepIndex": 3,
+    "errorType": "missing_part",
+    "partId": "ssd",
+    "tags": [
+      "M.2",
+      "SSD",
+      "螺丝",
+      "卡扣",
+      "固定",
+      "翘起"
+    ],
+    "cause": "SSD 尾端没有固定",
+    "consequence": "SSD 翘起，接触不良",
+    "correct": "用小螺丝或免工具卡扣固定尾端",
+    "knowledge": "M.2 只靠插槽固定会翘起"
+  },
+  {
+    "id": "err_ssd_wrong_slot",
+    "stepIndex": 3,
+    "errorType": "wrong_slot",
+    "partId": "ssd",
+    "tags": [
+      "M.2",
+      "SSD",
+      "插槽",
+      "NVMe",
+      "SATA",
+      "带宽"
+    ],
+    "cause": "插到了不支持 NVMe 的 M.2 槽",
+    "consequence": "无法识别，或速度受限",
+    "correct": "优先插标注 PCIe/NVMe 的主槽",
+    "knowledge": "主板 M.2 槽可能共享带宽或只支持 SATA"
+  },
+  {
+    "id": "err_cooler_no_cpu",
+    "stepIndex": 4,
+    "errorType": "wrong_order",
+    "partId": "cooler",
+    "tags": [
+      "散热器",
+      "CPU",
+      "顺序",
+      "先装"
+    ],
+    "cause": "CPU 还没装就装散热器",
+    "consequence": "白拆一次，可能压坏空插槽",
+    "correct": "先装 CPU，再装散热器",
+    "knowledge": "散热器必须压在 CPU 上"
+  },
+  {
+    "id": "err_cooler_not_seated",
+    "stepIndex": 4,
+    "errorType": "not_fully_inserted",
+    "partId": "cooler",
+    "tags": [
+      "散热器",
+      "扣具",
+      "没压平",
+      "温度",
+      "降频"
+    ],
+    "cause": "扣具只扣了一边，散热器没有压平",
+    "consequence": "温度过高，开机降频或保护",
+    "correct": "对角交替扣紧，确认四角都受力",
+    "knowledge": "散热器底面要与 CPU 顶盖充分接触"
+  },
+  {
+    "id": "err_cooler_fan_header",
+    "stepIndex": 4,
+    "errorType": "cable_misconnect",
+    "partId": "cooler",
+    "tags": [
+      "散热器",
+      "风扇",
+      "CPU_FAN",
+      "接口",
+      "不转"
+    ],
+    "cause": "风扇线没有插到 CPU_FAN",
+    "consequence": "风扇不转，主板报警",
+    "correct": "插到标注 CPU_FAN 的 4pin 接口",
+    "knowledge": "CPU_FAN 会根据温度调速，SYS_FAN 不会"
+  },
+  {
+    "id": "err_cooler_ram_clearance",
+    "stepIndex": 4,
+    "errorType": "wrong_order",
+    "partId": "cooler",
+    "tags": [
+      "散热器",
+      "内存",
+      "遮挡",
+      "顺序",
+      "拆装"
+    ],
+    "cause": "先装大散热器再插内存，内存被挡住",
+    "consequence": "内存装不进去，或要拆散热器",
+    "correct": "先装内存，再装散热器",
+    "knowledge": "装机顺序要考虑散热器对内存的遮挡"
+  },
+  {
+    "id": "err_mb_misaligned",
+    "stepIndex": 5,
+    "errorType": "misaligned",
+    "partId": "mb",
+    "tags": [
+      "主板",
+      "机箱",
+      "铜柱",
+      "对不准",
+      "IO"
+    ],
+    "cause": "主板没有对准铜柱，IO 接口对不上",
+    "consequence": "主板变形，或接口错位",
+    "correct": "先对准 IO 挡板和后窗，再落到铜柱上",
+    "knowledge": "主板孔位和铜柱是一一对应的"
+  },
+  {
+    "id": "err_mb_missing_standoff",
+    "stepIndex": 5,
+    "errorType": "missing_part",
+    "partId": "mb",
+    "tags": [
+      "主板",
+      "铜柱",
+      "少装",
+      "短路",
+      "受力"
+    ],
+    "cause": "少装了一个铜柱",
+    "consequence": "主板受力不均，可能短路",
+    "correct": "按主板孔位补齐铜柱，再固定主板",
+    "knowledge": "铜柱既支撑主板又隔离机箱"
+  },
+  {
+    "id": "err_mb_io_shield",
+    "stepIndex": 5,
+    "errorType": "wrong_accessory",
+    "partId": "mb",
+    "tags": [
+      "主板",
+      "IO挡板",
+      "机箱",
+      "接口",
+      "短路"
+    ],
+    "cause": "IO 挡板没有先装，或卡住了主板",
+    "consequence": "接口对不上，挡板可能短路",
+    "correct": "先装 IO 挡板，再推主板",
+    "knowledge": "挡板边缘要卡进机箱"
+  },
+  {
+    "id": "err_mb_before_cpu",
+    "stepIndex": 5,
+    "errorType": "wrong_order",
+    "partId": "mb",
+    "tags": [
+      "主板",
+      "CPU",
+      "顺序",
+      "机箱",
+      "空间"
+    ],
+    "cause": "先把主板装进机箱再装 CPU 和散热器",
+    "consequence": "空间狭窄，容易碰坏零件",
+    "correct": "先在防静电垫上装 CPU、内存、SSD、散热器，再入箱",
+    "knowledge": "机箱内空间小，外装更稳"
+  },
+  {
+    "id": "err_psu_fan_blocked",
+    "stepIndex": 6,
+    "errorType": "orientation",
+    "partId": "psu",
+    "tags": [
+      "电源",
+      "PSU",
+      "风扇",
+      "朝上",
+      "进风",
+      "过热"
+    ],
+    "cause": "电源风扇贴着机箱顶或堵住",
+    "consequence": "散热差，电源过热",
+    "correct": "按机箱风道留出进风口，风扇朝下或朝上看机箱",
+    "knowledge": "电源风扇需要进风空间"
+  },
+  {
+    "id": "err_24pin_loose",
+    "stepIndex": 6,
+    "errorType": "not_fully_inserted",
+    "partId": "cable_24p",
+    "tags": [
+      "24pin",
+      "主板供电",
+      "卡扣",
+      "没插到底",
+      "不亮"
+    ],
+    "cause": "24pin 没有插到底，卡扣没扣",
+    "consequence": "主板供电不稳，开机不亮",
+    "correct": "听到卡扣咔哒，轻拉不掉",
+    "knowledge": "24pin 卡扣扣住才算到位"
+  },
+  {
+    "id": "err_8pin_cpu_vs_pcie",
+    "stepIndex": 6,
+    "errorType": "cable_misconnect",
+    "partId": "cable_8p",
+    "tags": [
+      "8pin",
+      "4+4",
+      "CPU供电",
+      "PCIe",
+      "6+2",
+      "混插"
+    ],
+    "cause": "把 PCIe 8pin 当成 CPU 8pin 插",
+    "consequence": "供电错误，可能不亮或损坏",
+    "correct": "认准 CPU 标注的 4+4 或 8pin，不能把 PCIe 6+2 插上去，针脚定义不同",
+    "knowledge": "CPU 8pin 和 PCIe 8pin 外形相似但针脚定义不同"
+  },
+  {
+    "id": "err_8pin_missing",
+    "stepIndex": 6,
+    "errorType": "missing_part",
+    "partId": "cable_8p",
+    "tags": [
+      "8pin",
+      "CPU供电",
+      "漏接",
+      "风扇转",
+      "不显示"
+    ],
+    "cause": "只插了 24pin，忘了 CPU 8pin",
+    "consequence": "风扇转但不显示",
+    "correct": "接上主板左上角的 CPU 供电",
+    "knowledge": "CPU 供电独立于 24pin"
+  },
+  {
+    "id": "err_gpu_not_seated",
+    "stepIndex": 7,
+    "errorType": "not_fully_inserted",
+    "partId": "gpu",
+    "tags": [
+      "显卡",
+      "GPU",
+      "PCIe",
+      "没插到底",
+      "无显示"
+    ],
+    "cause": "显卡金手指没有完全插入 PCIe",
+    "consequence": "无显示，或使用中掉卡",
+    "correct": "对准缺口，垂直压入，直到卡扣自动锁",
+    "knowledge": "PCIe 插槽末端有卡扣"
+  },
+  {
+    "id": "err_gpu_latch",
+    "stepIndex": 7,
+    "errorType": "latch_not_engaged",
+    "partId": "gpu",
+    "tags": [
+      "显卡",
+      "GPU",
+      "卡扣",
+      "没锁",
+      "接触不良"
+    ],
+    "cause": "PCIe 卡扣没有锁住显卡",
+    "consequence": "显卡接触不良",
+    "correct": "压下卡扣，确认钩住显卡缺口",
+    "knowledge": "卡扣是防脱设计"
+  },
+  {
+    "id": "err_gpu_power_missing",
+    "stepIndex": 7,
+    "errorType": "missing_part",
+    "partId": "cable_pcie",
+    "tags": [
+      "显卡",
+      "GPU",
+      "供电",
+      "6+2pin",
+      "PCIe",
+      "无显示"
+    ],
+    "cause": "忘了插显卡供电",
+    "consequence": "开机无显示，或提示接电",
+    "correct": "接上 6+2pin PCIe 供电",
+    "knowledge": "高功耗显卡必须独立供电"
+  },
+  {
+    "id": "err_gpu_wrong_slot",
+    "stepIndex": 7,
+    "errorType": "wrong_slot",
+    "partId": "gpu",
+    "tags": [
+      "显卡",
+      "GPU",
+      "PCIe",
+      "x16",
+      "插槽",
+      "性能"
+    ],
+    "cause": "显卡插到了走芯片组的慢速槽",
+    "consequence": "性能下降",
+    "correct": "优先插最靠近 CPU 的 PCIe x16 槽",
+    "knowledge": "第一条 x16 通常直连 CPU"
+  },
+  {
+    "id": "err_post_missing_part",
+    "stepIndex": 8,
+    "errorType": "missing_part",
+    "partId": "post_check",
+    "tags": [
+      "POST",
+      "漏装",
+      "开机",
+      "报警",
+      "错误清单"
+    ],
+    "cause": "有零件没装到位，POST 按顺序检查时发现缺失",
+    "consequence": "POST 报警，无法开机",
+    "correct": "按错误清单回到对应步骤补齐",
+    "knowledge": "POST 会按顺序检查关键硬件"
+  },
+  {
+    "id": "err_post_ram",
+    "stepIndex": 8,
+    "errorType": "not_fully_inserted",
+    "partId": "ram",
+    "tags": [
+      "POST",
+      "内存",
+      "Debug灯",
+      "蜂鸣",
+      "没插紧"
+    ],
+    "cause": "内存没有插到底",
+    "consequence": "蜂鸣或 Debug 灯亮内存",
+    "correct": "断电，重新插紧内存，听到咔哒",
+    "knowledge": "内存是 POST 最常见的失败点"
+  },
+  {
+    "id": "err_post_cpu_power",
+    "stepIndex": 8,
+    "errorType": "cable_misconnect",
+    "partId": "cable_8p",
+    "tags": [
+      "POST",
+      "CPU供电",
+      "8pin",
+      "风扇转",
+      "不显示"
+    ],
+    "cause": "CPU 供电没有接",
+    "consequence": "风扇转但不显示",
+    "correct": "接好 CPU 8pin",
+    "knowledge": "CPU 供电缺失时主板不会完成自检"
+  },
+  {
+    "id": "err_post_gpu_power",
+    "stepIndex": 8,
+    "errorType": "missing_part",
+    "partId": "cable_pcie",
+    "tags": [
+      "POST",
+      "显卡供电",
+      "PCIe",
+      "无显示",
+      "黑屏"
+    ],
+    "cause": "显卡供电没有接",
+    "consequence": "无显示或黑屏",
+    "correct": "接好 PCIe 供电",
+    "knowledge": "显卡供电不足会掉电或黑屏"
+  },
+  {
+    "id": "err_force_connector",
+    "stepIndex": 8,
+    "errorType": "force_damage",
+    "partId": "cable_24p",
+    "tags": [
+      "硬插",
+      "防呆",
+      "接口",
+      "针脚",
+      "损坏"
+    ],
+    "cause": "方向不对还硬插防呆接口",
+    "consequence": "针脚或塑料件损坏",
+    "correct": "看缺口和卡扣，方向不对就退出来",
+    "knowledge": "防呆接口插不进去时，先检查方向，不要加力"
+  }
+]

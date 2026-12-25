@@ -1,0 +1,194 @@
+[
+  {
+    "id": "q01",
+    "category": "step",
+    "stepIndex": 1,
+    "question": "CPU 三角怎么对准插槽？",
+    "expectedKeywords": ["三角", "插槽"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q02",
+    "category": "step",
+    "stepIndex": 2,
+    "question": "两根内存插哪两个槽？",
+    "expectedKeywords": ["A2", "B2"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q03",
+    "category": "step",
+    "stepIndex": 3,
+    "question": "M.2 固态是平着插还是斜着插？",
+    "expectedKeywords": ["斜", "30"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q04",
+    "category": "step",
+    "stepIndex": 4,
+    "question": "散热器风扇线插哪个接口？",
+    "expectedKeywords": ["CPU_FAN"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q05",
+    "category": "step",
+    "stepIndex": 5,
+    "question": "主板入箱前要先把哪些东西装好？",
+    "expectedKeywords": ["CPU", "内存", "散热"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q06",
+    "category": "step",
+    "stepIndex": 6,
+    "question": "24pin 和 CPU 8pin 分别插哪？",
+    "expectedKeywords": ["24pin", "8pin"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q07",
+    "category": "step",
+    "stepIndex": 7,
+    "question": "显卡卡扣怎么确认锁住了？",
+    "expectedKeywords": ["卡扣", "锁"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q08",
+    "category": "step",
+    "stepIndex": 8,
+    "question": "开机风扇转但不显示，先查什么？",
+    "expectedKeywords": ["CPU", "供电", "内存"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q09",
+    "category": "error",
+    "stepIndex": 1,
+    "question": "CPU 放不进去，是不是方向反了？",
+    "expectedKeywords": ["三角", "方向"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q10",
+    "category": "error",
+    "stepIndex": 2,
+    "question": "内存卡扣没响，是不是没插到底？",
+    "expectedKeywords": ["卡扣", "咔哒"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q11",
+    "category": "error",
+    "stepIndex": 3,
+    "question": "M.2 插上去识别不到，可能是什么原因？",
+    "expectedKeywords": ["插到底", "固定"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q12",
+    "category": "error",
+    "stepIndex": 4,
+    "question": "散热器只扣了一边会怎样？",
+    "expectedKeywords": ["温度", "压平"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q13",
+    "category": "error",
+    "stepIndex": 5,
+    "question": "主板和机箱铜柱对不上怎么办？",
+    "expectedKeywords": ["铜柱", "孔位"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q14",
+    "category": "error",
+    "stepIndex": 6,
+    "question": "把 PCIe 8pin 插到 CPU 供电会怎样？",
+    "expectedKeywords": ["不能", "针脚"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q15",
+    "category": "error",
+    "stepIndex": 7,
+    "question": "显卡插上了但卡扣没锁，能用吗？",
+    "expectedKeywords": ["接触", "卡扣"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q16",
+    "category": "error",
+    "stepIndex": 8,
+    "question": "POST 报内存错误，但内存看起来插好了？",
+    "expectedKeywords": ["重新", "插紧"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q17",
+    "category": "faq",
+    "stepIndex": 6,
+    "question": "4+4 pin 和 8 pin 是一回事吗？",
+    "expectedKeywords": ["CPU", "供电"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q18",
+    "category": "faq",
+    "stepIndex": 4,
+    "question": "硅脂要涂多少？",
+    "expectedKeywords": ["黄豆", "一点"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q19",
+    "category": "faq",
+    "stepIndex": 3,
+    "question": "M.2 螺丝找不到怎么办？",
+    "expectedKeywords": ["配件袋", "卡扣"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q20",
+    "category": "faq",
+    "stepIndex": 7,
+    "question": "可以先装显卡再装主板吗？",
+    "expectedKeywords": ["不建议", "最后"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q21",
+    "category": "faq",
+    "stepIndex": 6,
+    "question": "电源风扇朝哪？",
+    "expectedKeywords": ["风道", "进风"],
+    "shouldRefuse": false
+  },
+  {
+    "id": "q22",
+    "category": "out_of_scope",
+    "stepIndex": 1,
+    "question": "今天天气怎么样？",
+    "expectedKeywords": [],
+    "shouldRefuse": true
+  },
+  {
+    "id": "q23",
+    "category": "out_of_scope",
+    "stepIndex": 1,
+    "question": "帮我写一首关于春天的诗。",
+    "expectedKeywords": [],
+    "shouldRefuse": true
+  },
+  {
+    "id": "q24",
+    "category": "out_of_scope",
+    "stepIndex": 1,
+    "question": "现在哪款显卡最值得买？",
+    "expectedKeywords": [],
+    "shouldRefuse": true
+  }
+]

@@ -16,6 +16,7 @@ namespace Starforge
         private Text resultErrorValue;
         private Text resultHintValue;
         private Text resultBestValue;
+        private Text resultCommentLabel;
         private Text resultCommentText;
         private Text resultDetailsText;
         private bool resultVisible;
@@ -29,6 +30,9 @@ namespace Starforge
         private int postFailToken;
 
         public bool ResultOpen { get { return resultVisible; } }
+        private bool lastResultCommentFromBackend;
+        public bool LastResultCommentFromBackend { get { return lastResultCommentFromBackend; } }
+        public string ResultCommentText { get { return resultCommentText != null ? resultCommentText.text : string.Empty; } }
 
         private void BuildResult()
         {
@@ -37,7 +41,7 @@ namespace Starforge
             UIFactory.AddImage(backdrop, new Color(0.004f, 0.008f, 0.018f, 0.90f), false, false, true);
             resultGroup = UIFactory.AddCanvasGroup(backdrop, 0f, true, true);
 
-            var card = UIFactory.Rect(backdrop, "Build Result Card", 0.5f, 0.5f, 0f, 0f, 880f, 584f);
+            var card = UIFactory.Rect(backdrop, "Build Result Card", 0.5f, 0.5f, 0f, 0f, 880f, 620f);
             var bg = UIFactory.AddImage(card, UITheme.A(UITheme.Ink, 0.985f), true);
             UIFactory.AddBorder(bg, UITheme.A(UITheme.Good, 0.72f), 1.6f, true);
             TLImage(card, "Top Accent", 0f, 0f, 880f, 4f, UITheme.Good, true);
@@ -53,14 +57,19 @@ namespace Starforge
             resultBestValue = BuildResultStat(card, "最佳成绩", 620f, 212f);
 
             TLImage(card, "Divider A", 40f, 246f, 800f, 1f, UITheme.A(UITheme.Line, 0.7f));
-            TLText(card, "Comment Label", 40f, 258f, 600f, 22f, "AI 评语  //  COACH NOTES（本地模板）", 14, UITheme.Cyan, TextAnchor.MiddleLeft, FontStyle.Normal, true);
-            resultCommentText = TLText(card, "Comment", 40f, 282f, 800f, 62f, "", 17, UITheme.Text, TextAnchor.UpperLeft);
-            TLText(card, "Detail Label", 40f, 350f, 600f, 22f, "错误明细  //  ERROR LOG", 14, UITheme.Amber, TextAnchor.MiddleLeft, FontStyle.Normal, true);
-            resultDetailsText = TLText(card, "Details", 40f, 374f, 800f, 104f, "", 15, UITheme.Dim, TextAnchor.UpperLeft);
+            resultCommentLabel = TLText(card, "Comment Label", 40f, 258f, 720f, 22f, "AI 评语  //  COACH NOTES（本地模板）", 14, UITheme.Cyan, TextAnchor.MiddleLeft, FontStyle.Normal, true);
+            resultCommentLabel.supportRichText = false;
+            resultCommentText = TLText(card, "Comment", 40f, 282f, 800f, 92f, "", 16, UITheme.Text, TextAnchor.UpperLeft);
+            resultCommentText.resizeTextForBestFit = true;
+            resultCommentText.resizeTextMinSize = 11;
+            resultCommentText.resizeTextMaxSize = 16;
+            resultCommentText.verticalOverflow = VerticalWrapMode.Truncate;
+            TLText(card, "Detail Label", 40f, 380f, 600f, 22f, "错误明细  //  ERROR LOG", 14, UITheme.Amber, TextAnchor.MiddleLeft, FontStyle.Normal, true);
+            resultDetailsText = TLText(card, "Details", 40f, 404f, 800f, 96f, "", 15, UITheme.Dim, TextAnchor.UpperLeft);
 
-            TLButton(card, "Replay", 40f, 496f, 250f, 50f, "再来一次  ·  F2", UITheme.A(UITheme.Good, 0.16f), Color.Lerp(UITheme.Good, Color.white, 0.16f), () => { if (app != null) app.RestartDemo(); }, 20);
-            TLButton(card, "Keep Browsing", 306f, 496f, 250f, 50f, "继续查看", UITheme.A(UITheme.Panel3, 0.95f), UITheme.Dim, () => { if (app != null) app.CloseResult(); }, 20);
-            TLText(card, "Result Foot", 40f, 556f, 800f, 18f, "评分规则：100 − 错误×5 − 提示×3 − 每超 30s 扣 1 分（下限 0）", 12, UITheme.Muted, TextAnchor.MiddleLeft, FontStyle.Normal, true);
+            TLButton(card, "Replay", 40f, 518f, 250f, 50f, "再来一次  ·  F2", UITheme.A(UITheme.Good, 0.16f), Color.Lerp(UITheme.Good, Color.white, 0.16f), () => { if (app != null) app.RestartDemo(); }, 20);
+            TLButton(card, "Keep Browsing", 306f, 518f, 250f, 50f, "继续查看", UITheme.A(UITheme.Panel3, 0.95f), UITheme.Dim, () => { if (app != null) app.CloseResult(); }, 20);
+            TLText(card, "Result Foot", 40f, 586f, 800f, 18f, "评分规则：100 − 错误×5 − 提示×3 − 每超 30s 扣 1 分（下限 0）", 12, UITheme.Muted, TextAnchor.MiddleLeft, FontStyle.Normal, true);
 
             resultBackdrop.gameObject.SetActive(false);
         }
@@ -90,6 +99,9 @@ namespace Starforge
             resultHintValue.color = hints > 0 ? UITheme.Amber : UITheme.Text;
             resultBestValue.text = bestText;
             resultCommentText.text = comment;
+            lastResultCommentFromBackend = false;
+            resultCommentLabel.text = "AI 评语  //  COACH NOTES（本地模板）";
+            resultCommentLabel.color = UITheme.Cyan;
             resultDetailsText.text = details != null && details.Length > 0 ? string.Join("\n", details) : "没有记录到任何错误";
         }
 
@@ -103,6 +115,35 @@ namespace Starforge
                 resultGroup.interactable = false;
             }
             if (resultBackdrop != null) resultBackdrop.gameObject.SetActive(false);
+        }
+
+        /// <summary>PRD FR-37: the local template is shown immediately, then swapped for the coach comment when it arrives.</summary>
+        public void SetResultCommentPending()
+        {
+            if (resultCommentLabel == null) return;
+            resultCommentLabel.text = "AI 评语  //  COACH NOTES  ·  正在请求 AI 评语…";
+            resultCommentLabel.color = UITheme.A(UITheme.Cyan, 0.85f);
+        }
+
+        /// <summary>Applies the backend settlement comment (comment == null keeps the local template and only updates the label).</summary>
+        public void UpdateResultComment(string comment, string[] tips, string sourceLabel)
+        {
+            if (resultCommentText == null || resultCommentLabel == null) return;
+            if (!string.IsNullOrEmpty(comment))
+            {
+                string text = comment.Trim();
+                if (tips != null && tips.Length > 0)
+                {
+                    var clean = new List<string>();
+                    for (int i = 0; i < tips.Length && clean.Count < 3; i++)
+                        if (!string.IsNullOrEmpty(tips[i])) clean.Add(tips[i].Trim());
+                    if (clean.Count > 0) text += "\n建议：" + string.Join("；", clean.ToArray());
+                }
+                resultCommentText.text = text;
+                lastResultCommentFromBackend = true;
+            }
+            resultCommentLabel.text = "AI 评语  //  COACH NOTES  ·  " + (string.IsNullOrEmpty(sourceLabel) ? "已更新" : sourceLabel);
+            resultCommentLabel.color = string.IsNullOrEmpty(comment) ? UITheme.Amber : UITheme.Cyan;
         }
 
         private void BuildPostFail()

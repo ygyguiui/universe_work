@@ -1,0 +1,17 @@
+# 一条命令启动助教后端：docker compose up --build
+# 说明：Ollama 模型服务在宿主机运行（由角色 C 在本机提供，见实施文档 §7），
+#       容器通过 host.docker.internal 访问宿主机的 11434 端口。
+services:
+  assistant:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8000
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      MOCK_MODE: ${MOCK_MODE:-false}
+    extra_hosts:
+      # Linux 宿主需要这一行；Docker Desktop (Win/Mac) 已内置该域名
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

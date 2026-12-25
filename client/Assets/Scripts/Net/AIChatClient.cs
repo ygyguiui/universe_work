@@ -8,14 +8,10 @@ using UnityEngine.Networking;
 namespace Starforge
 {
     /// <summary>
-    /// Frontend wrapper for the four backend endpoints in PRD §13.1. It is intentionally standalone: no gameplay
-    /// system calls it yet. When the backend is ready, create it with <see cref="Create"/>, hand it the request DTOs
-    /// and keep the existing local copy as the fallback whenever <see cref="ApiResult{T}.success"/> is false.
-    ///
-    /// Usage sketch (later wiring):
-    ///   client.Ask(new AskRequest { sessionId = sid, stepIndex = BuildFlow.CurrentIndex, question = q,
-    ///                               context = new AskContext { installedParts = parts, lastError = lastError } },
-    ///              r => { if (r.success) ShowBubble(r.data.answer); else ShowLocalCopy(); });
+    /// Frontend wrapper for the four backend endpoints in PRD §13.1. The gameplay wiring lives in
+    /// <see cref="AssistantService"/>: it feeds the request DTOs from <see cref="BuildFlow"/>/<see cref="GameState"/>,
+    /// maps steps through <see cref="ApiStepMap"/> and keeps the local copy as the fallback whenever
+    /// <see cref="ApiResult{T}.success"/> is false.
     /// </summary>
     public class AIChatClient : MonoBehaviour
     {
@@ -96,6 +92,8 @@ namespace Starforge
                 {
                     req.timeout = Mathf.Max(1, Mathf.CeilToInt(timeoutSeconds));
                     req.SetRequestHeader("Accept", "application/json");
+                    string token = ServerConfig.AuthToken;
+                    if (!string.IsNullOrEmpty(token)) req.SetRequestHeader("Authorization", "Bearer " + token);
                     yield return req.SendWebRequest();
 
                     long code = req.responseCode;
@@ -128,6 +126,8 @@ namespace Starforge
                 }
 
                 if (last.success) break;
+                // Auth failures (accounts enabled on the backend) never get better by retrying.
+                if (last.httpCode == 401 || last.httpCode == 403) break;
                 if (attempt + 1 < attempts) yield return new WaitForSecondsRealtime(0.15f);
             }
 

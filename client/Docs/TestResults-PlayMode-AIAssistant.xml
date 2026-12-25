@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="7" result="Passed" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-24 09:21:36Z" end-time="2026-12-24 09:22:07Z" duration="31.155282">
+  <test-suite type="TestSuite" id="1000" name="My project (16)" fullname="My project (16)" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-24 09:21:36Z" end-time="2026-12-24 09:22:07Z" duration="31.155282" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-suite type="Assembly" id="1010" name="Starforge.PlayModeTests.dll" fullname="D:/github-work/uw-main-690d74e/client/Library/ScriptAssemblies/Starforge.PlayModeTests.dll" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-24 09:21:36Z" end-time="2026-12-24 09:22:07Z" duration="31.151585" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="2212" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+      </properties>
+      <test-suite type="TestSuite" id="1011" name="Starforge" fullname="Starforge" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-24 09:21:36Z" end-time="2026-12-24 09:22:07Z" duration="31.151316" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1012" name="Tests" fullname="Starforge.Tests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-24 09:21:36Z" end-time="2026-12-24 09:22:07Z" duration="31.151111" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="StarforgeAssistantTests" fullname="Starforge.Tests.StarforgeAssistantTests" classname="Starforge.Tests.StarforgeAssistantTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-24 09:21:36Z" end-time="2026-12-24 09:21:52Z" duration="16.676976" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1002" name="ApiStepMap_BridgesStarforgeOrderToBackendOrder" fullname="Starforge.Tests.StarforgeAssistantTests.ApiStepMap_BridgesStarforgeOrderToBackendOrder" methodname="ApiStepMap_BridgesStarforgeOrderToBackendOrder" classname="Starforge.Tests.StarforgeAssistantTests" runstate="Runnable" seed="1095994901" result="Passed" start-time="2026-12-24 09:21:36Z" end-time="2026-12-24 09:21:36Z" duration="0.014197" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1003" name="Chat_Offline_FallsBackToLocalCopy" fullname="Starforge.Tests.StarforgeAssistantTests.Chat_Offline_FallsBackToLocalCopy" methodname="Chat_Offline_FallsBackToLocalCopy" classname="Starforge.Tests.StarforgeAssistantTests" runstate="Runnable" seed="366878094" result="Passed" start-time="2026-12-24 09:21:36Z" end-time="2026-12-24 09:21:42Z" duration="6.210935" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+            </test-case>
+            <test-case id="1004" name="Explain_Offline_ShowsInsightCardWithoutBlocking" fullname="Starforge.Tests.StarforgeAssistantTests.Explain_Offline_ShowsInsightCardWithoutBlocking" methodname="Explain_Offline_ShowsInsightCardWithoutBlocking" classname="Starforge.Tests.StarforgeAssistantTests" runstate="Runnable" seed="1854549249" result="Passed" start-time="2026-12-24 09:21:42Z" end-time="2026-12-24 09:21:47Z" duration="5.307097" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+            </test-case>
+            <test-case id="1005" name="LiveBackend_AskExplainFinish_WhenServerReachable" fullname="Starforge.Tests.StarforgeAssistantTests.LiveBackend_AskExplainFinish_WhenServerReachable" methodname="LiveBackend_AskExplainFinish_WhenServerReachable" classname="Starforge.Tests.StarforgeAssistantTests" runstate="Runnable" seed="1730234710" result="Passed" start-time="2026-12-24 09:21:47Z" end-time="2026-12-24 09:21:52Z" duration="5.137164" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <output><![CDATA[[assistant] ask meta=AI 生成 · qwen3:8b · 2595 ms | text=CPU 三角对准插槽左下角，抬起压杆让 CPU 自然落槽。
+[assistant] explain meta=AI 错因解析 · 第 1/8 步 · AI 生成 · 813 ms | text=你没对准 CPU 三角标记。抬起压杆，让三角对齐插槽左下角，再轻轻放下压杆。
+原因：CPU 的三角标记没有对准插槽左下角
+[assistant] finish comment=装机速度不错，细节把控到位。
+建议：建议下次注意主板供电线的插拔顺序。
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1006" name="StarforgeFlowTests" fullname="Starforge.Tests.StarforgeFlowTests" classname="Starforge.Tests.StarforgeFlowTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-24 09:21:52Z" end-time="2026-12-24 09:22:07Z" duration="14.473249" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1008" name="AssemblyRules_RequireMotherboardFirstAndBothPowerCables" fullname="Starforge.Tests.StarforgeFlowTests.AssemblyRules_RequireMotherboardFirstAndBothPowerCables" methodname="AssemblyRules_RequireMotherboardFirstAndBothPowerCables" classname="Starforge.Tests.StarforgeFlowTests" runstate="Runnable" seed="80426361" result="Passed" start-time="2026-12-24 09:21:52Z" end-time="2026-12-24 09:21:53Z" duration="1.031519" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1007" name="Catalogue_Follows_BrandAndQuantityRules" fullname="Starforge.Tests.StarforgeFlowTests.Catalogue_Follows_BrandAndQuantityRules" methodname="Catalogue_Follows_BrandAndQuantityRules" classname="Starforge.Tests.StarforgeFlowTests" runstate="Runnable" seed="1631640916" result="Passed" start-time="2026-12-24 09:21:53Z" end-time="2026-12-24 09:21:54Z" duration="1.026352" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1009" name="FullJourney_Portal_Shopping_Assembly_And_Boot" fullname="Starforge.Tests.StarforgeFlowTests.FullJourney_Portal_Shopping_Assembly_And_Boot" methodname="FullJourney_Portal_Shopping_Assembly_And_Boot" classname="Starforge.Tests.StarforgeFlowTests" runstate="Runnable" seed="1592965324" result="Passed" start-time="2026-12-24 09:21:54Z" end-time="2026-12-24 09:22:07Z" duration="12.399593" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

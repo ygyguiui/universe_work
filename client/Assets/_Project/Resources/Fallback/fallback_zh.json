@@ -1,0 +1,39 @@
+{
+  "version": "v1",
+  "generatedFrom": "server/app/knowledge/steps.json",
+  "sourceSha256": "7fd8064099fe",
+  "lines": [
+    {
+      "stepIndex": 1,
+      "text": "CPU 三角和插槽三角对齐，方向错了物理上放不平。"
+    },
+    {
+      "stepIndex": 2,
+      "text": "内存缺口是防插反设计，卡扣扣住才代表插到底。"
+    },
+    {
+      "stepIndex": 3,
+      "text": "M.2 先斜插再压平，直接平推会顶到插槽。"
+    },
+    {
+      "stepIndex": 4,
+      "text": "散热器底面要压平 CPU，风扇线要插 CPU_FAN。"
+    },
+    {
+      "stepIndex": 5,
+      "text": "主板先在机箱外装好 CPU、内存、SSD、散热器，再入箱，手更好操作。"
+    },
+    {
+      "stepIndex": 6,
+      "text": "CPU 8pin 和 PCIe 8pin 外形像，但针脚定义不同，别混插。"
+    },
+    {
+      "stepIndex": 7,
+      "text": "显卡优先插最靠近 CPU 的 PCIe x16 槽，卡扣要锁住。"
+    },
+    {
+      "stepIndex": 8,
+      "text": "POST 失败先看错误清单，再回到对应步骤，不要盲目拆全部。"
+    }
+  ]
+}

@@ -85,6 +85,8 @@ namespace Starforge
         [JsonProperty("tips")] public string[] tips;
         [JsonProperty("source")] public string source;
         [JsonProperty("fallback")] public bool fallback;
+        [JsonProperty("latencyMs")] public int latencyMs;
+        [JsonProperty("model")] public string model;
     }
 
     // ── GET /api/v1/health ────────────────────────────────────────────────────
@@ -95,8 +97,11 @@ namespace Starforge
         [JsonProperty("status")] public string status;
         [JsonProperty("model")] public string model;
         [JsonProperty("ollamaReachable")] public bool ollamaReachable;
+        [JsonProperty("modelAvailable")] public bool modelAvailable;
         [JsonProperty("warmedUp")] public bool warmedUp;
         [JsonProperty("avgLatencyMs")] public int avgLatencyMs;
         [JsonProperty("queueDepth")] public int queueDepth;
+        [JsonProperty("mockMode")] public bool mockMode;
+        [JsonProperty("promptVersion")] public string promptVersion;
     }
 }

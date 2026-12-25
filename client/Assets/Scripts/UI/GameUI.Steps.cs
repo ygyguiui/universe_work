@@ -82,6 +82,7 @@ namespace Starforge
                 stepDots[i].color = done ? UITheme.Good : (now ? accent : UITheme.A(UITheme.Line, 0.85f));
             }
             lastTimerSecond = Mathf.FloorToInt(BuildFlow.Elapsed);
+            RefreshChatHeader();
         }
 
         private void UpdateStepHud()

@@ -82,13 +82,13 @@ namespace Starforge
                 new SubActionCycle(null, new[]
                 {
                     new SubActionDef(SubActionKind.Screw, PartCategory.Motherboard, 0, 0, "mb.screw.0",
-                        "拧紧主板固定螺丝 (1/4)", "对准主板左上角发光的螺丝，点击左键 / 按 E 用螺丝刀拧紧", "主板螺丝 1/4 已拧紧"),
+                        "拧紧主板固定螺丝 (1/4)", "对准主板左上角发光的螺丝，按住左键 / 手柄扳机 用螺丝刀拧紧", "主板螺丝 1/4 已拧紧"),
                     new SubActionDef(SubActionKind.Screw, PartCategory.Motherboard, 0, 1, "mb.screw.1",
-                        "拧紧主板固定螺丝 (2/4)", "对角线交替：对准主板右下角的螺丝，点击左键 / 按 E 拧紧", "主板螺丝 2/4 已拧紧"),
+                        "拧紧主板固定螺丝 (2/4)", "对角线交替：对准主板右下角的螺丝，按住左键 / 手柄扳机 拧紧", "主板螺丝 2/4 已拧紧"),
                     new SubActionDef(SubActionKind.Screw, PartCategory.Motherboard, 0, 2, "mb.screw.2",
-                        "拧紧主板固定螺丝 (3/4)", "继续拧紧主板右上角的螺丝，让主板受力均匀", "主板螺丝 3/4 已拧紧"),
+                        "拧紧主板固定螺丝 (3/4)", "继续按住左键 / 手柄扳机拧紧主板右上角螺丝，让主板受力均匀", "主板螺丝 3/4 已拧紧"),
                     new SubActionDef(SubActionKind.Screw, PartCategory.Motherboard, 0, 3, "mb.screw.3",
-                        "拧紧主板固定螺丝 (4/4)", "最后一颗：主板左下角螺丝，点击左键 / 按 E 拧紧", "主板四颗螺丝全部拧紧 · 主板稳固入箱")
+                        "拧紧主板固定螺丝 (4/4)", "最后一颗：主板左下角螺丝，按住左键 / 手柄扳机 拧紧", "主板四颗螺丝全部拧紧 · 主板稳固入箱")
                 })
             };
 
@@ -114,13 +114,13 @@ namespace Starforge
                 new SubActionCycle(null, new[]
                 {
                     new SubActionDef(SubActionKind.Screw, PartCategory.Cooler, 0, 0, "cooler.screw.0",
-                        "对角交替拧紧散热器螺丝 (1/4)", "对准散热器左上角发光的螺丝，点击左键 / 按 E 拧紧", "散热器螺丝 1/4 已拧紧"),
+                        "对角交替拧紧散热器螺丝 (1/4)", "对准散热器左上角发光的螺丝，按住左键 / 手柄扳机 拧紧", "散热器螺丝 1/4 已拧紧"),
                     new SubActionDef(SubActionKind.Screw, PartCategory.Cooler, 0, 1, "cooler.screw.1",
-                        "对角交替拧紧散热器螺丝 (2/4)", "对角线交替更均匀：拧紧散热器右下角螺丝", "散热器螺丝 2/4 已拧紧"),
+                        "对角交替拧紧散热器螺丝 (2/4)", "对角线交替更均匀：按住左键 / 手柄扳机拧紧散热器右下角螺丝", "散热器螺丝 2/4 已拧紧"),
                     new SubActionDef(SubActionKind.Screw, PartCategory.Cooler, 0, 2, "cooler.screw.2",
-                        "对角交替拧紧散热器螺丝 (3/4)", "继续拧紧散热器右上角螺丝，保持压力均衡", "散热器螺丝 3/4 已拧紧"),
+                        "对角交替拧紧散热器螺丝 (3/4)", "继续按住左键 / 手柄扳机拧紧散热器右上角螺丝，保持压力均衡", "散热器螺丝 3/4 已拧紧"),
                     new SubActionDef(SubActionKind.Screw, PartCategory.Cooler, 0, 3, "cooler.screw.3",
-                        "对角交替拧紧散热器螺丝 (4/4)", "最后一颗：散热器左下角螺丝，拧紧即完成固定", "散热器四角已均匀锁紧")
+                        "对角交替拧紧散热器螺丝 (4/4)", "最后一颗：按住左键 / 手柄扳机拧紧散热器左下角螺丝，完成固定", "散热器四角已均匀锁紧")
                 })
             };
 

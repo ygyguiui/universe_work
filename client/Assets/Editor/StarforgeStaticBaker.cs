@@ -66,6 +66,7 @@ namespace Starforge.EditorTools
             Directory.CreateDirectory(GeneratedFolder + "/Meshes");
             Directory.CreateDirectory(GeneratedFolder + "/Materials");
             AssetDatabase.Refresh();
+            ToolModelBuilder.BuildAll();
 
             Scene scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Single);
             foreach (GameObject existing in scene.GetRootGameObjects()) Object.DestroyImmediate(existing);
@@ -86,6 +87,7 @@ namespace Starforge.EditorTools
                 binding.Configure(tm.font);
             }
 
+            StaticSceneryBatcher.Apply(rootGo);
             PersistGeneratedAssets(rootGo);
             BuildHardwarePrefabs();
 
@@ -168,6 +170,8 @@ namespace Starforge.EditorTools
 
             // Player hands: robotic prosthetic arm glTF converted to rigid segments (Assets/Resources/Hands/ProstheticArm.prefab).
             HandModelBuilder.Build();
+            // Floating AI companion shell: Miibot glTF reduced to its lowest layer (Assets/Resources/Companions/Miibot.prefab).
+            CompanionModelBuilder.Build();
 
             Debug.Log("[StarforgeBaker] Saved 15 hardware prefabs + 1 tower cooler prefab under " + prefabDir + " and manifest " + libraryPath);
         }

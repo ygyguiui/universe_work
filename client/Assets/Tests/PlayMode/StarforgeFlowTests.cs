@@ -317,12 +317,30 @@ namespace Starforge.Tests
                     Assert.IsTrue(drag.HeldDirectionAligned, category + " should be aligned after rotating to zero");
                 }
 
+                // Hands-on preparation on the chassis (lever up / latches open) through the same state machine a reticle click uses.
+                int actionGuard = 0;
+                while (AssemblyActions.CurrentPre(category) != null && actionGuard++ < 8)
+                {
+                    SubActionDef preAction = AssemblyActions.CurrentPre(category);
+                    Assert.IsTrue(app.QaPerformSubAction(preAction.anchor), "pre-action anchor should exist: " + preAction.anchor);
+                    yield return null;
+                }
+
                 // Walk position is a teleport only for headless determinism; the real input path was already used for CPU pick-up and left-click seating.
                 AimPlayer(player, caseStand, rig.GetBayMarkerWorld(category));
                 yield return null;
                 app.HandlePrimaryInput();
                 yield return null;
                 Assert.IsFalse(drag.IsHoldingPart, "seated part should leave the hand for " + category + ", installed=" + GameState.InstalledCount);
+
+                // Fixing sub-actions (screws / press-down / latch close) finish the install; the part counts as installed once its cycle closes.
+                actionGuard = 0;
+                while (!GameState.IsInstalled(category) && AssemblyActions.CurrentPost(category) != null && actionGuard++ < 8)
+                {
+                    SubActionDef postAction = AssemblyActions.CurrentPost(category);
+                    Assert.IsTrue(app.QaPerformSubAction(postAction.anchor), "post-action anchor should exist: " + postAction.anchor);
+                    yield return null;
+                }
                 if (category == PartCategory.RAM)
                 {
                     // The first stick fills A2 only; the category counts as installed once both A2 and B2 are populated.

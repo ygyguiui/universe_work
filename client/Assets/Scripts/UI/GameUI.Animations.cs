@@ -8,6 +8,7 @@ namespace Starforge
         private void UpdateModalAnimations()
         {
             UpdateShopAnimation();
+            UpdateModalAnimationsAssistant();
         }
     }
 }

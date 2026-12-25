@@ -1,0 +1,163 @@
+[
+  {
+    "id": "step_01_cpu",
+    "stepIndex": 1,
+    "title": "主板准备与 CPU 安装",
+    "goal": "在防静电垫上把 CPU 正确放入插槽，并锁好压杆。",
+    "keyActions": [
+      "把主板平放在防静电垫上",
+      "抬起 CPU 插槽压杆",
+      "让 CPU 三角对准插槽三角",
+      "CPU 自然落槽后压下压杆"
+    ],
+    "validation": [
+      "CPU 旋转误差小于 15 度",
+      "CPU 四边与插槽齐平",
+      "压杆已锁回卡扣"
+    ],
+    "teachingPoint": "CPU 三角和插槽三角对齐，方向错了物理上放不平。",
+    "commonErrors": ["orientation", "not_fully_inserted", "latch_not_engaged", "force_damage"],
+    "tags": ["CPU", "主板", "三角", "压杆", "插槽", "防呆"]
+  },
+  {
+    "id": "step_02_ram",
+    "stepIndex": 2,
+    "title": "安装内存（双通道）",
+    "goal": "把两根内存插到推荐的双通道槽位，并压到卡扣扣合。",
+    "keyActions": [
+      "打开内存槽两端卡扣",
+      "让内存缺口对准插槽凸起",
+      "两端同时下压",
+      "听到两声咔哒后确认卡扣扣住"
+    ],
+    "validation": [
+      "缺口方向正确",
+      "内存完全插到底",
+      "两根内存位于 A2/B2 或主板推荐的双通道槽"
+    ],
+    "teachingPoint": "内存缺口是防插反设计，卡扣扣住才代表插到底。",
+    "commonErrors": ["orientation", "not_fully_inserted", "wrong_slot", "wrong_accessory"],
+    "tags": ["内存", "RAM", "双通道", "卡扣", "缺口", "A2", "B2"]
+  },
+  {
+    "id": "step_03_ssd",
+    "stepIndex": 3,
+    "title": "安装 M.2 SSD",
+    "goal": "以约 30 度斜插 M.2，压平并固定尾端。",
+    "keyActions": [
+      "找到支持 NVMe 的 M.2 插槽",
+      "以约 30 度斜插到金手指没入",
+      "压下尾端让 SSD 贴平主板",
+      "用螺丝或免工具卡扣固定"
+    ],
+    "validation": [
+      "插入角度从约 30 度收敛到 0 度",
+      "金手指完全没入",
+      "尾端已固定"
+    ],
+    "teachingPoint": "M.2 先斜插再压平，直接平推会顶到插槽。",
+    "commonErrors": ["wrong_angle", "not_fully_inserted", "missing_part", "wrong_slot"],
+    "tags": ["M.2", "SSD", "固态", "斜插", "金手指", "螺丝"]
+  },
+  {
+    "id": "step_04_cooler",
+    "stepIndex": 4,
+    "title": "安装 CPU 散热器",
+    "goal": "在 CPU 已安装的前提下，把散热器压平并接好风扇线。",
+    "keyActions": [
+      "确认 CPU 已安装",
+      "对准散热器扣具孔位",
+      "对角交替扣紧",
+      "把风扇线接到 CPU_FAN"
+    ],
+    "validation": [
+      "CPU 已安装",
+      "散热器四角受力均匀",
+      "风扇线接到 CPU_FAN"
+    ],
+    "teachingPoint": "散热器底面要压平 CPU，风扇线要插 CPU_FAN。",
+    "commonErrors": ["wrong_order", "not_fully_inserted", "cable_misconnect", "wrong_order"],
+    "tags": ["散热器", "风扇", "CPU_FAN", "扣具", "硅脂", "温度"]
+  },
+  {
+    "id": "step_05_mb_case",
+    "stepIndex": 5,
+    "title": "主板入箱",
+    "goal": "把装好 CPU、内存、SSD、散热器的主板对准铜柱放进机箱。",
+    "keyActions": [
+      "先装好 IO 挡板",
+      "核对机箱铜柱与主板孔位",
+      "对准后窗和 IO 接口",
+      "让主板落到铜柱上并固定"
+    ],
+    "validation": [
+      "主板位置误差小于 3 厘米",
+      "所有铜柱与孔位对齐",
+      "IO 接口与挡板对齐"
+    ],
+    "teachingPoint": "主板先在机箱外装好 CPU、内存、SSD、散热器，再入箱，手更好操作。",
+    "commonErrors": ["misaligned", "missing_part", "wrong_accessory", "wrong_order"],
+    "tags": ["主板", "机箱", "铜柱", "IO挡板", "入箱", "孔位"]
+  },
+  {
+    "id": "step_06_psu",
+    "stepIndex": 6,
+    "title": "安装电源与主板供电",
+    "goal": "固定电源，接好 24pin 主板供电和 8pin CPU 供电。",
+    "keyActions": [
+      "把电源放进机箱电源仓",
+      "确认风扇有进风空间",
+      "插好 24pin 并扣上卡扣",
+      "插好 CPU 8pin 或 4+4pin"
+    ],
+    "validation": [
+      "24pin 两端都插到底",
+      "CPU 8pin 已连接",
+      "电源风扇没有被堵住"
+    ],
+    "teachingPoint": "CPU 8pin 和 PCIe 8pin 外形像，但针脚定义不同，别混插。",
+    "commonErrors": ["orientation", "not_fully_inserted", "cable_misconnect", "missing_part"],
+    "tags": ["电源", "PSU", "24pin", "8pin", "CPU供电", "PCIe", "模组线"]
+  },
+  {
+    "id": "step_07_gpu",
+    "stepIndex": 7,
+    "title": "安装显卡与显卡供电",
+    "goal": "把显卡插进主 PCIe x16 槽，锁好卡扣并接上 PCIe 供电。",
+    "keyActions": [
+      "拆下对应 PCIe 挡板",
+      "对准 PCIe 缺口垂直压入",
+      "确认卡扣自动锁住",
+      "接上 6+2pin PCIe 供电"
+    ],
+    "validation": [
+      "显卡金手指完全插入",
+      "PCIe 卡扣已锁",
+      "显卡供电已连接"
+    ],
+    "teachingPoint": "显卡优先插最靠近 CPU 的 PCIe x16 槽，卡扣要锁住。",
+    "commonErrors": ["not_fully_inserted", "latch_not_engaged", "missing_part", "wrong_slot"],
+    "tags": ["显卡", "GPU", "PCIe", "卡扣", "6+2pin", "x16", "供电"]
+  },
+  {
+    "id": "step_08_post",
+    "stepIndex": 8,
+    "title": "开机自检 POST",
+    "goal": "按下电源键，检查风扇、RGB、Logo 和错误提示。",
+    "keyActions": [
+      "确认电源开关已打开",
+      "按下机箱电源键",
+      "观察风扇和 Debug 灯",
+      "根据蜂鸣或错误清单定位问题"
+    ],
+    "validation": [
+      "前 7 步全部完成",
+      "风扇转动",
+      "RGB 或 Logo 亮起",
+      "无蜂鸣报警"
+    ],
+    "teachingPoint": "POST 失败先看错误清单，再回到对应步骤，不要盲目拆全部。",
+    "commonErrors": ["missing_part", "not_fully_inserted", "cable_misconnect"],
+    "tags": ["POST", "开机", "自检", "蜂鸣", "Debug灯", "风扇", "点不亮"]
+  }
+]
