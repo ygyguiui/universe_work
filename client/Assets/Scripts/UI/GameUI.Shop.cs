@@ -281,18 +281,28 @@ namespace Starforge
                         for (int stick = 0; stick < 2; stick++)
                         {
                             float cx = -34f + stick * 68f;
-                            var body = ArtImage(stage, "DIMM Armor " + stick, cx, 0f, 46f, 140f, ink, true);
+                            Color armorColor = tier == 1 ? UITheme.Hex("#DCE3E8") : ink;
+                            var body = ArtImage(stage, "DIMM Armor " + stick, cx, 0f, 46f, 140f, armorColor, true);
                             UIFactory.AddBorder(body, UITheme.A(accent, 0.48f), 1.5f, true);
                             ArtImage(stage, "DIMM PCB Edge " + stick, cx, -3f, 38f, 128f, pcbBlue, true);
-                            ArtImage(stage, "DIMM Light Bar " + stick, cx, 56f, 44f, 16f, accent, true);
-                            ArtImage(stage, "DIMM Light Core " + stick, cx, 56f, 34f, 4f, brighterSilver, true);
-                            ArtImage(stage, "DIMM Armor Fin " + stick, cx, -2f, 28f, 88f, tier == 2 ? silver : UITheme.Hex("#697E92"), true);
+                            if (tier == 1)
+                            {
+                                // KLEVV FIT V: ceramic-white low-profile heat spreader, no RGB light bar.
+                                ArtImage(stage, "DIMM Top Cap " + stick, cx, 56f, 44f, 14f, UITheme.Hex("#C7D1D8"), true);
+                                ArtImage(stage, "DIMM Top Cap Highlight " + stick, cx, 59f, 36f, 2f, UITheme.Hex("#F2F6F8"), true);
+                            }
+                            else
+                            {
+                                ArtImage(stage, "DIMM Light Bar " + stick, cx, 56f, 44f, 16f, accent, true);
+                                ArtImage(stage, "DIMM Light Core " + stick, cx, 56f, 34f, 4f, brighterSilver, true);
+                            }
+                            ArtImage(stage, "DIMM Armor Fin " + stick, cx, -2f, 28f, 88f, tier == 1 ? UITheme.Hex("#B3BFC7") : (tier == 2 ? silver : UITheme.Hex("#697E92")), true);
                             for (int k = 0; k < 4; k++)
-                                ArtImage(stage, "DIMM Vent " + stick + "_" + k, cx, 22f - k * 15f, 18f, 3f, ink, true);
+                                ArtImage(stage, "DIMM Vent " + stick + "_" + k, cx, 22f - k * 15f, 18f, 3f, tier == 1 ? UITheme.Hex("#8C9BA6") : ink, true);
                             ArtImage(stage, "DIMM Gold Finger " + stick, cx, -63f, 37f, 5f, UITheme.Hex("#D7A954"), true);
                             ArtImage(stage, "DIMM Key Notch " + stick, cx + 5f, -63f, 5f, 6f, mutedInk);
                         }
-                        ArtText(stage, "RAM Wordmark", 0f, -55f, 38f, 18f, tier == 0 ? "VX" : (tier == 1 ? "NB" : "HY"), 11, UITheme.A(accent, 0.88f), TextAnchor.MiddleCenter, FontStyle.Bold, true);
+                        ArtText(stage, "RAM Wordmark", 0f, -55f, 38f, 18f, tier == 0 ? "CR" : (tier == 1 ? "KV" : "TF"), 11, tier == 1 ? UITheme.Hex("#2C3B48") : UITheme.A(accent, 0.88f), TextAnchor.MiddleCenter, FontStyle.Bold, true);
                         break;
                     }
                 case PartCategory.Storage:
@@ -388,8 +398,8 @@ namespace Starforge
                         // Label plate with wattage typography on the right.
                         ArtImage(stage, "PSU Label Plate", 62f, 2f, 142f, 92f, Color.Lerp(ink, accent, 0.09f), true);
                         ArtImage(stage, "PSU Label Stripe", 62f, 34f, 122f, 3f, accent, true);
-                        ArtText(stage, "PSU Brand", 62f, 8f, 132f, 24f, tier == 0 ? "SURGE" : (tier == 1 ? "THUNDER" : "OVERDRIVE"), 16, Color.Lerp(accent, Color.white, 0.30f), TextAnchor.MiddleCenter, FontStyle.Bold, true);
-                        ArtText(stage, "PSU Wattage", 62f, -10f, 132f, 16f, tier == 0 ? "550W  ·  80+ BRONZE" : (tier == 1 ? "750W  ·  80+ GOLD" : "1000W  ·  80+ PLATINUM"), 9, UITheme.Dim, TextAnchor.MiddleCenter, FontStyle.Bold, true);
+                        ArtText(stage, "PSU Brand", 62f, 8f, 132f, 24f, tier == 0 ? "SURGE" : "CORSAIR", 16, Color.Lerp(accent, Color.white, 0.30f), TextAnchor.MiddleCenter, FontStyle.Bold, true);
+                        ArtText(stage, "PSU Wattage", 62f, -10f, 132f, 16f, tier == 0 ? "550W  ·  80+ BRONZE" : (tier == 1 ? "750W  ·  ATX 3.1 GOLD" : "1000W  ·  80+ GOLD"), 9, UITheme.Dim, TextAnchor.MiddleCenter, FontStyle.Bold, true);
                         ArtImage(stage, "PSU Modular Port A", 34f, -40f, 26f, 12f, mutedInk, true);
                         ArtImage(stage, "PSU Modular Port B", 66f, -40f, 26f, 12f, mutedInk, true);
                         ArtImage(stage, "PSU Modular Port C", 98f, -40f, 26f, 12f, mutedInk, true);

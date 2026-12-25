@@ -1,0 +1,11 @@
+Model Information:
+* title:	Intel Core i7 14700K 3D model
+* source:	https://sketchfab.com/3d-models/intel-core-i7-14700k-3d-model-bdb2c7ecb9c747248a6d961795bf0d2e
+* author:	lime.ball.animations (https://sketchfab.com/lime.ball.animations.official)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Intel Core i7 14700K 3D model" (https://sketchfab.com/3d-models/intel-core-i7-14700k-3d-model-bdb2c7ecb9c747248a6d961795bf0d2e) by lime.ball.animations (https://sketchfab.com/lime.ball.animations.official) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

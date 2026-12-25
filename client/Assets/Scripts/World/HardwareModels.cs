@@ -236,8 +236,8 @@ namespace Starforge
             Kit.Box(root, "IHS Machined Upper Step", new Vector3(0f, ih * 0.5f - 0.032f, 0.129f), new Vector3(iw * 0.73f, 0.024f, 0.020f), BrushedSilver, null, false);
 
             string brandLine = tier == 0 ? "intel  CORE i5" : (tier == 1 ? "intel  CORE i7" : "intel  CORE i9");
-            string modelLine = tier == 0 ? "i5-13400F" : (tier == 1 ? "i7-14700KF" : "i9-14900K");
-            string codeLine = tier == 0 ? "SRMBF   2.50 GHz" : (tier == 1 ? "SRN48   3.40 GHz" : "SRMBH   3.20 GHz");
+            string modelLine = tier == 0 ? "i5-13600K" : (tier == 1 ? "i7-14700K" : "i9-14900K");
+            string codeLine = tier == 0 ? "3.50 GHz BASE" : (tier == 1 ? "3.40 GHz BASE" : "3.20 GHz BASE");
             float z = 0.165f;
             Kit.WorldText(root, "IHS Brand Etch", brandLine, new Vector3(0f, ih * 0.215f, z), 0.069f, DarkText.color, TextAnchor.MiddleCenter, true, false, false);
             Kit.WorldText(root, "IHS Model Etch", modelLine, new Vector3(0f, ih * 0.085f, z), 0.060f, DarkText.color, TextAnchor.MiddleCenter, true, false, false);
@@ -349,9 +349,9 @@ namespace Starforge
 
             if (addBrand)
             {
-                string mark = tier == 0 ? "GEFORCE RTX 4060" : (tier == 1 ? "GEFORCE RTX 4070 SUPER" : "GEFORCE RTX 4090");
+                string mark = tier == 0 ? "GEFORCE RTX 2060" : (tier == 1 ? "GEFORCE RTX 3080" : "GEFORCE RTX 4090");
                 Kit.WorldText(root, "GPU Shroud Model Print", mark, new Vector3(-width * 0.445f, 0.205f, 0.138f), 0.042f, new Color(0.84f, 0.88f, 0.92f), TextAnchor.MiddleLeft, true, false, true);
-                Kit.WorldText(root, "GPU VRAM Print", tier == 0 ? "8GB GDDR6" : (tier == 1 ? "12GB GDDR6X" : "24GB GDDR6X"), new Vector3(width * 0.435f, -0.208f, 0.139f), 0.030f, new Color(0.78f, 0.84f, 0.89f), TextAnchor.MiddleRight, true, false, true);
+                Kit.WorldText(root, "GPU VRAM Print", tier == 0 ? "6GB GDDR6" : (tier == 1 ? "10GB GDDR6X" : "24GB GDDR6X"), new Vector3(width * 0.435f, -0.208f, 0.139f), 0.030f, new Color(0.78f, 0.84f, 0.89f), TextAnchor.MiddleRight, true, false, true);
             }
         }
 
@@ -423,8 +423,8 @@ namespace Starforge
 
                 if (addBrand)
                 {
-                    string brand = tier == 0 ? "VORTEX" : (tier == 1 ? "NEBULA" : "HYPERION");
-                    string spec = tier == 0 ? "DDR4-3200  CL16" : (tier == 1 ? "DDR5-6000  CL30" : "DDR5-6400  CL32");
+                    string brand = tier == 0 ? "CORSAIR" : (tier == 1 ? "KLEVV" : "T-FORCE");
+                    string spec = tier == 0 ? "DDR4-3200  CL16" : (tier == 1 ? "DDR5-6000  CL30" : "DDR5-6400  CL34");
                     string capacity = tier == 0 ? "8GB 1Rx8  UDIMM" : (tier == 1 ? "16GB 1Rx8  UDIMM" : "32GB 2Rx8  UDIMM");
                     Color ink = tier == 2 ? new Color(0.12f, 0.16f, 0.20f) : textLight;
                     Kit.WorldText(s, "RAM Heatspreader Brand", brand, new Vector3(0f, -height * 0.015f, 0.059f), 0.068f, ink, TextAnchor.MiddleCenter, true, false, true);
@@ -848,11 +848,11 @@ namespace Starforge
             Kit.Box(root, "Standby LED", new Vector3(w * 0.28f, -h * 0.24f, d * 0.5f + 0.018f), new Vector3(0.034f, 0.030f, 0.007f), standby, null, false);
             if (addBrand)
             {
-                Kit.WorldText(root, "PSU Brand", tier == 0 ? "SURGE" : (tier == 1 ? "THUNDER" : "OVERDRIVE"),
+                Kit.WorldText(root, "PSU Brand", tier == 0 ? "SURGE" : "CORSAIR",
                     new Vector3(0f, 0.115f, d * 0.5f + 0.020f), 0.095f, new Color(0.86f, 0.90f, 0.93f), TextAnchor.MiddleCenter, true, true, false);
-                Kit.WorldText(root, "PSU Wattage", tier == 0 ? "550W  //  80+ BRONZE" : (tier == 1 ? "750W  //  80+ GOLD" : "1000W  //  80+ PLATINUM"),
+                Kit.WorldText(root, "PSU Wattage", tier == 0 ? "550W  //  80+ BRONZE" : (tier == 1 ? "750W  //  ATX 3.1 GOLD" : "1000W  //  80+ GOLD"),
                     new Vector3(0f, -0.055f, d * 0.5f + 0.020f), 0.041f, Color.Lerp(accent, Color.white, 0.42f), TextAnchor.MiddleCenter, true, true, false);
-                Kit.WorldText(root, "PSU Spec Line", "ATX 3.0  ·  FULL MODULAR  ·  FDB FAN",
+                Kit.WorldText(root, "PSU Spec Line", tier == 0 ? "ATX 3.0  ·  FULL MODULAR  ·  FDB FAN" : (tier == 1 ? "ATX 3.1  ·  120MM FAN  ·  NON-MODULAR" : "ATX 3.0  ·  120MM FAN  ·  FULL MODULAR"),
                     new Vector3(0f, -0.150f, d * 0.5f + 0.020f), 0.026f, new Color(0.62f, 0.70f, 0.78f), TextAnchor.MiddleCenter, true, false, false);
             }
             dyn.pulseEmissive = false;

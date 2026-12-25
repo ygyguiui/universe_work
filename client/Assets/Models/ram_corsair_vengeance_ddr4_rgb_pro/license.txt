@@ -1,0 +1,11 @@
+Model Information:
+* title:	RAM Corsair Vengeance DDR4 RGB Pro
+* source:	https://sketchfab.com/3d-models/ram-corsair-vengeance-ddr4-rgb-pro-ee5c6e6b2e524d63a7043365e73a2420
+* author:	lime.ball.animations (https://sketchfab.com/lime.ball.animations.official)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "RAM Corsair Vengeance DDR4 RGB Pro" (https://sketchfab.com/3d-models/ram-corsair-vengeance-ddr4-rgb-pro-ee5c6e6b2e524d63a7043365e73a2420) by lime.ball.animations (https://sketchfab.com/lime.ball.animations.official) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

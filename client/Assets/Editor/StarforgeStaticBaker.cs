@@ -172,6 +172,104 @@ namespace Starforge.EditorTools
             Debug.Log("[StarforgeBaker] Saved 15 hardware prefabs + 1 tower cooler prefab under " + prefabDir + " and manifest " + libraryPath);
         }
 
+        /// <summary>
+        /// Rebuilds only the three CPU prefabs (and their EXT_CPU_* materials) from the current retail models and refreshes
+        /// HardwarePrefabLibrary, without touching the baked Main scene or any other hardware prefab.
+        /// Menu: STARFORGE/QA/Rebuild CPU Prefabs.
+        /// </summary>
+        [MenuItem("STARFORGE/QA/Rebuild CPU Prefabs")]
+        public static void RebuildCpuPrefabs()
+        {
+            RebuildCategoryPrefabs(PartCategory.CPU, "CPU", "CPU_AURORA_TowerCooler");
+        }
+
+        /// <summary>
+        /// Rebuilds only the three RAM prefabs (and their EXT_RAM_* materials) from the current retail memory kits and
+        /// refreshes HardwarePrefabLibrary, without touching the baked Main scene or any other hardware prefab.
+        /// Menu: STARFORGE/QA/Rebuild RAM Prefabs.
+        /// </summary>
+        [MenuItem("STARFORGE/QA/Rebuild RAM Prefabs")]
+        public static void RebuildRamPrefabs()
+        {
+            RebuildCategoryPrefabs(PartCategory.RAM, "RAM", null);
+        }
+
+        /// <summary>
+        /// Rebuilds the three PSU prefabs (and their EXT_PSU_* materials) from the retail power supplies and refreshes
+        /// HardwarePrefabLibrary, without touching the baked Main scene or any other hardware prefab.
+        /// Menu: STARFORGE/QA/Rebuild PSU Prefabs.
+        /// </summary>
+        [MenuItem("STARFORGE/QA/Rebuild PSU Prefabs")]
+        public static void RebuildPsuPrefabs()
+        {
+            RebuildCategoryPrefabs(PartCategory.PSU, "PSU", null);
+        }
+
+        private static void RebuildCategoryPrefabs(PartCategory category, string prefix, string keepPrefabName)
+        {
+            const string prefabDir = "Assets/Prefabs/Hardware";
+            const string libraryPath = "Assets/Resources/HardwarePrefabLibrary.asset";
+            var lib = AssetDatabase.LoadAssetAtPath<HardwarePrefabLibrary>(libraryPath);
+            if (lib == null) throw new Exception("Missing " + libraryPath);
+            int c = Array.IndexOf(Catalog.Categories, category);
+            if (c < 0) throw new Exception(category + " category missing from Catalog.Categories.");
+            if (lib.models == null || lib.models.Length != Catalog.Categories.Length * 3) lib.models = new GameObject[Catalog.Categories.Length * 3];
+
+            var newNames = new HashSet<string>();
+            for (int tier = 0; tier < 3; tier++) newNames.Add(prefix + "_" + SafeFile(Catalog.Parts[category][tier].shortName));
+
+            string[] existing = AssetDatabase.FindAssets("t:Prefab", new[] { prefabDir });
+            for (int i = 0; i < existing.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(existing[i]);
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (name.StartsWith(prefix + "_") && name != keepPrefabName && !newNames.Contains(name)) AssetDatabase.DeleteAsset(path);
+            }
+            // The previous materials of this category are only referenced by the prefabs being rebuilt; drop them so the
+            // new materials reuse the same EXT_<category>_* asset names instead of accumulating __2 duplicates.
+            string materialPrefix = "EXT_" + prefix + "_";
+            string[] mats = AssetDatabase.FindAssets("t:Material", new[] { "Assets/Generated/StaticWorld/Materials" });
+            for (int i = 0; i < mats.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(mats[i]);
+                string name = Path.GetFileNameWithoutExtension(path);
+                if (name.StartsWith(materialPrefix)) AssetDatabase.DeleteAsset(path);
+            }
+            // Flush the deletions so the persisted materials get clean names instead of AllocatePath suffixes.
+            AssetDatabase.Refresh();
+
+            HardwareExternalModels.ClearCache();
+            savedPaths.Clear();
+            usedFileNames.Clear();
+            skippedFontMaterials.Clear();
+            savedMaterials = savedMeshes = savedTextures = 0;
+
+            for (int tier = 0; tier < 3; tier++)
+            {
+                PartSpec spec = Catalog.Parts[category][tier];
+                string fileName = prefix + "_" + SafeFile(spec.shortName);
+                var go = new GameObject(fileName);
+                var dyn = go.AddComponent<HardwareDynamic>();
+                if (!HardwareExternalModels.TryBuild(category, go.transform, dyn, tier))
+                {
+                    Object.DestroyImmediate(go);
+                    throw new Exception("Could not build external " + category + " model for tier " + tier + " (" + spec.name + ").");
+                }
+                PersistGeneratedAssets(go);
+                string path = prefabDir + "/" + fileName + ".prefab";
+                GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+                Object.DestroyImmediate(go);
+                if (prefab == null) throw new Exception("Could not save hardware prefab " + path);
+                lib.models[c * 3 + tier] = prefab;
+                Debug.Log("[StarforgeBaker] Rebuilt " + path + " for " + spec.name + ".");
+            }
+
+            EditorUtility.SetDirty(lib);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[StarforgeBaker] Rebuilt " + prefix + " prefabs: " + savedMaterials + " materials, " + savedMeshes + " meshes, " + savedTextures + " textures.");
+        }
+
         private static string SafeFile(string text)
         {
             if (string.IsNullOrEmpty(text)) return "Hardware";

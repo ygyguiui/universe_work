@@ -59,6 +59,16 @@ namespace Starforge.Tests
                     Assert.Greater(part.score, 0f);
                 }
             }
+            // The two non-flagship cards use the added RTX 2060 / RTX 3080 models; every visible name and spec must describe that hardware.
+            var gpus = Catalog.Parts[PartCategory.GPU];
+            Assert.AreEqual("RTX 2060", gpus[0].shortName);
+            Assert.AreEqual("NVIDIA GeForce RTX 2060 6GB", gpus[0].name);
+            CollectionAssert.AreEqual(new[] { "6 GB GDDR6", "Turing", "1920", "1.68 GHz", "160 W" }, gpus[0].specValues);
+            Assert.AreEqual("RTX 3080", gpus[1].shortName);
+            Assert.AreEqual("NVIDIA GeForce RTX 3080 10GB", gpus[1].name);
+            CollectionAssert.AreEqual(new[] { "10 GB GDDR6X", "Ampere", "8704", "1.71 GHz", "320 W" }, gpus[1].specValues);
+            Assert.AreEqual("RTX 4090", gpus[2].shortName, "the flagship RTX 4090 stays unchanged");
+            CollectionAssert.AreEqual(new[] { "24 GB GDDR6X", "Ada Lovelace", "16384", "2.52 GHz", "450 W" }, gpus[2].specValues);
         }
 
         [Test]

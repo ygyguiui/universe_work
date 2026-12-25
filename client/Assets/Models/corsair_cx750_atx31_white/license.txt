@@ -1,0 +1,11 @@
+Model Information:
+* title:	Corsair CX750 ATX 3.1 White – Power Supply
+* source:	https://sketchfab.com/3d-models/corsair-cx750-atx-31-white-power-supply-ae67895d4b344035b5337aec9982e850
+* author:	Maayan080 (https://sketchfab.com/Maayan080)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Corsair CX750 ATX 3.1 White – Power Supply" (https://sketchfab.com/3d-models/corsair-cx750-atx-31-white-power-supply-ae67895d4b344035b5337aec9982e850) by Maayan080 (https://sketchfab.com/Maayan080) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

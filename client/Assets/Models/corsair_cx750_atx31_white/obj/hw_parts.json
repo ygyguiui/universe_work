@@ -1,0 +1,394 @@
+{
+ "name": "corsair_cx750_atx31_white",
+ "center": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "size": [
+  0.13154,
+  0.08608,
+  0.15003
+ ],
+ "keepAxes": true,
+ "parts": [
+  {
+   "file": "Hull_White_PowderCoat",
+   "texture": "",
+   "color": [
+    0.44,
+    0.445,
+    0.44
+   ],
+   "metallic": 0.12,
+   "smoothness": 0.4,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 93448
+  },
+  {
+   "file": "Rear_Vent_Edge",
+   "texture": "",
+   "color": [
+    0.42,
+    0.43,
+    0.435
+   ],
+   "metallic": 0.18,
+   "smoothness": 0.42,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 31284
+  },
+  {
+   "file": "Formed_Recess_Grey",
+   "texture": "",
+   "color": [
+    0.42,
+    0.43,
+    0.43
+   ],
+   "metallic": 0.22,
+   "smoothness": 0.46,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1832
+  },
+  {
+   "file": "Interior_Black",
+   "texture": "",
+   "color": [
+    0.016,
+    0.02,
+    0.023
+   ],
+   "metallic": 0.02,
+   "smoothness": 0.32,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 452
+  },
+  {
+   "file": "Internal_Fins",
+   "texture": "",
+   "color": [
+    0.29,
+    0.3,
+    0.31
+   ],
+   "metallic": 0.8,
+   "smoothness": 0.49,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 648
+  },
+  {
+   "file": "Raised_Stamping_White",
+   "texture": "",
+   "color": [
+    0.44,
+    0.445,
+    0.44
+   ],
+   "metallic": 0.12,
+   "smoothness": 0.4,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 3808
+  },
+  {
+   "file": "Screw_Heads",
+   "texture": "",
+   "color": [
+    0.45,
+    0.46,
+    0.46
+   ],
+   "metallic": 0.8,
+   "smoothness": 0.62,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1248
+  },
+  {
+   "file": "Screw_Walls_Dark",
+   "texture": "",
+   "color": [
+    0.315,
+    0.319,
+    0.32
+   ],
+   "metallic": 0.72,
+   "smoothness": 0.64,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 272
+  },
+  {
+   "file": "Corsair_Print",
+   "texture": "",
+   "color": [
+    0.27,
+    0.28,
+    0.29
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.36,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 3756
+  },
+  {
+   "file": "Cover_Break",
+   "texture": "",
+   "color": [
+    0.36,
+    0.37,
+    0.38
+   ],
+   "metallic": 0.12,
+   "smoothness": 0.42,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 8
+  },
+  {
+   "file": "Grille_Interior",
+   "texture": "",
+   "color": [
+    0.42,
+    0.425,
+    0.42
+   ],
+   "metallic": 0.1,
+   "smoothness": 0.4,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1970
+  },
+  {
+   "file": "Fan_Housing",
+   "texture": "",
+   "color": [
+    0.062,
+    0.069,
+    0.074
+   ],
+   "metallic": 0.01,
+   "smoothness": 0.47,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 2784
+  },
+  {
+   "file": "Fan_Rotor",
+   "texture": "",
+   "color": [
+    0.079,
+    0.085,
+    0.092
+   ],
+   "metallic": 0.01,
+   "smoothness": 0.52,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 6052
+  },
+  {
+   "file": "AC_Connector_Shell",
+   "texture": "",
+   "color": [
+    0.038,
+    0.041,
+    0.046
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 412
+  },
+  {
+   "file": "AC_Inlet_Bevel",
+   "texture": "",
+   "color": [
+    0.025,
+    0.027,
+    0.03
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.53,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 12
+  },
+  {
+   "file": "AC_Inlet_Well",
+   "texture": "",
+   "color": [
+    0.012,
+    0.014,
+    0.016
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.28,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 26
+  },
+  {
+   "file": "AC_Inlet_Pins",
+   "texture": "",
+   "color": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "metallic": 0.89,
+   "smoothness": 0.63,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 54
+  },
+  {
+   "file": "Power_Switch_Rocker",
+   "texture": "",
+   "color": [
+    0.062,
+    0.063,
+    0.067
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 202
+  },
+  {
+   "file": "Power_Switch_Inlay",
+   "texture": "",
+   "color": [
+    0.46,
+    0.46,
+    0.45
+   ],
+   "metallic": 0.05,
+   "smoothness": 0.42,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 86
+  },
+  {
+   "file": "Switch_Pivot",
+   "texture": "",
+   "color": [
+    0.175,
+    0.179,
+    0.191
+   ],
+   "metallic": 0.84,
+   "smoothness": 0.7,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 172
+  },
+  {
+   "file": "Cable_Grommet",
+   "texture": "",
+   "color": [
+    0.061,
+    0.063,
+    0.065
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 2560
+  }
+ ]
+}

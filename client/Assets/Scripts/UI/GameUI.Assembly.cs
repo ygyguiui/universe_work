@@ -70,6 +70,7 @@ namespace Starforge
         private Text partCardSpec;
         private Text partCardRole;
         private PartCategory? partCardCategory;
+        private string partCardSpecId;
         private float partCardAlpha;
 
         private void BuildPartInfoCard()
@@ -96,10 +97,13 @@ namespace Starforge
                 if (app.Drag.IsHoldingPart && app.Drag.HeldCategory.HasValue) wanted = app.Drag.HeldCategory;
                 else if (!app.Drag.IsCarryingPanel) wanted = app.Drag.HoveredBenchCategory;
             }
-            if (wanted.HasValue && (!partCardCategory.HasValue || partCardCategory.Value != wanted.Value))
+            PartSpec wantedSpec = wanted.HasValue ? GameState.GetSelected(wanted.Value) : null;
+            string wantedSpecId = wantedSpec != null ? wantedSpec.id : null;
+            if (wanted.HasValue && (!partCardCategory.HasValue || partCardCategory.Value != wanted.Value || partCardSpecId != wantedSpecId))
             {
                 partCardCategory = wanted;
-                PartSpec spec = GameState.GetSelected(wanted.Value);
+                partCardSpecId = wantedSpecId;
+                PartSpec spec = wantedSpec;
                 if (spec != null)
                 {
                     Color accent = Catalog.CategoryColor(wanted.Value);
@@ -116,7 +120,11 @@ namespace Starforge
                     partCardRole.text = spec.tagline;
                 }
             }
-            if (!wanted.HasValue) partCardCategory = null;
+            if (!wanted.HasValue)
+            {
+                partCardCategory = null;
+                partCardSpecId = null;
+            }
             partCardAlpha = Mathf.MoveTowards(partCardAlpha, wanted.HasValue ? 1f : 0f, Time.unscaledDeltaTime * 7.5f);
             if (partCardGroup != null) partCardGroup.alpha = partCardAlpha;
             bool show = partCardAlpha > 0.005f;
