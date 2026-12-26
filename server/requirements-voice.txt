@@ -1,0 +1,6 @@
+# Optional voice input (speech-to-text) for the AI assistant.
+# Install into the server virtual environment:
+#   .venv\Scripts\python -m pip install -r requirements-voice.txt
+# The first transcription downloads the Whisper model selected by ASR_MODEL
+# (default "small", ~460 MB; set ASR_MODEL=base for ~145 MB).
+faster-whisper>=1.0,<2.0

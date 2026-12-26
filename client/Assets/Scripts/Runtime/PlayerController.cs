@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace Starforge
 {
@@ -26,6 +27,10 @@ namespace Starforge
         public CharacterController controller;
         /// <summary>True while the VR rig (VrRig) drives head tracking, locomotion and the camera instead of mouse/keyboard.</summary>
         public bool vrMode;
+        // Last VR controller aim ray pushed in by VrRig (world space); drives focus, bench pickup and bay alignment.
+        private bool vrAimRayValid;
+        private Vector3 vrAimOrigin;
+        private Vector3 vrAimDirection = Vector3.forward;
         private float verticalVelocity;
         private float bobPhase;
         private float bobAmount;
@@ -91,9 +96,11 @@ namespace Starforge
             }
 
             // A click on the game view captures the pointer. Until then WASD still works but look is intentionally still.
+            // While the non-modal chat panel is open, clicks on its buttons must not steal the pointer back.
             if (Cursor.lockState != CursorLockMode.Locked)
             {
-                if (Input.GetMouseButtonDown(0))
+                bool overUi = app.ChatOpen && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+                if (Input.GetMouseButtonDown(0) && !overUi)
                 {
                     Cursor.lockState = CursorLockMode.Locked;
                     Cursor.visible = false;
@@ -140,7 +147,7 @@ namespace Starforge
             bool primaryHeld = (capturedAtFrameStart && Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButton(0)) || Input.GetKey(KeyCode.E);
             app.SetDesktopPrimaryHeld(primaryHeld);
             if (Input.GetKeyDown(KeyCode.E) || primaryClicked) app.HandlePrimaryInput();
-            if (Input.GetKeyDown(KeyCode.Escape) && Cursor.lockState == CursorLockMode.Locked)
+            if (Input.GetKeyDown(KeyCode.Escape) && Cursor.lockState == CursorLockMode.Locked && !app.ChatOpen)
             {
                 // The editor handles Esc itself, but this also gives standalone builds the expected cursor release.
                 Cursor.lockState = CursorLockMode.None;
@@ -159,6 +166,7 @@ namespace Starforge
         /// <summary>VR head gaze has no mouse-driven Update, so VrRig asks the same soft-target scan to refresh focus.</summary>
         public void RefreshFocusForVr()
         {
+            vrAimRayValid = false;
             if (app == null || cam == null) return;
             if (!app.PlayerInputEnabled || app.IsCarryingPart)
             {
@@ -166,6 +174,47 @@ namespace Starforge
                 return;
             }
             UpdateFocus();
+        }
+
+        /// <summary>VR controller pointing: the hand controller's forward ray replaces head gaze as the world soft-target source.</summary>
+        public void RefreshFocusForVr(Vector3 rayOrigin, Vector3 rayForward)
+        {
+            // Remember the controller ray even while carrying a part: bench pickup and bay alignment use it too.
+            vrAimRayValid = rayForward.sqrMagnitude > 1e-6f;
+            vrAimOrigin = rayOrigin;
+            vrAimDirection = vrAimRayValid ? rayForward.normalized : cam.transform.forward;
+            if (app == null || cam == null) return;
+            if (!app.PlayerInputEnabled || app.IsCarryingPart || !vrAimRayValid)
+            {
+                SetFocus(null);
+                return;
+            }
+            if (app.Interactables == null)
+            {
+                SetFocus(null);
+                return;
+            }
+            rayForward.Normalize();
+            Interactable best = null;
+            float bestScore = float.MaxValue;
+            for (int i = 0; i < app.Interactables.Count; i++)
+            {
+                var it = app.Interactables[i];
+                if (it == null || !it.available || !it.gameObject.activeInHierarchy) continue;
+                Vector3 to = it.FocusPoint - rayOrigin;
+                float dist = to.magnitude;
+                if (dist > it.range || dist < 0.05f) continue;
+                float angle = Vector3.Angle(rayForward, to / dist);
+                float allowed = it.focusAngle;
+                if (angle > allowed) continue;
+                float score = angle / Mathf.Max(1f, allowed) + dist * 0.012f;
+                if (score < bestScore)
+                {
+                    best = it;
+                    bestScore = score;
+                }
+            }
+            SetFocus(best);
         }
 
         private void UpdateFocus()
@@ -198,6 +247,19 @@ namespace Starforge
                 }
             }
             SetFocus(best);
+        }
+
+        /// <summary>True while aiming with the VR controller ray instead of the desktop camera ray.</summary>
+        public bool UsingControllerRay { get { return vrAimRayValid; } }
+
+        /// <summary>Unified aiming ray: the VR hand controller's forward ray when tracked, otherwise the desktop camera ray.</summary>
+        public Ray AimRay
+        {
+            get
+            {
+                if (vrAimRayValid) return new Ray(vrAimOrigin, vrAimDirection);
+                return new Ray(cam.transform.position, cam.transform.forward);
+            }
         }
 
         private void SetFocus(Interactable next)

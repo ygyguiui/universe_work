@@ -73,6 +73,14 @@ class FinishResponse(BaseModel):
     promptVersion: str
 
 
+class TranscribeResponse(BaseModel):
+    """Result of POST /api/v1/assistant/transcribe (optional voice input)."""
+
+    text: str
+    language: str = ""
+    durationMs: int = 0
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     model: str

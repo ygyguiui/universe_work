@@ -14,6 +14,7 @@ namespace Starforge
         private Text assemblyPromptKeyText;
         private Text assemblyPromptTitle;
         private Text assemblyPromptAction;
+        private Text assemblyInputHint;
         private float assemblyPromptAlpha;
         private float assemblyPromptTarget;
 
@@ -35,7 +36,7 @@ namespace Starforge
             assemblyPromptAction.resizeTextForBestFit = true;
             assemblyPromptAction.resizeTextMinSize = 12;
             assemblyPromptAction.resizeTextMaxSize = 18;
-            TLText(assemblyPromptRoot, "Assembly Input Hint", 640f, 19f, 124f, 26f, "左键 / E 互动", 15, UITheme.Dim, TextAnchor.MiddleRight, FontStyle.Normal, true);
+            assemblyInputHint = TLText(assemblyPromptRoot, "Assembly Input Hint", 640f, 19f, 124f, 26f, "左键 / E 互动", 15, UITheme.Dim, TextAnchor.MiddleRight, FontStyle.Normal, true);
             BuildPartInfoCard();
         }
 
@@ -46,8 +47,8 @@ namespace Starforge
             assemblyPromptTarget = visible ? 1f : 0f;
             if (!visible) return;
             Color light = Color.Lerp(accent, Color.white, 0.26f);
-            assemblyPromptTitle.text = title;
-            assemblyPromptAction.text = hint;
+            assemblyPromptTitle.text = VrCopy(title);
+            assemblyPromptAction.text = VrCopy(hint);
             assemblyPromptAction.color = light;
             assemblyPromptOutline.effectColor = UITheme.A(accent, 0.82f);
             assemblyPromptAccent.color = accent;

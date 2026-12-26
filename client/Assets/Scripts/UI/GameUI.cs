@@ -31,11 +31,13 @@ namespace Starforge
         private Text promptKeyText;
         private Text promptTitle;
         private Text promptAction;
+        private Text promptInputHint;
         private CanvasGroup holdGroup;
         private Image holdFill;
         private Text holdLabelText;
         private float holdAlpha;
         private Text cursorHint;
+        private Text controlsHintText;
         private Text roomTag;
         private readonly Text[] manifestNames = new Text[7];
         private readonly Text[] manifestStatuses = new Text[7];
@@ -246,11 +248,11 @@ namespace Starforge
             promptAction.resizeTextForBestFit = true;
             promptAction.resizeTextMinSize = 12;
             promptAction.resizeTextMaxSize = 18;
-            TLText(promptRoot, "Input Hint", 558f, 19f, 142f, 26f, "E / 左键 互动", 15, UITheme.Dim, TextAnchor.MiddleRight, FontStyle.Normal, true);
+            promptInputHint = TLText(promptRoot, "Input Hint", 558f, 19f, 142f, 26f, "E / 左键 互动", 15, UITheme.Dim, TextAnchor.MiddleRight, FontStyle.Normal, true);
 
             // Bottom hints.
             var controls = UIFactory.Rect(hudRoot, "Controls", 0f, 0f, 38f, 24f, 1040f, 30f, 0f, 0f);
-            UIFactory.AddText(controls, "WASD 移动    鼠标环顾    Shift 疾跑    E / 左键 互动    R 旋转    H 原理    C 小助手    T 问 AI    F2 重开", 16, UITheme.A(UITheme.Dim, 0.86f), TextAnchor.MiddleLeft, FontStyle.Normal, false, false, true);
+            controlsHintText = UIFactory.AddText(controls, "WASD 移动    鼠标环顾    Shift 疾跑    E / 左键 互动    R 旋转    H 原理    C 小助手    V 语音    T AI 面板    F2 重开", 16, UITheme.A(UITheme.Dim, 0.86f), TextAnchor.MiddleLeft, FontStyle.Normal, false, false, true);
             var hintRt = BC(hudRoot, "Cursor Hint", 48f, 520f, 30f);
             cursorHint = UIFactory.AddText(hintRt, "单击画面捕捉鼠标  ·  释放后可自由点击界面", 17, UITheme.A(UITheme.Amber, 0.94f), TextAnchor.MiddleCenter, FontStyle.Normal, false, false, true);
         }
@@ -280,8 +282,8 @@ namespace Starforge
                 Color accent = it.accent;
                 Color light = Color.Lerp(accent, Color.white, 0.25f);
                 promptOutline.effectColor = UITheme.A(accent, 0.8f);
-                promptTitle.text = it.title;
-                promptAction.text = it.actionHint;
+                promptTitle.text = VrCopy(it.title);
+                promptAction.text = VrCopy(it.actionHint);
                 promptAction.color = light;
                 promptKeyCap.color = Color.Lerp(accent, Color.white, 0.10f);
                 var accentImg = promptRoot.Find("PromptAccent");
@@ -296,8 +298,8 @@ namespace Starforge
 
         public void SetObjective(string main, string hint, Vector3? target, Color accent)
         {
-            objectiveText.text = main;
-            objectiveHintText.text = hint;
+            objectiveText.text = VrCopy(main);
+            objectiveHintText.text = VrCopy(hint);
             objectiveAccentBar.color = accent;
             objectiveTarget = target;
             if (objectiveArrow != null)
@@ -356,7 +358,6 @@ namespace Starforge
             UpdateModalAnimations();
             UpdateAssemblyHudAnimation();
             UpdateStepHud();
-            UpdateAssistantInput();
         }
 
         private void UpdateFocusVisuals()
@@ -368,6 +369,9 @@ namespace Starforge
             crosshairScale = Mathf.Lerp(crosshairScale, targetScale, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 14f));
             if (crosshair != null)
             {
+                // VR aims with the controller ray, so the desktop centre reticle would only be misleading.
+                if (crosshair.gameObject.activeSelf == vrPresentation) crosshair.gameObject.SetActive(!vrPresentation);
+                if (vrPresentation) return;
                 crosshair.localScale = Vector3.one * crosshairScale;
                 crosshairDot.color = focusTarget != null ? Color.white : UITheme.A(UITheme.Text, 0.95f);
                 Color tickColor = focusTarget != null ? Color.Lerp(focusTarget.accent, Color.white, 0.35f) : UITheme.A(UITheme.Text, 0.72f);
@@ -381,7 +385,7 @@ namespace Starforge
             holdAlpha = Mathf.MoveTowards(holdAlpha, active ? 1f : 0f, Time.unscaledDeltaTime * 12f);
             if (holdGroup != null) holdGroup.alpha = holdAlpha;
             if (!active || holdFill == null || holdLabelText == null) return;
-            holdLabelText.text = app.HoldLabel;
+            holdLabelText.text = VrCopy(app.HoldLabel);
             float p = app.HoldProgress;
             holdFill.fillAmount = p;
             holdFill.color = Color.Lerp(UITheme.Cyan, UITheme.Good, p);
@@ -412,7 +416,7 @@ namespace Starforge
         private void UpdateCursorHint()
         {
             if (cursorHint == null) return;
-            bool show = hudVisible && app != null && app.PlayerInputEnabled && Cursor.lockState != CursorLockMode.Locked;
+            bool show = hudVisible && app != null && app.PlayerInputEnabled && !vrPresentation && Cursor.lockState != CursorLockMode.Locked;
             cursorHint.color = UITheme.A(UITheme.Amber, show ? (0.72f + 0.24f * Mathf.Sin(Time.unscaledTime * 3.4f)) : 0f);
         }
 
@@ -462,7 +466,7 @@ namespace Starforge
                 toastRect.anchorMin = toastRect.anchorMax = new Vector2(0.5f, 1f);
                 toastRect.anchoredPosition = new Vector2(0f, -30f);
             }
-            toastCoroutine = StartCoroutine(ToastRoutine(toastToken, message, accent, duration));
+            toastCoroutine = StartCoroutine(ToastRoutine(toastToken, VrCopy(message), accent, duration));
         }
 
         private IEnumerator ToastRoutine(int token, string message, Color accent, float duration)

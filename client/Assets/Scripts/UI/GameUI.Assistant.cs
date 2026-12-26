@@ -24,13 +24,19 @@ namespace Starforge
             public ChatRole role;
             public string text;
             public string meta;
+            /// <summary>-1 = fully visible; otherwise number of characters revealed by the typewriter effect.</summary>
+            public int reveal = -1;
         }
 
         private const float ChatW = 1000f;
         private const float ChatH = 716f;
         private const float ChatViewW = 936f;
-        private const float ChatViewH = 456f;
+        private const float ChatViewH = 448f;
         private const int ChatLogCap = 30;
+        // Desktop: dock a slightly smaller translucent panel to the lower-right beside Miibot so the bench stays clear.
+        private const float DesktopChatScale = 0.78f;
+        private const float ChatRightMargin = 28f;
+        private const float ChatBottomMargin = 22f;
 
         private readonly List<ChatEntry> chatLog = new List<ChatEntry>();
         private RectTransform assistantChipRoot;
@@ -40,26 +46,38 @@ namespace Starforge
         private bool assistantHealthKnown;
         private HealthResponse assistantHealth;
 
+        private Canvas chatCanvas;
         private RectTransform chatBackdrop;
+        private RectTransform chatPanel;
         private RectTransform chatContent;
         private RectTransform chatViewport;
         private Text chatSubtitle;
-        private InputField chatInput;
-        private Text chatInputText;
-        private Text chatPlaceholder;
+        private Text chatFooterText;
+        private ButtonHandle chatMicButton;
+        private ButtonHandle chatVoiceToggle;
+        private bool chatVoiceOutput = true;
+        private bool chatRecording;
+        private bool chatTranscribing;
+        private string voiceFlashText;
+        private Coroutine voiceFlashRoutine;
+        private ButtonHandle chatCloseButton;
         private ButtonHandle chatChipA;
         private ButtonHandle chatChipB;
         private ButtonHandle chatChipC;
+        private ButtonHandle chatChipD;
         private string chatChipQA = "这一步要怎么做？";
         private string chatChipQB = "为什么按这个顺序装？";
         private string chatChipQC = "这一步最容易装错什么？";
+        private string chatChipQD = "装这一步前要先确认什么？";
         private int chatChipStep = -1;
         private bool chatChipComplete;
         private bool chatOpen;
         private bool chatPending;
         private string chatPendingLabel = "AI 助教思考中…";
+        private Coroutine chatPendingSlow;
+        private Coroutine chatTypeRoutine;
         private float chatScroll;
-        private int chatSubmitFrame = -1;
+        private bool vrPresentation;
 
         private RectTransform insightRoot;
         private Image insightBg;
@@ -69,6 +87,11 @@ namespace Starforge
         private int insightToken;
 
         public bool ChatOpen { get { return chatOpen; } }
+        public Canvas ChatCanvas { get { return chatCanvas; } }
+        public bool VoiceOutputOn { get { return chatVoiceOutput; } }
+        public bool VoiceRecording { get { return chatRecording; } }
+        public bool VoiceTranscribing { get { return chatTranscribing; } }
+        public bool VrPresentation { get { return vrPresentation; } }
         public int ChatMessageCount { get { return chatLog.Count; } }
         public bool ChatBusy { get { return chatPending; } }
         public bool InsightVisible { get { return insightRoot != null && insightRoot.gameObject.activeSelf; } }
@@ -82,6 +105,7 @@ namespace Starforge
         {
             BuildAssistantChip();
             BuildChatPanel();
+            BuildVoiceBubble();
             BuildInsightCard();
         }
 
@@ -98,72 +122,260 @@ namespace Starforge
 
         private void BuildChatPanel()
         {
-            chatBackdrop = UIFactory.Fill("AI CHAT MODAL", canvas.transform);
-            var dim = UIFactory.AddImage(chatBackdrop, new Color(0.004f, 0.010f, 0.022f, 0.72f), false, false, true);
-            dim.raycastTarget = true;
+            // Dedicated root canvas so VR can detach the chat modal and park it on the player's left side as its own
+            // 0.5×0.35 m world-space panel without dragging the rest of the HUD along.
+            var chatGo = new GameObject("STARFORGE UI // Chat Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            chatGo.layer = 5;
+            chatGo.transform.SetParent(transform, false);
+            chatCanvas = chatGo.GetComponent<Canvas>();
+            chatCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            chatCanvas.sortingOrder = 110;
+            var chatScaler = chatGo.GetComponent<CanvasScaler>();
+            chatScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            chatScaler.referenceResolution = new Vector2(UITheme.RefW, UITheme.RefH);
+            chatScaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            chatScaler.matchWidthOrHeight = 0.5f;
 
-            var panel = UIFactory.Rect(chatBackdrop, "Chat Panel", 0.5f, 0.5f, 0f, 0f, ChatW, ChatH);
-            var bg = UIFactory.AddImage(panel, new Color(0.031f, 0.055f, 0.092f, 0.985f), true, false, true);
+            chatBackdrop = UIFactory.Fill("AI CHAT MODAL", chatGo.transform);
+            // Non-modal overlay: no full-screen dim and no backdrop raycast target, so clicks in the world and on the HUD pass through.
+
+            chatPanel = UIFactory.Rect(chatBackdrop, "Chat Panel", 0.5f, 0.5f, 0f, 0f, ChatW, ChatH);
+            var panel = chatPanel;
+            // Dark translucent fill + hairline edge strips: a UI Outline (or a bright plate behind the fill) washes the
+            // whole panel in the cyan border colour under linear-space blending, turning the modal teal.
+            var bg = UIFactory.AddImage(panel, new Color(0.031f, 0.055f, 0.092f, 0.70f), true, false, true);
             bg.type = Image.Type.Sliced;
-            UIFactory.AddBorder(bg, UITheme.A(UITheme.Cyan, 0.32f), 1.8f, true);
+            float edge = 1.6f;
+            Color edgeColor = UITheme.A(UITheme.Cyan, 0.42f);
+            TLImage(panel, "Edge Top", 12f, 0f, ChatW - 24f, edge, edgeColor, false);
+            TLImage(panel, "Edge Bottom", 12f, ChatH - edge, ChatW - 24f, edge, edgeColor, false);
+            TLImage(panel, "Edge Left", 0f, 12f, edge, ChatH - 24f, edgeColor, false);
+            TLImage(panel, "Edge Right", ChatW - edge, 12f, edge, ChatH - 24f, edgeColor, false);
             TLImage(panel, "Top Accent", 0f, 0f, 420f, 4f, UITheme.Cyan, false);
             TLImage(panel, "Header Accent", 32f, 20f, 5f, 58f, UITheme.Cyan, true);
             TLText(panel, "Eyebrow", 50f, 16f, 500f, 22f, "AI BUILD COACH  //  装机助教", 14, UITheme.Cyan, TextAnchor.MiddleLeft, FontStyle.Normal, true);
             TLText(panel, "Title", 50f, 36f, 420f, 44f, "问 AI 助教", 30, UITheme.Text, TextAnchor.MiddleLeft, FontStyle.Bold, false, false, true);
             chatSubtitle = TLText(panel, "Subtitle", 380f, 40f, 474f, 30f, "", 15, UITheme.Dim, TextAnchor.MiddleRight, FontStyle.Normal, true);
             chatSubtitle.supportRichText = false;
-            var close = TLButton(panel, "Close Chat", 820f, 22f, 148f, 40f, "ESC 关闭", UITheme.A(UITheme.Panel3, 0.95f), UITheme.Dim,
+            var close = TLButton(panel, "Close Chat", 820f, 22f, 148f, 40f, "ESC 关闭", UITheme.A(UITheme.Panel3, 0.55f), UITheme.Dim,
                 () => { if (app != null) app.CloseChat(); }, 16);
             close.outline.effectColor = UITheme.A(UITheme.Line, 0.9f);
+            chatCloseButton = close;
             TLImage(panel, "Header Rule", 32f, 96f, 936f, 1.5f, UITheme.A(UITheme.Cyan, 0.42f));
 
             chatViewport = TL(panel, "Chat Viewport", 32f, 108f, ChatViewW, ChatViewH);
             chatViewport.gameObject.AddComponent<RectMask2D>();
             chatContent = TL(chatViewport, "Chat Content", 0f, 0f, ChatViewW, ChatViewH);
 
-            chatChipA = TLButton(panel, "Quick A", 32f, 578f, 284f, 36f, chatChipQA, UITheme.A(UITheme.Panel3, 0.92f), UITheme.Dim,
+            // Four step-aware quick questions (PRD FR-31), evenly spaced across the 936 px content column.
+            chatChipA = TLButton(panel, "Quick A", 32f, 570f, 228f, 36f, chatChipQA, UITheme.A(UITheme.Panel3, 0.42f), UITheme.Dim,
                 () => SendQuickQuestion(chatChipQA), 16);
             chatChipA.outline.effectColor = UITheme.A(UITheme.Line, 0.8f);
-            chatChipB = TLButton(panel, "Quick B", 326f, 578f, 310f, 36f, chatChipQB, UITheme.A(UITheme.Panel3, 0.92f), UITheme.Dim,
+            chatChipB = TLButton(panel, "Quick B", 268f, 570f, 228f, 36f, chatChipQB, UITheme.A(UITheme.Panel3, 0.42f), UITheme.Dim,
                 () => SendQuickQuestion(chatChipQB), 16);
             chatChipB.outline.effectColor = UITheme.A(UITheme.Line, 0.8f);
-            chatChipC = TLButton(panel, "Quick C", 646f, 578f, 322f, 36f, chatChipQC, UITheme.A(UITheme.Panel3, 0.92f), UITheme.Dim,
+            chatChipC = TLButton(panel, "Quick C", 504f, 570f, 228f, 36f, chatChipQC, UITheme.A(UITheme.Panel3, 0.42f), UITheme.Dim,
                 () => SendQuickQuestion(chatChipQC), 16);
             chatChipC.outline.effectColor = UITheme.A(UITheme.Line, 0.8f);
+            chatChipD = TLButton(panel, "Quick D", 740f, 570f, 228f, 36f, chatChipQD, UITheme.A(UITheme.Panel3, 0.42f), UITheme.Dim,
+                () => SendQuickQuestion(chatChipQD), 16);
+            chatChipD.outline.effectColor = UITheme.A(UITheme.Line, 0.8f);
             StyleChipLabel(chatChipA);
             StyleChipLabel(chatChipB);
             StyleChipLabel(chatChipC);
+            StyleChipLabel(chatChipD);
 
-            var inputRt = TL(panel, "Chat Input", 32f, 626f, 744f, 56f);
-            var inputBg = UIFactory.AddImage(inputRt, UITheme.A(UITheme.Void, 0.92f), true, false, true);
-            UIFactory.AddBorder(inputBg, UITheme.A(UITheme.Cyan, 0.34f), 1.4f, true);
-            var textRt = UIFactory.Fill("Text", inputRt, 16f, 8f, 16f, 8f);
-            chatInputText = UIFactory.AddText(textRt, "", 20, UITheme.Text, TextAnchor.MiddleLeft);
-            chatInputText.supportRichText = false;
-            chatInputText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            chatInputText.verticalOverflow = VerticalWrapMode.Truncate;
-            var phRt = UIFactory.Fill("Placeholder", inputRt, 16f, 8f, 16f, 8f);
-            chatPlaceholder = UIFactory.AddText(phRt, "输入你的问题，例如：这一步为什么要先抬压杆？", 19, UITheme.Muted, TextAnchor.MiddleLeft);
-            chatPlaceholder.supportRichText = false;
-            chatPlaceholder.horizontalOverflow = HorizontalWrapMode.Wrap;
-            chatInput = inputRt.gameObject.AddComponent<InputField>();
-            chatInput.textComponent = chatInputText;
-            chatInput.placeholder = chatPlaceholder;
-            chatInput.targetGraphic = inputBg;
-            chatInput.lineType = InputField.LineType.SingleLine;
-            chatInput.characterLimit = 200;
-            chatInput.customCaretColor = true;
-            chatInput.caretColor = UITheme.Cyan;
-            chatInput.selectionColor = UITheme.A(UITheme.Cyan, 0.35f);
-            chatInput.transition = Selectable.Transition.None;
-            chatInput.onEndEdit.AddListener(OnChatInputEndEdit);
+            // Voice-first input (the AI coach is spoken to, not typed to): one wide mic button fills the input row,
+            // clickable on desktop and with the VR laser.
+            chatMicButton = TLButton(panel, "Chat Mic", 32f, 614f, 936f, 56f, "语音提问", UITheme.A(UITheme.Cyan, 0.2f), UITheme.Cyan, ToggleVoiceInputFromUi, 21);
+            chatMicButton.outline.effectColor = UITheme.A(UITheme.Cyan, 0.55f);
+            // Footer row: small 朗读 toggle on the left, live hint/status text to its right.
+            chatVoiceToggle = TLButton(panel, "Voice Output Toggle", 32f, 674f, 190f, 30f, "朗读 · 开", UITheme.A(UITheme.Panel3, 0.42f), UITheme.Cyan, ToggleVoiceOutputFromUi, 14);
+            chatVoiceToggle.outline.effectColor = UITheme.A(UITheme.Line, 0.8f);
+            chatFooterText = TLText(panel, "Footer", 238f, 679f, 730f, 20f, "点【语音提问】说话（快捷键 V）  ·  点【朗读】开关播报  ·  也可点上方快捷问题", 13, UITheme.Muted, TextAnchor.MiddleLeft, FontStyle.Normal, true);
+            chatFooterText.supportRichText = false;
+            chatFooterText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            var send = TLButton(panel, "Send", 788f, 626f, 180f, 56f, "发送  ↵", UITheme.A(UITheme.Cyan, 0.2f), Color.Lerp(UITheme.Cyan, Color.white, 0.18f),
-                SubmitChatInput, 21);
-            send.outline.effectColor = UITheme.A(UITheme.Cyan, 0.55f);
-            TLText(panel, "Footer", 32f, 688f, 900f, 20f, "Enter 发送  ·  Esc 关闭  ·  后端离线时自动给出本地提示  ·  答案会记录到本次装机会话", 13, UITheme.Muted, TextAnchor.MiddleLeft, FontStyle.Normal, true);
-
+            ApplyChatPanelLayout();
             chatBackdrop.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Desktop: translucent panel docks lower-right beside the floating Miibot, leaving the centre workbench visible.
+        /// VR: the panel stays centred in its own world-space canvas and VrRig places the canvas.
+        /// </summary>
+        private void ApplyChatPanelLayout()
+        {
+            if (chatPanel == null) return;
+            if (vrPresentation)
+            {
+                chatPanel.anchorMin = chatPanel.anchorMax = new Vector2(0.5f, 0.5f);
+                chatPanel.pivot = new Vector2(0.5f, 0.5f);
+                chatPanel.anchoredPosition = Vector2.zero;
+                chatPanel.localScale = Vector3.one;
+            }
+            else
+            {
+                chatPanel.anchorMin = chatPanel.anchorMax = new Vector2(1f, 0f);
+                chatPanel.pivot = new Vector2(1f, 0f);
+                chatPanel.anchoredPosition = new Vector2(-ChatRightMargin, ChatBottomMargin);
+                chatPanel.localScale = Vector3.one * DesktopChatScale;
+            }
+        }
+
+        /// <summary>Called by VrRig once the chat canvas has been moved to the left hand side of the world.</summary>
+        public void SetVrPresentation(bool vr)
+        {
+            vrPresentation = vr;
+            ApplyChatPanelLayout();
+            ApplyVrHudCopy();
+            if (voiceBubbleOpen) RebuildVoiceBubble();
+            if (chatCloseButton != null && chatCloseButton.label != null) chatCloseButton.label.text = vr ? "关闭" : "ESC 关闭";
+            UpdateVoiceFooter();
+        }
+
+        /// <summary>
+        /// Rewrites desktop mouse / keyboard wording into PICO controller wording. Only active while the HUD is in
+        /// VR presentation, so every prompt, toast and objective line automatically speaks the right language.
+        /// </summary>
+        public string VrCopy(string text)
+        {
+            if (!vrPresentation || string.IsNullOrEmpty(text)) return text;
+            string s = text;
+            s = s.Replace("按住左键 / 手柄扳机", "按住扳机");
+            s = s.Replace("按住左键 / 扳机", "按住扳机");
+            s = s.Replace("点击左键 / 手柄扳机", "按住扳机");
+            s = s.Replace("点击左键 / 扳机", "扣扳机");
+            s = s.Replace("点击左键 / 按 E", "扣扳机");
+            s = s.Replace("点击左键或按 E", "扣扳机");
+            s = s.Replace("点击左键 / E", "扣扳机");
+            s = s.Replace("点击左键", "扣扳机");
+            s = s.Replace("按 R 旋转", "按握把 / A 旋转");
+            s = s.Replace("按 R", "按握把 / A");
+            s = s.Replace("按 E", "扣扳机");
+            s = s.Replace("按 H", "按 X");
+            s = s.Replace("按 V", "按 B");
+            s = s.Replace("按 T", "按 Y");
+            s = s.Replace("屏幕中央准星", "手柄射线");
+            s = s.Replace("中央准星", "手柄射线");
+            s = s.Replace("准星", "手柄射线");
+            s = s.Replace("左键", "扳机");
+            s = s.Replace("WASD 移动", "左摇杆 移动");
+            return s;
+        }
+
+        /// <summary>Swaps the static HUD legend, keycaps and hint strips between desktop and PICO controller wording.</summary>
+        private void ApplyVrHudCopy()
+        {
+            if (controlsHintText != null)
+            {
+                controlsHintText.text = vrPresentation
+                    ? "左摇杆 移动    右摇杆 转向    扳机 拿取/装入    握把 / A 旋转    X 原理    Y AI 面板    B 语音    长按左握把 重开"
+                    : "WASD 移动    鼠标环顾    Shift 疾跑    E / 左键 互动    R 旋转    H 原理    C 小助手    V 语音    T AI 面板    F2 重开";
+            }
+            if (promptInputHint != null) promptInputHint.text = vrPresentation ? "扣扳机 互动" : "E / 左键 互动";
+            if (promptKeyText != null) ApplyKeycap(promptKeyText);
+            if (assemblyPromptKeyText != null) ApplyKeycap(assemblyPromptKeyText);
+            if (assemblyInputHint != null) assemblyInputHint.text = vrPresentation ? "扣扳机 互动" : "左键 / E 互动";
+        }
+
+        private void ApplyKeycap(Text keycap)
+        {
+            keycap.text = vrPresentation ? "RT" : "E";
+            keycap.resizeTextForBestFit = vrPresentation;
+            keycap.resizeTextMinSize = 10;
+            keycap.resizeTextMaxSize = 23;
+        }
+
+        // ── Voice input / output controls (AssistantVoice) ────────────────────
+
+        private void ToggleVoiceInputFromUi()
+        {
+            if (app != null) app.ToggleVoiceInput();
+        }
+
+        private void ToggleVoiceOutputFromUi()
+        {
+            if (app != null) app.ToggleVoiceOutput();
+        }
+
+        /// <summary>Mirrors AssistantVoice state onto the mic button and the “朗读” toggle.</summary>
+        public void RefreshVoiceUi(bool outputOn, bool recording, bool transcribing)
+        {
+            chatVoiceOutput = outputOn;
+            chatRecording = recording;
+            chatTranscribing = transcribing;
+            if (chatVoiceToggle != null)
+            {
+                UIFactory.StyleButton(chatVoiceToggle, outputOn ? "朗读 · 开" : "朗读 · 关",
+                    UITheme.A(outputOn ? UITheme.Cyan : UITheme.Panel3, outputOn ? 0.24f : 0.42f),
+                    outputOn ? UITheme.Cyan : UITheme.Dim, true);
+                if (chatVoiceToggle.outline != null)
+                    chatVoiceToggle.outline.effectColor = UITheme.A(outputOn ? UITheme.Cyan : UITheme.Line, outputOn ? 0.5f : 0.8f);
+            }
+            if (chatMicButton != null && chatMicButton.label != null)
+            {
+                string label = recording ? "点击停止" : (transcribing ? "识别中…" : "语音提问");
+                Color bg = recording ? UITheme.A(UITheme.Amber, 0.32f) : UITheme.A(UITheme.Cyan, 0.2f);
+                Color fg = recording ? Color.white : (transcribing ? UITheme.Amber : Color.Lerp(UITheme.Cyan, Color.white, 0.18f));
+                UIFactory.StyleButton(chatMicButton, label, bg, fg, true);
+                if (chatMicButton.outline != null)
+                    chatMicButton.outline.effectColor = UITheme.A(recording ? UITheme.Amber : UITheme.Cyan, recording ? 0.9f : 0.55f);
+            }
+            UpdateVoiceFooter();
+        }
+
+        public void UpdateVoiceFooter()
+        {
+            if (chatFooterText == null) return;
+            if (!string.IsNullOrEmpty(voiceFlashText))
+            {
+                chatFooterText.color = UITheme.Cyan;
+                chatFooterText.text = voiceFlashText;
+                return;
+            }
+            chatFooterText.color = UITheme.Muted;
+            if (chatRecording)
+                chatFooterText.text = "正在听你说话… 再点【语音提问】结束（最长 10 秒）";
+            else if (chatTranscribing)
+                chatFooterText.text = "正在识别语音…";
+            else if (vrPresentation)
+                chatFooterText.text = "右手 B 或点【语音提问】说话  ·  快捷问题在上方";
+            else
+                chatFooterText.text = "点【语音提问】说话（快捷键 V）  ·  点【朗读】开关播报  ·  也可点上方快捷问题";
+        }
+
+        /// <summary>Shows a transient message in the chat footer (seconds &lt;= 0 keeps it until cleared).</summary>
+        public void FlashVoiceStatus(string message, float seconds)
+        {
+            if (voiceFlashRoutine != null)
+            {
+                StopCoroutine(voiceFlashRoutine);
+                voiceFlashRoutine = null;
+            }
+            voiceFlashText = message;
+            UpdateVoiceFooter();
+            if (seconds > 0f && isActiveAndEnabled)
+                voiceFlashRoutine = StartCoroutine(ClearVoiceFlashRoutine(seconds));
+        }
+
+        public void ClearVoiceFlash()
+        {
+            if (voiceFlashRoutine != null)
+            {
+                StopCoroutine(voiceFlashRoutine);
+                voiceFlashRoutine = null;
+            }
+            voiceFlashText = null;
+            UpdateVoiceFooter();
+        }
+
+        private IEnumerator ClearVoiceFlashRoutine(float seconds)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            voiceFlashRoutine = null;
+            voiceFlashText = null;
+            UpdateVoiceFooter();
         }
 
         /// <summary>Quick questions follow the current step and carry the part name, so both the model and the mock backend recognise the topic.</summary>
@@ -179,12 +391,14 @@ namespace Starforge
                 chatChipQA = "装机完成后主板、CPU 供电和散热器还要检查什么？";
                 chatChipQB = "为什么装机要按主板、CPU、内存、显卡的顺序？";
                 chatChipQC = "装显卡和内存最容易装错什么？";
+                chatChipQD = "装机完成后还有哪些容易忽略的细节？";
             }
             else if (BuildFlow.Current.isPost)
             {
                 chatChipQA = "开机自检 POST 要检查哪些地方？";
                 chatChipQB = "为什么装完还要做 POST 自检？";
                 chatChipQC = "POST 点不亮怎么办？";
+                chatChipQD = "开机后屏幕没画面先查哪一步？";
             }
             else
             {
@@ -192,11 +406,13 @@ namespace Starforge
                 chatChipQA = "这一步（" + name + "）要怎么做？";
                 chatChipQB = "为什么" + name + "要按这个顺序装？";
                 chatChipQC = "装" + name + "最容易装错的是什么？";
+                chatChipQD = "装" + name + "前需要先确认什么？";
             }
-            Color bg = UITheme.A(UITheme.Panel3, 0.92f);
+            Color bg = UITheme.A(UITheme.Panel3, 0.42f);
             UIFactory.StyleButton(chatChipA, chatChipQA, bg, UITheme.Dim, true);
             UIFactory.StyleButton(chatChipB, chatChipQB, bg, UITheme.Dim, true);
             UIFactory.StyleButton(chatChipC, chatChipQC, bg, UITheme.Dim, true);
+            UIFactory.StyleButton(chatChipD, chatChipQD, bg, UITheme.Dim, true);
         }
 
         private static void StyleChipLabel(ButtonHandle h)
@@ -294,29 +510,35 @@ namespace Starforge
             chatBackdrop.gameObject.SetActive(true);
             RefreshQuickChips();
             RefreshChatHeader();
+            UpdateVoiceFooter();
             RebuildChat();
-            if (chatInput != null)
-            {
-                chatInput.text = string.Empty;
-                chatInput.ActivateInputField();
-            }
         }
 
         public void HideChat()
         {
             chatOpen = false;
             chatPending = false;
-            if (chatInput != null) chatInput.DeactivateInputField();
+            StopSlowPending();
+            FinishChatTyping();
             if (chatBackdrop != null) chatBackdrop.gameObject.SetActive(false);
         }
 
         public void AppendChatMessage(ChatRole role, string text, string meta)
         {
             if (string.IsNullOrEmpty(text)) return;
-            chatLog.Add(new ChatEntry { role = role, text = text, meta = meta });
+            FinishChatTyping();
+            var entry = new ChatEntry { role = role, text = text, meta = meta, reveal = -1 };
+            chatLog.Add(entry);
             while (chatLog.Count > ChatLogCap) chatLog.RemoveAt(0);
+            PushVoiceBubbleExchange(role, text, meta);
             if (chatOpen)
             {
+                // AI replies type themselves in like the PRD's bubble effect; Local/Insight/user lines render instantly.
+                if (role == ChatRole.Assistant && text.Length > 1 && isActiveAndEnabled)
+                {
+                    entry.reveal = 0;
+                    chatTypeRoutine = StartCoroutine(ChatTypeRoutine(entry));
+                }
                 RebuildChat();
             }
             else if (role == ChatRole.Insight)
@@ -325,43 +547,82 @@ namespace Starforge
             }
         }
 
+        private void FinishChatTyping()
+        {
+            if (chatTypeRoutine != null)
+            {
+                StopCoroutine(chatTypeRoutine);
+                chatTypeRoutine = null;
+            }
+            for (int i = 0; i < chatLog.Count; i++) chatLog[i].reveal = -1;
+        }
+
+        private IEnumerator ChatTypeRoutine(ChatEntry entry)
+        {
+            int len = entry.text.Length;
+            while (chatOpen && entry.reveal >= 0 && entry.reveal < len)
+            {
+                entry.reveal = Mathf.Min(len, entry.reveal + 4);
+                RebuildChat();
+                yield return new WaitForSecondsRealtime(0.028f);
+            }
+            entry.reveal = -1;
+            chatTypeRoutine = null;
+            if (chatOpen) RebuildChat();
+        }
+
+        private static string ChatDisplayText(ChatEntry entry)
+        {
+            if (entry.reveal < 0) return entry.text;
+            int count = Mathf.Clamp(entry.reveal, 0, entry.text.Length);
+            return count >= entry.text.Length ? entry.text : entry.text.Substring(0, count);
+        }
+
         public void SetChatPending(bool pending, string label)
         {
+            StopSlowPending();
             chatPending = pending;
-            if (!string.IsNullOrEmpty(label)) chatPendingLabel = label;
+            if (pending)
+            {
+                chatPendingLabel = string.IsNullOrEmpty(label) ? "AI 助教思考中…" : label;
+                if (isActiveAndEnabled) chatPendingSlow = StartCoroutine(SlowPendingRoutine());
+                RefreshVoiceBubblePending();
+            }
+            else
+            {
+                chatPendingLabel = "AI 助教思考中…";
+                if (voiceBubbleOpen && string.IsNullOrEmpty(voiceBubbleAiFull))
+                {
+                    voiceBubbleStatus = string.Empty;
+                    RebuildVoiceBubble();
+                }
+            }
+            if (chatOpen) RebuildChat();
+        }
+
+        private void StopSlowPending()
+        {
+            if (chatPendingSlow != null)
+            {
+                StopCoroutine(chatPendingSlow);
+                chatPendingSlow = null;
+            }
+        }
+
+        private IEnumerator SlowPendingRoutine()
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            chatPendingSlow = null;
+            if (!chatPending) yield break;
+            chatPendingLabel = "AI 助教还在想…（本地模型推理中）";
+            RefreshVoiceBubblePending();
             if (chatOpen) RebuildChat();
         }
 
         private void SendQuickQuestion(string question)
         {
             if (!chatOpen) return;
-            if (chatInput != null) chatInput.text = string.Empty;
             if (app != null) app.SubmitAssistantQuestion(question);
-            if (chatInput != null) chatInput.ActivateInputField();
-        }
-
-        private void SubmitChatInput()
-        {
-            if (!chatOpen || chatInput == null) return;
-            if (chatSubmitFrame == Time.frameCount) return;
-            string q = (chatInput.text ?? string.Empty).Trim();
-            if (q.Length == 0) return;
-            chatSubmitFrame = Time.frameCount;
-            chatInput.text = string.Empty;
-            if (app != null) app.SubmitAssistantQuestion(q);
-            chatInput.ActivateInputField();
-        }
-
-        private void OnChatInputEndEdit(string _)
-        {
-            if (!chatOpen) return;
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) SubmitChatInput();
-        }
-
-        private void UpdateAssistantInput()
-        {
-            if (!chatOpen || chatInput == null) return;
-            if (chatInput.isFocused && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) SubmitChatInput();
         }
 
         private void UpdateModalAnimationsAssistant()
@@ -417,35 +678,36 @@ namespace Starforge
             switch (role)
             {
                 case ChatRole.User:
-                    fill = UITheme.A(UITheme.Cyan, 0.15f);
+                    fill = UITheme.A(UITheme.Cyan, 0.2f);
                     border = UITheme.A(UITheme.Cyan, 0.5f);
                     textColor = UITheme.Text;
                     metaColor = UITheme.Dim;
                     break;
                 case ChatRole.Local:
-                    fill = UITheme.A(UITheme.Panel2, 0.92f);
+                    fill = UITheme.A(UITheme.Panel2, 0.58f);
                     border = UITheme.A(UITheme.Amber, 0.5f);
                     textColor = UITheme.Text;
                     metaColor = UITheme.Amber;
                     break;
                 case ChatRole.Insight:
-                    fill = UITheme.A(UITheme.Violet, 0.12f);
+                    fill = UITheme.A(UITheme.Violet, 0.16f);
                     border = UITheme.A(UITheme.Violet, 0.6f);
                     textColor = UITheme.Text;
                     metaColor = Color.Lerp(UITheme.Violet, Color.white, 0.25f);
                     break;
                 default:
-                    fill = UITheme.A(UITheme.Panel2, 0.97f);
-                    border = UITheme.A(UITheme.Line, 0.95f);
+                    fill = UITheme.A(UITheme.Panel2, 0.62f);
+                    border = UITheme.A(UITheme.Line, 0.8f);
                     textColor = UITheme.Text;
                     metaColor = UITheme.Dim;
                     break;
             }
 
             var row = TL(chatContent, "Message " + role, 0f, top, ChatViewW, 10f);
+            string shownText = ChatDisplayText(entry);
 
             // Measure first at max width, then settle on the natural bubble width and re-measure the wrapped text.
-            var measure = TLText(row, "Measure", padX, padY, maxBubbleW - padX * 2f, 24f, entry.text, 18, textColor, TextAnchor.UpperLeft);
+            var measure = TLText(row, "Measure", padX, padY, maxBubbleW - padX * 2f, 24f, shownText, 18, textColor, TextAnchor.UpperLeft);
             measure.horizontalOverflow = HorizontalWrapMode.Wrap;
             measure.verticalOverflow = VerticalWrapMode.Overflow;
             float natural = measure.preferredWidth;
@@ -462,7 +724,7 @@ namespace Starforge
 
             measure.gameObject.SetActive(false);
             Destroy(measure.gameObject);
-            Text body = TLText(bubbleRt, "Text", padX, padY, innerW, textH, entry.text, 18, textColor, TextAnchor.UpperLeft);
+            Text body = TLText(bubbleRt, "Text", padX, padY, innerW, textH, shownText, 18, textColor, TextAnchor.UpperLeft);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
             body.rectTransform.sizeDelta = new Vector2(innerW, textH);
@@ -514,6 +776,8 @@ namespace Starforge
         /// <summary>F2 restart: the previous run's conversation belongs to the previous session id.</summary>
         public void ResetAssistantForNewSession()
         {
+            StopSlowPending();
+            FinishChatTyping();
             chatLog.Clear();
             chatPending = false;
             HideInsightCard();

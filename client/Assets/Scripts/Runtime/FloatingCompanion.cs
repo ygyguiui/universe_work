@@ -22,6 +22,10 @@ namespace Starforge
         // Offsets from the eye position, in the player's yaw-only frame: x = right, y = up, z = forward (metres).
         // Present spot: tucked into the lower-right corner, clear of the crosshair and HUD cards.
         private static readonly Vector3 PresentOffset = new Vector3(0.50f, -0.26f, 0.76f);
+        // Chat spot: hovers just above the translucent lower-right chat panel like a buddy peeking over its top edge.
+        private static readonly Vector3 ChatPresentOffset = new Vector3(0.49f, 0.17f, 0.76f);
+        // Voice bubble spot: hovers just above the left side of the compact speech transcript, beside the answer box.
+        private static readonly Vector3 VoicePresentOffset = new Vector3(0.38f, -0.11f, 0.78f);
         // Trailing spot: behind the player's right shoulder, outside the forward view.
         private static readonly Vector3 BehindOffset = new Vector3(0.30f, 0.12f, -1.30f);
         private const float FollowSmoothTime = 0.20f;
@@ -79,12 +83,15 @@ namespace Starforge
             // Interpolate in polar coordinates around the player so the buddy arcs around the right side on its way in/out
             // instead of cutting straight through the camera.
             float e = presence * presence * (3f - 2f * presence);
+            Vector3 present = PresentOffset;
+            if (app != null && app.ChatOpen) present = ChatPresentOffset;
+            else if (app != null && app.VoiceBubbleVisible) present = VoicePresentOffset;
             float aP, rP, aB, rB;
-            Polar(PresentOffset, out aP, out rP);
+            Polar(present, out aP, out rP);
             Polar(BehindOffset, out aB, out rB);
             float ang = Mathf.Lerp(aB, aP, e);
             float rad = Mathf.Lerp(rB, rP, e);
-            float h = Mathf.Lerp(BehindOffset.y, PresentOffset.y, e);
+            float h = Mathf.Lerp(BehindOffset.y, present.y, e);
             Vector3 flat = fwd * Mathf.Cos(ang) + right * Mathf.Sin(ang);
             return eye + flat * rad + Vector3.up * h;
         }
@@ -109,7 +116,8 @@ namespace Starforge
         {
             if (visual == null || cam == null) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-            bool want = Time.unscaledTime < presentUntil;
+            // Stay in view for the whole chat / voice session so the panel always has its buddy beside it.
+            bool want = Time.unscaledTime < presentUntil || (app != null && (app.ChatOpen || app.VoiceBubbleVisible));
             // Rushes out when called, drifts back behind more leisurely.
             float speed = want ? 4.5f : 1.3f;
             presence = Mathf.MoveTowards(presence, want ? 1f : 0f, speed * dt);

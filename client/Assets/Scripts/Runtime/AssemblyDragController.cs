@@ -53,6 +53,18 @@ namespace Starforge
             ui = gameUi;
         }
 
+        // Unified aim: the VR controller ray while it is tracked, otherwise the desktop camera ray.
+        private Ray AimRay { get { return app != null && app.Player != null ? app.Player.AimRay : new Ray(cam.transform.position, cam.transform.forward); } }
+        private bool UsingControllerRay { get { return app != null && app.Player != null && app.Player.UsingControllerRay; } }
+        private Vector3 AimOrigin { get { return AimRay.origin; } }
+
+        private bool TryGetVrHandPose(out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            return app != null && app.Vr != null && app.Vr.IsVrActive && app.Vr.TryGetHandPose(out position, out rotation);
+        }
+
         public void ResetInteraction()
         {
             if (heldRoot != null) Destroy(heldRoot);
@@ -108,6 +120,7 @@ namespace Starforge
             if (heldPanel != null)
             {
                 // Carrying the tempered glass cover: clip it back on the chassis, or set it down wherever you aim.
+                UpdateHeldPanelInHand();
                 bench.SetInteractionEnabled(false);
                 bench.SetHover(null);
                 caseController.SetAssemblyVisuals(false, -1, -1, false);
@@ -205,7 +218,7 @@ namespace Starforge
         {
             cat = default(PartCategory);
             eyeDistance = 0f;
-            Ray ray = new Ray(cam.transform.position, cam.transform.forward);
+            Ray ray = AimRay;
             RaycastHit[] hits = Physics.RaycastAll(ray, 8f, ~0, QueryTriggerInteraction.Ignore);
             if (hits == null || hits.Length == 0) return false;
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
@@ -219,7 +232,7 @@ namespace Starforge
                 if (tag == null) return false;
                 if (!GameState.HasSelection(tag.category) || GameState.IsInstalled(tag.category)) return false;
                 cat = tag.category;
-                eyeDistance = Vector3.Distance(cam.transform.position, hit.point);
+                eyeDistance = Vector3.Distance(ray.origin, hit.point);
                 return true;
             }
             return false;
@@ -291,7 +304,7 @@ namespace Starforge
             if (caseController == null || heldPanel != null || held.HasValue) return false;
             Transform parked = caseController.SidePanelRoot;
             if (parked == null) return false;
-            if (Vector3.Distance(cam.transform.position, parked.position) > BenchPickRange)
+            if (Vector3.Distance(AimOrigin, parked.position) > BenchPickRange)
             {
                 if (app.AudioFx != null) app.AudioFx.Error();
                 ui.ShowToast("再走近一点  ·  走到侧板旁边才能把它拿起来", UITheme.Amber, 1.9f);
@@ -312,16 +325,28 @@ namespace Starforge
             panel.localScale = Vector3.one * PanelHandScale;
             panel.localPosition = new Vector3(0.52f, -0.42f, 0.78f);
             panel.localRotation = Quaternion.Euler(-2f, 132f, -8f);
+            UpdateHeldPanelInHand();
             hoveredBenchCategory = null;
             bench.SetHover(null);
             bench.SetInteractionEnabled(false);
+        }
+
+        /// <summary>VR: the carried cover rides with the right controller instead of staying glued to the head.</summary>
+        private void UpdateHeldPanelInHand()
+        {
+            if (heldPanel == null) return;
+            Vector3 handPos;
+            Quaternion handRot;
+            if (!TryGetVrHandPose(out handPos, out handRot)) return;
+            heldPanel.position = handPos + handRot * new Vector3(0f, 0.10f, 0.22f);
+            heldPanel.rotation = cam.transform.rotation * Quaternion.Euler(-2f, 132f, -8f);
         }
 
         /// <summary>One input for the carried cover: clip it back on the chassis, or set it down on the aimed surface.</summary>
         private void ResolvePanelAction()
         {
             if (heldPanel == null) return;
-            bool nearCase = Vector3.Distance(cam.transform.position, caseController.SidePanelAttachWorld) <= BayInsertRange;
+            bool nearCase = Vector3.Distance(AimOrigin, caseController.SidePanelAttachWorld) <= BayInsertRange;
             if (nearCase && AimAtPanelMount()) { AttachHeldPanel(); return; }
             Vector3 pos;
             Quaternion rot;
@@ -357,9 +382,9 @@ namespace Starforge
             pos = Vector3.zero;
             rot = Quaternion.identity;
             if (heldPanel == null) return false;
-            Vector3 target = cam.transform.position + cam.transform.forward * 1.1f;
+            Ray ray = AimRay;
+            Vector3 target = ray.origin + ray.direction * 1.1f;
             bool found = false;
-            Ray ray = new Ray(cam.transform.position, cam.transform.forward);
             RaycastHit[] hits = Physics.RaycastAll(ray, 4.5f, ~0, QueryTriggerInteraction.Ignore);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             Transform caseRoot = caseController.CaseTransform;
@@ -377,10 +402,10 @@ namespace Starforge
             if (!found)
             {
                 // Nothing solid under the reticle: set it on the deck a step in front of the player.
-                Vector3 flat = cam.transform.forward;
+                Vector3 flat = ray.direction;
                 flat.y = 0f;
                 if (flat.sqrMagnitude < 0.01f) flat = Vector3.forward;
-                target = cam.transform.position + flat.normalized * 1.1f;
+                target = ray.origin + flat.normalized * 1.1f;
                 target.y = 0f;
             }
             Vector3 toward = cam.transform.position - target;
@@ -405,9 +430,17 @@ namespace Starforge
         /// <summary>The reticle has to be sitting on the chassis side, otherwise the click means "put it down here".</summary>
         private bool AimAtPanelMount()
         {
-            Vector3 toPanel = caseController.SidePanelAttachWorld - cam.transform.position;
-            if (toPanel.magnitude > BayInsertRange) return false;
-            Vector3 sp = cam.WorldToScreenPoint(caseController.SidePanelAttachWorld);
+            Ray aim = AimRay;
+            Vector3 attach = caseController.SidePanelAttachWorld;
+            Vector3 toPanel = attach - aim.origin;
+            float dist = toPanel.magnitude;
+            if (dist > BayInsertRange) return false;
+            if (UsingControllerRay)
+            {
+                if (dist < 0.08f) return true;
+                return Vector3.Angle(aim.direction, toPanel / dist) <= 12f;
+            }
+            Vector3 sp = cam.WorldToScreenPoint(attach);
             if (sp.z <= 0.05f) return false;
             float dx = sp.x - Screen.width * 0.5f;
             float dy = sp.y - Screen.height * 0.5f;
@@ -496,9 +529,22 @@ namespace Starforge
             HoldPose(held.Value, out basePos, out euler);
             float t = Time.unscaledTime;
             // Gentle breathing sway: enough to feel alive without fighting the player's aim.
-            heldRoot.transform.localPosition = basePos + new Vector3(Mathf.Sin(t * 1.65f) * 0.0065f, Mathf.Cos(t * 1.33f) * 0.0060f, 0f);
+            Vector3 swayPos = basePos + new Vector3(Mathf.Sin(t * 1.65f) * 0.0065f, Mathf.Cos(t * 1.33f) * 0.0060f, 0f);
             Quaternion sway = Quaternion.Euler(euler + new Vector3(Mathf.Sin(t * 1.15f) * 1.8f, Mathf.Sin(t * 0.92f) * 2.4f, Mathf.Cos(t * 1.08f) * 1.6f));
-            heldRoot.transform.localRotation = sway * Quaternion.Euler(0f, 0f, heldSpin);
+            Quaternion spin = Quaternion.Euler(0f, 0f, heldSpin);
+            Vector3 handPos;
+            Quaternion handRot;
+            if (TryGetVrHandPose(out handPos, out handRot))
+            {
+                // VR: the part rides just above the controller so it travels with your hand; its readable orientation
+                // stays camera-facing, and the 90° roll stays on grip / A so aiming never jitters with wrist roll.
+                Vector3 wrist = handRot * new Vector3(0f, 0.05f, 0.16f);
+                heldRoot.transform.position = handPos + wrist;
+                heldRoot.transform.rotation = cam.transform.rotation * sway * spin;
+                return;
+            }
+            heldRoot.transform.localPosition = swayPos;
+            heldRoot.transform.localRotation = sway * spin;
         }
 
         /// <summary>PRD FR-03: R rotates the carried part in 90° clicks until the keying notch lines up.</summary>
@@ -534,7 +580,27 @@ namespace Starforge
         {
             other = default(PartCategory);
             if (!held.HasValue) return false;
-            if (Vector3.Distance(cam.transform.position, caseController.InteriorWorld) > BayInsertRange) return false;
+            if (Vector3.Distance(AimOrigin, caseController.InteriorWorld) > BayInsertRange) return false;
+            if (UsingControllerRay)
+            {
+                Ray aim = AimRay;
+                float bestAngle = 7.5f;
+                bool foundVr = false;
+                for (int i = 0; i < Catalog.Categories.Length; i++)
+                {
+                    PartCategory cat = Catalog.Categories[i];
+                    if (cat == held.Value) continue;
+                    Vector3 to = caseController.GetBayMarkerWorld(cat) - aim.origin;
+                    float d = to.magnitude;
+                    if (d < 0.05f) continue;
+                    float angle = Vector3.Angle(aim.direction, to / d);
+                    if (angle > bestAngle) continue;
+                    bestAngle = angle;
+                    other = cat;
+                    foundVr = true;
+                }
+                return foundVr;
+            }
             float best = float.MaxValue;
             bool found = false;
             float radius = Mathf.Min(Screen.width, Screen.height) * 0.105f;
@@ -560,13 +626,26 @@ namespace Starforge
             if (!held.HasValue) return;
             PartCategory cat = held.Value;
             Vector3 marker = caseController.GetBayMarkerWorld(cat);
-            float eyeDistance = Vector3.Distance(cam.transform.position, caseController.InteriorWorld);
-            near = eyeDistance <= BayInsertRange;
+            Ray aim = AimRay;
+            float originDistance = Vector3.Distance(aim.origin, caseController.InteriorWorld);
+            near = originDistance <= BayInsertRange;
+            if (!near) return;
+            float tol = BuildFlow.PositionToleranceFor(cat);
+            if (UsingControllerRay)
+            {
+                // VR: the controller ray has to fall inside the same alignment cone the desktop reticle uses.
+                Vector3 to = marker - aim.origin;
+                float d = to.magnitude;
+                if (d < 0.05f) return;
+                float angle = Vector3.Angle(aim.direction, to / d);
+                float allowed = Mathf.Clamp(8.5f * (tol / 0.03f), 4.5f, 18f);
+                aligned = angle <= allowed;
+                return;
+            }
             Vector3 sp = cam.WorldToScreenPoint(marker);
-            if (!near || sp.z <= 0.05f) return;
+            if (sp.z <= 0.05f) return;
             float dx = sp.x - Screen.width * 0.5f;
             float dy = sp.y - Screen.height * 0.5f;
-            float tol = BuildFlow.PositionToleranceFor(cat);
             float threshold = Mathf.Clamp(Mathf.Min(Screen.width, Screen.height) * 0.13f * (tol / 0.03f), 48f, 190f);
             aligned = dx * dx + dy * dy <= threshold * threshold;
         }
@@ -584,7 +663,7 @@ namespace Starforge
             }
             else if (!near)
             {
-                float m = Vector3.Distance(cam.transform.position, caseController.InteriorWorld);
+                float m = Vector3.Distance(AimOrigin, caseController.InteriorWorld);
                 ui.SetCarryPrompt(true, "手中：" + spec.shortName,
                     "沿导航箭头走向机箱，再找准星里的 " + Catalog.CategoryName(cat) + " 发光靶心  ·  距离 " + m.ToString("0.0") + " m" + DirectionTip(cat), accent);
             }
@@ -631,7 +710,7 @@ namespace Starforge
             EvaluateBayAim(out aligned, out near);
             if (!near)
             {
-                float m = Vector3.Distance(cam.transform.position, caseController.InteriorWorld);
+                float m = Vector3.Distance(AimOrigin, caseController.InteriorWorld);
                 if (app.AudioFx != null) app.AudioFx.Error();
                 ui.ShowToast("离机箱还有 " + m.ToString("0.0") + " m  ·  走到机箱旁再装入", UITheme.Amber, 2.0f);
                 return;

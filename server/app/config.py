@@ -58,6 +58,19 @@ class Settings(BaseSettings):
     # Comma-separated origins for the optional web demo. Unity does not need CORS.
     allow_origins: str = "*"
 
+    # ===== Optional voice I/O (P1) =====
+    # TTS uses the Windows built-in SAPI voice (System.Speech) through PowerShell.
+    tts_enabled: bool = True
+    tts_voice: str = ""  # empty = first installed zh-CN voice (e.g. Microsoft Huihui Desktop)
+    tts_cache_dir: str = "data/tts_cache"
+    # ASR uses faster-whisper (see requirements-voice.txt). The model is loaded lazily.
+    asr_enabled: bool = True
+    asr_model: str = "small"  # faster-whisper model name or local model path
+    asr_model_dir: str = ""  # optional download/cache directory, relative to server/
+    asr_language: str = "zh"
+    asr_device: str = "cpu"
+    asr_compute_type: str = "int8"
+
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),
         env_file_encoding="utf-8",

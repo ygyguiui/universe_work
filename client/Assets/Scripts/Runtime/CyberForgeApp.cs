@@ -8,14 +8,20 @@ namespace Starforge
     /// <summary>Scene entry point for the baked, editable static Main scene. It binds to existing scene objects, creates only transient gameplay UI/audio and owns state transitions.</summary>
     public class CyberForgeApp : MonoBehaviour
     {
-        public enum UiMode { Normal, Shop, Chat }
+        public enum UiMode { Normal, Shop }
 
         public readonly List<Interactable> Interactables = new List<Interactable>();
         public bool PlayerInputEnabled { get { return !introLocked && !transitioning && mode == UiMode.Normal && !resultOpen; } }
         /// <summary>Soft-target the crosshair is currently on (used by assembly to react to the chassis side panel).</summary>
         public Interactable FocusTarget { get { return player != null ? player.focus : null; } }
         public bool Transitioning { get { return transitioning; } }
-        public bool ChatOpen { get { return mode == UiMode.Chat; } }
+        /// <summary>The AI coach panel is a non-modal overlay: it never disables player input or pauses the build.</summary>
+        public bool ChatOpen { get { return chatOpen; } }
+        /// <summary>True while the compact speech transcript next to Miibot is on screen (non-modal voice Q&amp;A).</summary>
+        public bool VoiceBubbleVisible { get { return ui != null && ui.VoiceBubbleVisible; } }
+        public GameUI Ui { get { return ui; } }
+        public PlayerController Player { get { return player; } }
+        public VrRig Vr { get { return vrRig; } }
         public AssistantService Assistant { get { return assistant; } }
         public GameAudio AudioFx { get { return audioFx; } }
         public bool IsCarryingPart { get { return dragController != null && dragController.IsHoldingPart; } }
@@ -56,6 +62,7 @@ namespace Starforge
         public void SetDesktopPrimaryHeld(bool held) { desktopPrimaryHeld = held; }
         public void SetVrPrimaryHeld(bool held) { vrPrimaryHeld = held; }
         private UiMode mode = UiMode.Normal;
+        private bool chatOpen;
         private bool introLocked = true;
         private bool transitioning;
         private bool resultOpen;
@@ -248,12 +255,6 @@ namespace Starforge
                 if (Input.GetKeyDown(KeyCode.Escape)) CloseResult();
                 return;
             }
-            if (mode == UiMode.Chat)
-            {
-                // The chat panel is a modal: the build stopwatch pauses and the player keeps their cursor until Esc.
-                if (Input.GetKeyDown(KeyCode.Escape)) CloseChat();
-                return;
-            }
             if (mode == UiMode.Normal)
             {
                 // PRD FR-07: the step machine owns the stopwatch and the cursor; it never talks to the network.
@@ -271,15 +272,22 @@ namespace Starforge
                 }
                 if (PlayerInputEnabled && Input.GetKeyDown(KeyCode.C))
                     CallCompanion();
+                if (PlayerInputEnabled && Input.GetKeyDown(KeyCode.V))
+                {
+                    // Non-modal voice Q&A: speak to Miibot, the robot appears with a display-only transcript beside it.
+                    ToggleVoiceInput();
+                }
                 if (PlayerInputEnabled && Input.GetKeyDown(KeyCode.T))
                 {
-                    // PRD FR-30: the AI coach is one key away from anywhere in the build.
-                    OpenChat();
+                    // PRD FR-30: the AI coach panel is a non-modal overlay — T opens it, T again closes it.
+                    if (ChatOpen) CloseChat();
+                    else OpenChat();
                     return;
                 }
             }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                if (ChatOpen) { CloseChat(); return; }
                 if (mode == UiMode.Shop) { CloseModal(); return; }
             }
             if (mode == UiMode.Normal && !introLocked && Time.time >= portalCooldown && !IsCarryingPart)
@@ -614,6 +622,7 @@ namespace Starforge
         private void OpenShop(PartCategory category)
         {
             if (mode != UiMode.Normal || transitioning) return;
+            if (ChatOpen) CloseChat();
             mode = UiMode.Shop;
             player.focus = null;
             ui.ClearFocus();
@@ -756,6 +765,8 @@ namespace Starforge
             {
                 if (audioFx != null) audioFx.Click();
                 if (ui != null) ui.RefreshStepHud();
+                // PRD §4.3 ③: the step principle is enhanced asynchronously by the coach, the local copy stays readable.
+                if (assistant != null) assistant.ExplainPrinciple();
             }
             else if (ui != null && !BuildFlow.HintRevealed)
             {
@@ -781,28 +792,43 @@ namespace Starforge
             if (!repeat && assistant != null) assistant.ExplainError(kind, category, message);
         }
 
-        /// <summary>PRD FR-30: opens the "问 AI 助教" modal (T key).</summary>
+        /// <summary>PRD FR-30: opens the "问 AI 助教" panel (T key). Non-modal overlay: the player keeps moving, looking and building.</summary>
         public void OpenChat()
         {
-            if (mode == UiMode.Chat || transitioning || introLocked || resultOpen) return;
-            if (mode == UiMode.Shop) return;
-            mode = UiMode.Chat;
-            if (player != null) player.focus = null;
-            ui.ClearFocus();
+            if (ChatOpen || transitioning || introLocked || resultOpen) return;
+            if (mode != UiMode.Normal) return;
+            chatOpen = true;
             ui.HideInsightCard();
+            // The panel has its own microphone flow, so it takes over from the speech bubble (and cancels any bubble recording).
+            if (assistant != null && assistant.Voice != null) assistant.Voice.CancelBubbleRecording();
+            ui.HideVoiceBubble();
+            // Free the pointer so the chips / 朗读 / 语音提问 buttons stay clickable; a click on the world re-captures it for FPS look.
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             ui.ShowChat();
+            if (companion != null) companion.Summon(8f);
             if (assistant != null) assistant.RecheckHealth();
             if (audioFx != null) audioFx.Click();
         }
 
-        /// <summary>Leaves the chat modal and re-captures the pointer, exactly like closing the shop.</summary>
+        /// <summary>VR Y button / floating robot shortcut: open the coach panel, or close it if already open.</summary>
+        public void ToggleAssistantChat()
+        {
+            if (ChatOpen)
+            {
+                CloseChat();
+                return;
+            }
+            OpenChat();
+        }
+
+        /// <summary>Hides the non-modal chat overlay and re-captures the pointer for first-person control.</summary>
         public void CloseChat()
         {
-            if (mode != UiMode.Chat) return;
+            if (!ChatOpen) return;
+            if (assistant != null && assistant.Voice != null) assistant.Voice.CancelRecording();
             ui.HideChat();
-            mode = UiMode.Normal;
+            chatOpen = false;
             LockCursor();
             if (audioFx != null) audioFx.Click();
             RefreshUiOnly();
@@ -813,6 +839,18 @@ namespace Starforge
         public void SubmitAssistantQuestion(string question)
         {
             if (assistant != null) assistant.Ask(question);
+        }
+
+        /// <summary>Starts/stops microphone capture for the AI coach (chat mic button, desktop V, VR right B).</summary>
+        public void ToggleVoiceInput()
+        {
+            if (assistant != null && assistant.Voice != null) assistant.Voice.ToggleVoiceInput();
+        }
+
+        /// <summary>Toggles spoken playback of assistant replies (“朗读” button in the chat panel).</summary>
+        public void ToggleVoiceOutput()
+        {
+            if (assistant != null && assistant.Voice != null) assistant.Voice.ToggleVoiceOutput();
         }
 
         private string NextStepHint()
@@ -871,6 +909,7 @@ namespace Starforge
         private void ShowBuildResult()
         {
             if (ui == null || resultOpen) return;
+            if (ChatOpen) CloseChat();
             if (dragController != null) dragController.ResetInteraction();
             resultOpen = true;
             if (player != null) player.focus = null;
@@ -930,6 +969,7 @@ namespace Starforge
             }
             ReturnScrewdriver(true);
             mode = UiMode.Normal;
+            chatOpen = false;
             ui.HideShop();
             ui.HideChat();
             ui.ResetAssistantForNewSession();
@@ -1029,6 +1069,7 @@ namespace Starforge
         private IEnumerator PortalRoutine(string targetRoom)
         {
             if (transitioning) yield break;
+            if (ChatOpen) CloseChat();
             if (dragController != null) dragController.ResetInteraction();
             transitioning = true;
             player.focus = null;

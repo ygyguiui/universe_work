@@ -8,4 +8,5 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Main.unity
     guid: f712b7adc21bcdb4f835cbc50a1765b5
-  m_configObjects: {}
+  m_configObjects:
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: e2c8b9e8d76a5174d837347deeeccb8c, type: 2}

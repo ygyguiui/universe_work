@@ -74,6 +74,10 @@ Desktop.ini
 
 # AI 工作区（本地缓存/记忆，不共享给组员）
 .workbuddy/
+.trae/
+
+# QA 过程截图（本地调试产物；文档引用的截图在 client/Docs/Screenshots）
+client/Captures/
 
 # 本地场景备份（仅本机回滚用，不进仓库）
 _backup/

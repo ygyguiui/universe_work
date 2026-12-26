@@ -9,6 +9,8 @@ namespace Starforge
         public const string Explain = "/api/v1/assistant/explain";
         public const string Finish = "/api/v1/session/finish";
         public const string Health = "/api/v1/health";
+        public const string Speak = "/api/v1/assistant/speak";
+        public const string Transcribe = "/api/v1/assistant/transcribe";
     }
 
     // ── POST /api/v1/assistant/ask ────────────────────────────────────────────

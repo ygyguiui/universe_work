@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Starforge
@@ -46,6 +47,7 @@ namespace Starforge
         private CyberForgeApp app;
         private GameUI ui;
         private AIChatClient client;
+        private AssistantVoice voice;
         private string sessionId;
         private string lastError;
         private int generation;
@@ -53,12 +55,17 @@ namespace Starforge
         private bool healthKnown;
         private HealthResponse lastHealth;
         private Coroutine healthRoutine;
+        // Single-flight ask queue: rapid chip taps never fire concurrent requests at the backend.
+        private readonly Queue<string> askQueue = new Queue<string>();
+        private bool askInFlight;
+        private string activeQuestion;
 
         public string SessionId { get { return sessionId; } }
         public bool Online { get { return online; } }
         public bool HealthKnown { get { return healthKnown; } }
         public HealthResponse LastHealth { get { return lastHealth; } }
         public string LastError { get { return lastError; } }
+        public AssistantVoice Voice { get { return voice; } }
 
         public static AssistantService Create(Transform parent, CyberForgeApp application, GameUI gameUI)
         {
@@ -75,6 +82,9 @@ namespace Starforge
             ui = gameUI;
             client = GetComponent<AIChatClient>();
             if (client == null) client = AIChatClient.Create(transform);
+            voice = GetComponent<AssistantVoice>();
+            if (voice == null) voice = gameObject.AddComponent<AssistantVoice>();
+            voice.Initialize(application, gameUI);
             BeginSession();
             if (healthRoutine != null) StopCoroutine(healthRoutine);
             healthRoutine = StartCoroutine(HealthLoop());
@@ -86,6 +96,15 @@ namespace Starforge
             generation++;
             sessionId = ServerConfig.NewSessionId();
             lastError = null;
+            askQueue.Clear();
+            askInFlight = false;
+            activeQuestion = null;
+            if (voice != null) voice.CancelAll();
+            if (ui != null)
+            {
+                ui.SetChatPending(false, null);
+                ui.HideVoiceBubble();
+            }
         }
 
         private bool IsCurrent(int gen)
@@ -147,6 +166,31 @@ namespace Starforge
             string question = (rawQuestion ?? string.Empty).Trim();
             if (question.Length == 0) return;
             if (question.Length > 400) question = question.Substring(0, 400);
+            // Rapid double-tap on a quick-question chip only queues the question once.
+            if (askInFlight && question == activeQuestion) return;
+            if (askQueue.Contains(question)) return;
+            if (voice != null) voice.StopSpeaking();
+            askQueue.Enqueue(question);
+            if (!askInFlight) PumpAskQueue();
+        }
+
+        private void PumpAskQueue()
+        {
+            if (askInFlight) return;
+            if (askQueue.Count == 0)
+            {
+                if (ui != null) ui.SetChatPending(false, null);
+                return;
+            }
+            if (!IsCurrent(generation))
+            {
+                askQueue.Clear();
+                if (ui != null) ui.SetChatPending(false, null);
+                return;
+            }
+            string question = askQueue.Dequeue();
+            activeQuestion = question;
+            askInFlight = true;
             int gen = generation;
             string errorSnapshot = lastError;
             int step = ApiStepMap.CurrentBackendStep;
@@ -180,19 +224,67 @@ namespace Starforge
         private void DeliverAsk(int gen, ApiResultFor<AskResponse> r, string errorSnapshot, int step)
         {
             if (!IsCurrent(gen)) return;
-            ui.SetChatPending(false, null);
             if (r.success && r.data != null && !string.IsNullOrEmpty(r.data.answer))
             {
                 AskResponse data = r.data;
                 if (data.fallback || data.source == "fallback") RecheckHealth();
                 ui.AppendChatMessage(ChatRole.Assistant, data.answer, DescribeSource(data.source, data.fallback, data.latencyMs, data.model));
-                return;
+                if (voice != null) voice.Speak(data.answer);
             }
-            // PRD FR-38: server unreachable → local copy, never a dead end.
-            SetOnline(false);
-            ui.AppendChatMessage(ChatRole.Local,
-                LocalAskCopy(errorSnapshot, step),
-                "本地回退 · 后端未连接（" + (r.error ?? "未知错误") + "）");
+            else
+            {
+                // PRD FR-38: server unreachable → local copy, never a dead end.
+                SetOnline(false);
+                string local = LocalAskCopy(errorSnapshot, step);
+                ui.AppendChatMessage(ChatRole.Local,
+                    local,
+                    "本地回退 · 后端未连接（" + (r.error ?? "未知错误") + "）");
+                if (voice != null) voice.Speak(local);
+            }
+            askInFlight = false;
+            activeQuestion = null;
+            PumpAskQueue();
+        }
+
+        /// <summary>PRD §4.3 ③: the H key already revealed the local principle; this adds an asynchronous ≤60-char AI explanation as an insight card.</summary>
+        public void ExplainPrinciple()
+        {
+            if (BuildFlow.Complete || BuildFlow.Current == null) return;
+            int displayStep = BuildFlow.CurrentIndex + 1;
+            int gen = generation;
+            int step = ApiStepMap.CurrentBackendStep;
+            string question = "为什么这一步要这么做？（" + BuildFlow.Current.title + "）请用一两句话讲清原理。";
+            if (question.Length > 400) question = "为什么这一步要这么做？请用一两句话讲清原理。";
+            var request = new AskRequest
+            {
+                sessionId = sessionId,
+                stepIndex = step,
+                question = question,
+                context = new AskContext
+                {
+                    installedParts = ApiStepMap.InstalledPartIds(),
+                    lastError = lastError
+                }
+            };
+            if (client == null) return;
+            client.Ask(request, r => DeliverPrinciple(gen, Wrap(r), displayStep, step));
+        }
+
+        private void DeliverPrinciple(int gen, ApiResultFor<AskResponse> r, int displayStep, int backendStep)
+        {
+            if (!IsCurrent(gen)) return;
+            if (r.success && r.data != null && !string.IsNullOrEmpty(r.data.answer))
+            {
+                AskResponse data = r.data;
+                if (data.fallback || data.source == "fallback") RecheckHealth();
+                ui.AppendChatMessage(ChatRole.Insight, data.answer, "AI 原理补充 · 第 " + displayStep + "/8 步 · " + DescribeSource(data.source, data.fallback, data.latencyMs, data.model));
+                if (voice != null) voice.Speak(data.answer);
+            }
+            else if (!r.success && r.httpCode == 0)
+            {
+                // Only a network failure flips the status chip; the local principle is already on the step card.
+                SetOnline(false);
+            }
         }
 
         /// <summary>Local copy in the same spirit as BuildFlow step hints: principle + concrete action.</summary>
@@ -250,6 +342,7 @@ namespace Starforge
                 string text = data.explanation.Trim();
                 if (!string.IsNullOrEmpty(data.cause)) text += "\n原因：" + data.cause.Trim();
                 ui.AppendChatMessage(ChatRole.Insight, text, "AI 错因解析 · 第 " + step + "/8 步 · " + DescribeSource(data.source, data.fallback, data.latencyMs, null));
+                if (voice != null) voice.Speak(text);
                 return;
             }
             SetOnline(false);

@@ -127,8 +127,10 @@ namespace Starforge
             {
                 if (vrHand == null) return;
                 Vector3 gripWorld = vrHand.TransformPoint(VrGrip);
-                Vector3 aim = aimed && focus != null ? focus.transform.position - gripWorld : vrHand.forward;
-                if (aim.sqrMagnitude < 1e-5f) aim = vrHand.forward;
+                // The arm root is yawed 180° (hand fingers follow controller +Z), so the pointing axis is -forward.
+                Vector3 pointAxis = -vrHand.forward;
+                Vector3 aim = aimed && focus != null ? focus.FocusPoint - gripWorld : pointAxis;
+                if (aim.sqrMagnitude < 1e-5f) aim = pointAxis;
                 aim.Normalize();
                 Vector3 up = cam != null ? cam.transform.up : Vector3.up;
                 tool.position = gripWorld + aim * push;

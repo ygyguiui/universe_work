@@ -99,9 +99,9 @@ namespace Starforge.Tests
 
             app.OpenChat();
             yield return null;
-            Assert.IsTrue(app.ChatOpen, "T / OpenChat should open the chat modal");
-            Assert.IsFalse(app.PlayerInputEnabled, "chat modal pauses first-person input and the build stopwatch");
-            Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "chat modal releases the cursor");
+            Assert.IsTrue(app.ChatOpen, "T / OpenChat should open the chat panel");
+            Assert.IsTrue(app.PlayerInputEnabled, "the chat panel is a non-modal overlay: first-person input and the build stopwatch keep running");
+            Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "the chat panel frees the cursor so its buttons stay clickable");
             Assert.IsNotNull(app.Assistant);
 
             int before = ui.ChatMessageCount;
@@ -122,7 +122,7 @@ namespace Starforge.Tests
             app.CloseChat();
             yield return null;
             Assert.IsFalse(app.ChatOpen);
-            Assert.IsTrue(app.PlayerInputEnabled, "closing the chat restores first-person input");
+            Assert.IsTrue(app.PlayerInputEnabled, "closing the chat leaves first-person input enabled");
 
             Object.Destroy(app.gameObject);
             yield return null;
