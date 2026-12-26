@@ -1,0 +1,358 @@
+{
+ "name": "corsair_rm1000e_1000w",
+ "center": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "size": [
+  0.14266,
+  0.08605,
+  0.15
+ ],
+ "keepAxes": true,
+ "parts": [
+  {
+   "file": "Hull_Black_Wrinkle",
+   "texture": "",
+   "color": [
+    0.1232,
+    0.1232,
+    0.1334
+   ],
+   "metallic": 0.09,
+   "smoothness": 0.44,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 103267
+  },
+  {
+   "file": "Rear_Sail",
+   "texture": "Assets/Models/corsair_rm1000e_1000w/textures/RM1000e_OEM_rear_sail__fine_charcoal_powder_coat_baseColor.png",
+   "color": [
+    0.84,
+    0.84,
+    0.84
+   ],
+   "metallic": 0.06,
+   "smoothness": 0.43,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 15933
+  },
+  {
+   "file": "Power_Switch",
+   "texture": "",
+   "color": [
+    0.168,
+    0.168,
+    0.1756
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.63,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 556
+  },
+  {
+   "file": "Airflow_PET",
+   "texture": "",
+   "color": [
+    0.3227,
+    0.3389,
+    0.3458
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.7,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1242
+  },
+  {
+   "file": "Fan_Rotor",
+   "texture": "",
+   "color": [
+    0.168,
+    0.168,
+    0.1756
+   ],
+   "metallic": 0.03,
+   "smoothness": 0.51,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 46590
+  },
+  {
+   "file": "Socket_Interior",
+   "texture": "",
+   "color": [
+    0.0507,
+    0.0507,
+    0.061
+   ],
+   "metallic": 0.02,
+   "smoothness": 0.36,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1392
+  },
+  {
+   "file": "Black_Hardware",
+   "texture": "",
+   "color": [
+    0.1792,
+    0.1792,
+    0.1863
+   ],
+   "metallic": 0.68,
+   "smoothness": 0.69,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 12448
+  },
+  {
+   "file": "Connector_Nylon",
+   "texture": "",
+   "color": [
+    0.1428,
+    0.1428,
+    0.1559
+   ],
+   "metallic": 0.02,
+   "smoothness": 0.5,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 47398
+  },
+  {
+   "file": "Charcoal_Steel",
+   "texture": "",
+   "color": [
+    0.1232,
+    0.1232,
+    0.1334
+   ],
+   "metallic": 0.09,
+   "smoothness": 0.44,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 568
+  },
+  {
+   "file": "Plated_Contacts",
+   "texture": "",
+   "color": [
+    0.6422,
+    0.65,
+    0.6652
+   ],
+   "metallic": 0.74,
+   "smoothness": 0.68,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 18988
+  },
+  {
+   "file": "Side_Brand_Print",
+   "texture": "Assets/Models/corsair_rm1000e_1000w/textures/Side_steel_with_Corsair_and_RM1000e_print_baseColor.png",
+   "color": [
+    0.84,
+    0.84,
+    0.84
+   ],
+   "metallic": 0.09,
+   "smoothness": 0.44,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 44
+  },
+  {
+   "file": "Faceplate_Black",
+   "texture": "",
+   "color": [
+    0.1121,
+    0.1121,
+    0.1232
+   ],
+   "metallic": 0.06,
+   "smoothness": 0.43,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 4224
+  },
+  {
+   "file": "Modular_Panel",
+   "texture": "Assets/Models/corsair_rm1000e_1000w/textures/Modular_steel_with_printed_connector_legends_baseColor.png",
+   "color": [
+    0.84,
+    0.84,
+    0.84
+   ],
+   "metallic": 0.06,
+   "smoothness": 0.43,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1564
+  },
+  {
+   "file": "Copper_Winding",
+   "texture": "",
+   "color": [
+    0.41,
+    0.2648,
+    0.168
+   ],
+   "metallic": 0.58,
+   "smoothness": 0.62,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1896
+  },
+  {
+   "file": "Spec_Label_Paper",
+   "texture": "",
+   "color": [
+    0.6965,
+    0.7152,
+    0.7146
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.37,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 22
+  },
+  {
+   "file": "Rating_Label",
+   "texture": "Assets/Models/corsair_rm1000e_1000w/textures/2022_CP-9020250_rating_label__packed_only_serial_omitted_baseColor.png",
+   "color": [
+    0.84,
+    0.84,
+    0.84
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.18,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 6
+  },
+  {
+   "file": "Switch_Frame",
+   "texture": "",
+   "color": [
+    0.1428,
+    0.1428,
+    0.1517
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.57,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 768
+  },
+  {
+   "file": "Printed_Ink",
+   "texture": "",
+   "color": [
+    0.7354,
+    0.7452,
+    0.7548
+   ],
+   "metallic": 0.06,
+   "smoothness": 0.52,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 98
+  },
+  {
+   "file": "Internal_Board",
+   "texture": "",
+   "color": [
+    0.0999,
+    0.1559,
+    0.1382
+   ],
+   "metallic": 0.05,
+   "smoothness": 0.47,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 188
+  }
+ ]
+}

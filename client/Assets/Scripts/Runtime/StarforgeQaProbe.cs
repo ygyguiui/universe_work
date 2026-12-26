@@ -71,7 +71,7 @@ namespace Starforge
                     lastOutcome = "screenshot requested: " + file;
                     break;
                 case 12:
-                    // QA shortcut for repeatable screenshot runs: i7-14700KF, RTX 4090, 32GB DDR5, 2TB NVMe, Z790 PRO, 240 AIO, 1000W.
+                    // QA shortcut for repeatable screenshot runs: i7-14700K, RTX 4090, 32GB DDR5, 2TB NVMe, Z790 PRO, 240 AIO, 1000W.
                     int[] picks = { 1, 2, 1, 1, 2, 1, 2 };
                     for (int i = 0; i < Catalog.Categories.Length; i++) GameState.Select(Catalog.Categories[i], picks[i]);
                     var sync = typeof(CyberForgeApp).GetMethod("SyncState", BindingFlags.Instance | BindingFlags.NonPublic);

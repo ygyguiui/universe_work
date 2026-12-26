@@ -77,9 +77,23 @@ namespace Starforge.EditorTools
         /// <summary>Builds the imported mesh hierarchy under <paramref name="root"/>. Returns false when the assets are absent.</summary>
         public static bool TryBuild(PartCategory category, Transform root, HardwareDynamic dyn, int tier = 1)
         {
+            // The store has three NVIDIA tiers. Keep the downloaded flagship RTX 4090 for tier 2 and use the two
+            // additional source models for the entry / sweet-spot cards instead of showing three copies of the 4090.
+            if (category == PartCategory.GPU)
+            {
+                if (tier == 0)
+                    return TryBuildLegacyGpu("RTX 2060", "Assets/Models/GPU_RTX2060/2060Model.fbx",
+                        Quaternion.LookRotation(Vector3.right, Vector3.forward), 1.18f, false, root, dyn);
+                if (tier == 1)
+                    return TryBuildLegacyGpu("RTX 3080", "Assets/Models/GPU_RTX3080/RTX3080.fbx",
+                        Quaternion.Euler(0f, 0f, 180f), 1.30f, true, root, dyn);
+            }
             ModelRecipe recipe;
             if (!Recipes.TryGetValue(category, out recipe))
             {
+                if (category == PartCategory.CPU) return BuildFromJson(CpuFolderForTier(tier), category, tier, root, dyn);
+                if (category == PartCategory.RAM) return BuildFromJson(RamFolderForTier(tier), category, tier, root, dyn);
+                if (category == PartCategory.PSU) return BuildFromJson(PsuFolderForTier(tier), category, tier, root, dyn);
                 string jsonFolder;
                 if (JsonFolders.TryGetValue(category, out jsonFolder)) return BuildFromJson(jsonFolder, category, tier, root, dyn);
                 return false;
@@ -135,15 +149,153 @@ namespace Starforge.EditorTools
             return true;
         }
 
+        /// <summary>
+        /// Wraps an imported FBX product model with the same mounting convention as the RTX 4090 prefab:
+        /// local X = card length (rear I/O at -X), local Y = cooler thickness (fans face +Y), local Z = height,
+        /// bounds centre at the prefab origin. Nested FBX remains linked so the source can be re-imported later.
+        /// </summary>
+        private static bool TryBuildLegacyGpu(string tag, string assetPath, Quaternion orientation, float targetLength, bool tuneDarkSteel, Transform root, HardwareDynamic dyn)
+        {
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (source == null)
+            {
+                Debug.LogWarning("[HardwareExternalModels] Missing GPU FBX " + assetPath + " — keeping procedural " + tag + ".");
+                return false;
+            }
+
+            var model = new GameObject("External Model // " + tag);
+            model.transform.SetParent(root, false);
+            model.transform.localRotation = orientation;
+            GameObject instance = Object.Instantiate(source, model.transform, false);
+            instance.name = tag + " // Imported Product Mesh";
+
+            if (tuneDarkSteel) TuneLegacy3080Materials(instance);
+
+            Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+            Bounds bounds = new Bounds();
+            bool has = false;
+            foreach (Renderer renderer in renderers)
+            {
+                if (renderer == null) continue;
+                if (!has) { bounds = renderer.bounds; has = true; }
+                else bounds.Encapsulate(renderer.bounds);
+            }
+            if (!has) { Object.DestroyImmediate(model); return false; }
+
+            Vector3 localCenter = root.worldToLocalMatrix.MultiplyPoint3x4(bounds.center);
+            Vector3 localSize = root.worldToLocalMatrix.MultiplyVector(bounds.size);
+            localSize = new Vector3(Mathf.Abs(localSize.x), Mathf.Abs(localSize.y), Mathf.Abs(localSize.z));
+            float longest = Mathf.Max(localSize.x, Mathf.Max(localSize.y, localSize.z));
+            if (longest < 1e-4f) { Object.DestroyImmediate(model); return false; }
+            float scale = targetLength / longest;
+            model.transform.localScale = Vector3.one * scale;
+            model.transform.localPosition = -localCenter * scale;
+            Debug.Log("[HardwareExternalModels] Built " + tag + " from " + assetPath + " renderers=" + renderers.Length +
+                      " sourceBounds=" + localSize.ToString("F3") + " targetLength=" + targetLength.ToString("F3") + " scale=" + scale.ToString("F4"));
+            return true;
+        }
+
+        /// <summary>Dark anodised aluminium / steel finish for the 3080 FBX whose source materials were neutral clay defaults.</summary>
+        private static void TuneLegacy3080Materials(GameObject instance)
+        {
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            var done = new HashSet<Material>();
+            foreach (Renderer renderer in renderers)
+            {
+                Material[] source = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < source.Length; i++)
+                {
+                    Material src = source[i];
+                    if (src == null) continue;
+                    Material mat;
+                    string key = "legacy3080/" + src.name;
+                    if (!materialCache.TryGetValue(key, out mat) || mat == null)
+                    {
+                        mat = new Material(src);
+                        mat.name = "EXT RTX 3080 " + src.name;
+                        if (src.name == "frame")
+                        {
+                            mat.SetColor("_Color", new Color(0.155f, 0.17f, 0.19f, 1f));
+                            mat.SetFloat("_Metallic", 0.78f);
+                            mat.SetFloat("_Glossiness", 0.58f);
+                        }
+                        else if (src.name == "heatsink, fan")
+                        {
+                            mat.SetColor("_Color", new Color(0.78f, 0.80f, 0.84f, 1f));
+                            mat.SetFloat("_Metallic", 0.62f);
+                            mat.SetFloat("_Glossiness", 0.57f);
+                        }
+                        else if (src.name == "heatsink, fan.001")
+                        {
+                            mat.SetColor("_Color", new Color(0.115f, 0.125f, 0.14f, 1f));
+                            mat.SetFloat("_Metallic", 0.66f);
+                            mat.SetFloat("_Glossiness", 0.56f);
+                        }
+                        else if (src.name == "Material")
+                        {
+                            mat.SetColor("_Color", new Color(0.24f, 0.265f, 0.295f, 1f));
+                            mat.SetFloat("_Metallic", 0.70f);
+                            mat.SetFloat("_Glossiness", 0.52f);
+                        }
+                        else if (src.name == "Material.003")
+                        {
+                            mat.SetColor("_Color", new Color(0.86f, 0.68f, 0.16f, 1f));
+                            mat.SetFloat("_Metallic", 0.42f);
+                            mat.SetFloat("_Glossiness", 0.56f);
+                        }
+                        materialCache[key] = mat;
+                        done.Add(mat);
+                    }
+                    source[i] = mat;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = source;
+            }
+            Debug.Log("[HardwareExternalModels] Tuned RTX 3080 material set, distinct materials=" + done.Count);
+        }
+
+        /// <summary>
+        /// Each CPU tier shows its own downloaded retail processor: entry = Core i5-13600K, sweet spot = Core i7-14700K,
+        /// flagship keeps the original intel_cpu package (Core i9-14900K). Every folder is described by obj/hw_parts.json.
+        /// </summary>
+        private static string CpuFolderForTier(int tier)
+        {
+            if (tier == 0) return "Assets/Models/intel_core_i5-13600k";
+            if (tier == 1) return "Assets/Models/intel_core_i7_14700k";
+            return "Assets/Models/intel_cpu";
+        }
+
+        /// <summary>
+        /// Each RAM tier shows its own retail memory module: entry = Corsair Vengeance DDR4 RGB Pro (16GB DDR4),
+        /// sweet spot = KLEVV FIT V DDR5 White (32GB DDR5), flagship keeps the original T-Force DDR5 kit (64GB DDR5).
+        /// Every source kit was split down to a single DIMM because the game seats two copies (A2 / B2).
+        /// </summary>
+        private static string RamFolderForTier(int tier)
+        {
+            if (tier == 0) return "Assets/Models/ram_corsair_vengeance_ddr4_rgb_pro";
+            if (tier == 1) return "Assets/Models/klevv_fit_v_ddr5_white_32gb";
+            return "Assets/Models/ddr5_ram_-_teamgroup_t-force_black";
+        }
+
+        /// <summary>
+        /// Each PSU tier shows its own retail power supply: entry keeps the Aerocool KCAS 500W (550W slot),
+        /// sweet spot = Corsair CX750 ATX 3.1 White (750W), flagship = Corsair RM1000e (1000W).
+        /// The two Corsair models are authored facing +Z (brand panel) with keepAxes so the branded side stays on the glass.
+        /// </summary>
+        private static string PsuFolderForTier(int tier)
+        {
+            if (tier == 0) return "Assets/Models/power_supply_aerocool_kcas_500w_atx";
+            if (tier == 1) return "Assets/Models/corsair_cx750_atx31_white";
+            return "Assets/Models/corsair_rm1000e_1000w";
+        }
+
         /// <summary>Categories whose downloaded model is described by obj/hw_parts.json (generated by the glTF converter).</summary>
         private static readonly Dictionary<PartCategory, string> JsonFolders = new Dictionary<PartCategory, string>
         {
-            { PartCategory.CPU, "Assets/Models/intel_cpu" },
-            { PartCategory.RAM, "Assets/Models/ddr5_ram_-_teamgroup_t-force_black" },
             { PartCategory.Storage, "Assets/Models/m.2_nvme_ssd_samsung_990_pro_1tb_3d_model" },
             { PartCategory.Cooler, "Assets/Models/noctua_nh-d15_cpu_cooler" },
             { PartCategory.Motherboard, "Assets/Models/maximus_vi_formula" },
-            { PartCategory.PSU, "Assets/Models/power_supply_aerocool_kcas_500w_atx" },
         };
 
         [System.Serializable]
@@ -176,6 +328,8 @@ namespace Starforge.EditorTools
             public HwPartMeta[] parts;
             // Only the chassis carries a movable side panel; the converter splits it out of the merged meshes.
             public HwPanelMeta panel;
+            // Keep the authored Unity axes instead of sorting extents (models whose branded side must stay on +Z).
+            public bool keepAxes;
         }
 
         /// <summary>Builds a prefab body from a converted OBJ set. Scale comes from the procedural model, so slots keep fitting.</summary>
@@ -220,7 +374,7 @@ namespace Starforge.EditorTools
 
             var model = new GameObject("External Model");
             model.transform.SetParent(root, false);
-            model.transform.localRotation = AlignAxes(srcSize, dstSize);
+            model.transform.localRotation = meta.keepAxes ? Quaternion.identity : AlignAxes(srcSize, dstSize);
             model.transform.localScale = Vector3.one * scale;
             var pivot = new GameObject("Pivot");
             pivot.transform.SetParent(model.transform, false);

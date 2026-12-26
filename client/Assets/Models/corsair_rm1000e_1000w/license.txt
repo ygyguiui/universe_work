@@ -1,0 +1,11 @@
+Model Information:
+* title:	Corsair RM1000e 1000W PSU (CP-9020250)
+* source:	https://sketchfab.com/3d-models/corsair-rm1000e-1000w-psu-cp-9020250-754329143d244276a5761c4773365bc4
+* author:	Maayan080 (https://sketchfab.com/Maayan080)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Corsair RM1000e 1000W PSU (CP-9020250)" (https://sketchfab.com/3d-models/corsair-rm1000e-1000w-psu-cp-9020250-754329143d244276a5761c4773365bc4) by Maayan080 (https://sketchfab.com/Maayan080) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
