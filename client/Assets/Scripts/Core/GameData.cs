@@ -62,10 +62,10 @@ namespace Starforge
         {
             { PartCategory.CPU, Filter(new List<PartSpec>
                 {
-                    new PartSpec(PartCategory.CPU, "cpu_i5", "Intel Core i5-13400F", "i5-13400F", "入门 // ENTRY", "主流六核 · 高性价比的可靠起点",
+                    new PartSpec(PartCategory.CPU, "cpu_i5", "Intel Core i5-13600K", "i5-13600K", "入门 // ENTRY", "十四核混合架构 · 主流装机的可靠起点",
                         new[] { "核心 / 线程", "最高睿频", "智能缓存", "基础 / 最大功耗", "插槽" },
-                        new[] { "10 核 / 16 线程", "4.6 GHz", "20 MB Intel Smart Cache", "65 W / 148 W", "LGA 1700" }, 620f, 1099),
-                    new PartSpec(PartCategory.CPU, "cpu_i7", "Intel Core i7-14700KF", "i7-14700KF", "进阶 // SWEET SPOT", "二十核全能 · 游戏与创作双修",
+                        new[] { "14 核 / 20 线程", "5.1 GHz", "24 MB Intel Smart Cache", "125 W / 181 W", "LGA 1700" }, 620f, 1099),
+                    new PartSpec(PartCategory.CPU, "cpu_i7", "Intel Core i7-14700K", "i7-14700K", "进阶 // SWEET SPOT", "二十核全能 · 游戏与创作双修",
                         new[] { "核心 / 线程", "最高睿频", "智能缓存", "基础 / 最大功耗", "插槽" },
                         new[] { "20 核 / 28 线程", "5.6 GHz", "33 MB Intel Smart Cache", "125 W / 253 W", "LGA 1700" }, 880f, 2699),
                     new PartSpec(PartCategory.CPU, "cpu_i9", "Intel Core i9-14900K", "i9-14900K", "旗舰 // FLAGSHIP", "二十四核睿频猛兽 · 把上限交给极限",
@@ -74,27 +74,27 @@ namespace Starforge
                 }, p => p.category == PartCategory.CPU) },
             { PartCategory.GPU, Filter(new List<PartSpec>
                 {
-                    new PartSpec(PartCategory.GPU, "gpu_4060", "NVIDIA GeForce RTX 4060 8GB", "RTX 4060", "入门 // ENTRY", "1080P 电竞入场券 · 轻盈又冷静",
+                    new PartSpec(PartCategory.GPU, "gpu_2060", "NVIDIA GeForce RTX 2060 6GB", "RTX 2060", "入门 // ENTRY", "1080P 光追入门 · 双风扇经典甜品",
                         new[] { "显存", "架构", "CUDA 核心", "加速频率", "功耗" },
-                        new[] { "8 GB GDDR6", "Ada Lovelace", "3072", "2.46 GHz", "115 W" }, 560f, 2199),
-                    new PartSpec(PartCategory.GPU, "gpu_4070s", "NVIDIA GeForce RTX 4070 SUPER 12GB", "RTX 4070 SUPER", "进阶 // SWEET SPOT", "2K 光追甜点 · 高帧与画质兼得",
+                        new[] { "6 GB GDDR6", "Turing", "1920", "1.68 GHz", "160 W" }, 480f, 1599),
+                    new PartSpec(PartCategory.GPU, "gpu_3080", "NVIDIA GeForce RTX 3080 10GB", "RTX 3080", "进阶 // SWEET SPOT", "4K 光追高性能 · 大带宽次旗舰",
                         new[] { "显存", "架构", "CUDA 核心", "加速频率", "功耗" },
-                        new[] { "12 GB GDDR6X", "Ada Lovelace", "7168", "2.48 GHz", "220 W" }, 820f, 4899),
+                        new[] { "10 GB GDDR6X", "Ampere", "8704", "1.71 GHz", "320 W" }, 880f, 4499),
                     new PartSpec(PartCategory.GPU, "gpu_4090", "NVIDIA GeForce RTX 4090 24GB", "RTX 4090", "旗舰 // FLAGSHIP", "4K 性能猛兽 · 为极致画面而生",
                         new[] { "显存", "架构", "CUDA 核心", "加速频率", "功耗" },
                         new[] { "24 GB GDDR6X", "Ada Lovelace", "16384", "2.52 GHz", "450 W" }, 1000f, 14999)
                 }, p => p.category == PartCategory.GPU) },
             { PartCategory.RAM, Filter(new List<PartSpec>
                 {
-                    new PartSpec(PartCategory.RAM, "ram_16", "VORTEX 16GB DDR4 3200", "16GB DDR4", "入门 // ENTRY", "稳定双通道 · 日常与网游足够",
+                    new PartSpec(PartCategory.RAM, "ram_16", "Corsair Vengeance RGB PRO 16GB DDR4 3200", "16GB DDR4", "入门 // ENTRY", "稳定双通道 · 日常与网游足够",
                         new[] { "容量", "频率", "时序", "类型", "灯光" },
-                        new[] { "16 GB (2×8GB)", "3200 MT/s", "CL16", "DDR4 双通道", "无光马甲" }, 520f, 259),
-                    new PartSpec(PartCategory.RAM, "ram_32", "NEBULA 32GB DDR5 6000", "32GB DDR5", "进阶 // SWEET SPOT", "游戏创作的黄金容量 · 高频低延迟",
+                        new[] { "16 GB (2×8GB)", "3200 MT/s", "CL16", "DDR4 双通道", "幻彩 RGB 导光条" }, 520f, 259),
+                    new PartSpec(PartCategory.RAM, "ram_32", "KLEVV FIT V 32GB DDR5 6000", "32GB DDR5", "进阶 // SWEET SPOT", "游戏创作的黄金容量 · 高频低延迟",
                         new[] { "容量", "频率", "时序", "类型", "灯光" },
-                        new[] { "32 GB (2×16GB)", "6000 MT/s", "CL30", "DDR5 双通道", "幻彩 RGB 导光条" }, 800f, 699),
-                    new PartSpec(PartCategory.RAM, "ram_64", "HYPERION 64GB DDR5 6400", "64GB DDR5", "旗舰 // FLAGSHIP", "重度创作旗舰 · 让灵感不被内存打断",
+                        new[] { "32 GB (2×16GB)", "6000 MT/s", "CL30", "DDR5 双通道", "白色无光马甲" }, 800f, 699),
+                    new PartSpec(PartCategory.RAM, "ram_64", "T-Force DELTA RGB 64GB DDR5 6400", "64GB DDR5", "旗舰 // FLAGSHIP", "重度创作旗舰 · 让灵感不被内存打断",
                         new[] { "容量", "频率", "时序", "类型", "灯光" },
-                        new[] { "64 GB (2×32GB)", "6400 MT/s", "CL32", "DDR5 双通道", "幻彩 RGB 导光条" }, 950f, 1599)
+                        new[] { "64 GB (2×32GB)", "6400 MT/s", "CL34", "DDR5 双通道", "幻彩 RGB 导光条" }, 950f, 1599)
                 }, p => p.category == PartCategory.RAM) },
             { PartCategory.Storage, Filter(new List<PartSpec>
                 {
@@ -137,12 +137,12 @@ namespace Starforge
                     new PartSpec(PartCategory.PSU, "psu_550", "SURGE 550W BRONZE", "550W 铜牌", "入门 // ENTRY", "80+ 铜牌直出 · 主流平台稳定够用",
                         new[] { "额定功率", "认证", "模组", "风扇", "供电接口" },
                         new[] { "550 W", "80 PLUS 铜牌", "非模组", "120 mm", "24-pin / 8-pin EPS / 双 8-pin PCIe" }, 500f, 329),
-                    new PartSpec(PartCategory.PSU, "psu_750", "THUNDER 750W GOLD", "750W 金牌", "进阶 // SWEET SPOT", "80+ 金牌全模 · 高端显卡的稳妥后盾",
+                    new PartSpec(PartCategory.PSU, "psu_750", "Corsair CX750 ATX 3.1 White", "750W 金牌", "进阶 // SWEET SPOT", "纯白短机身 · 金牌直出 ATX 3.1",
                         new[] { "额定功率", "认证", "模组", "风扇", "供电接口" },
-                        new[] { "750 W", "80 PLUS 金牌", "全模组", "135 mm", "24-pin / 双 8-pin EPS / 三 8-pin PCIe" }, 780f, 699),
-                    new PartSpec(PartCategory.PSU, "psu_1000", "OVERDRIVE 1000W PLATINUM", "1000W 白金", "旗舰 // FLAGSHIP", "80+ 白金全模 · 为极限硬件预留余量",
+                        new[] { "750 W", "Cybenetics 金牌", "非模组", "120 mm", "24-pin / 双 8-pin EPS / 12V-2x6 / 三 8-pin PCIe" }, 780f, 699),
+                    new PartSpec(PartCategory.PSU, "psu_1000", "Corsair RM1000e 1000W GOLD", "1000W 金牌", "旗舰 // FLAGSHIP", "80+ 金牌全模 · 原生 12VHPWR 为旗舰预留余量",
                         new[] { "额定功率", "认证", "模组", "风扇", "供电接口" },
-                        new[] { "1000 W", "80 PLUS 白金", "全模组", "140 mm", "24-pin / 双 8-pin EPS / 四 8-pin PCIe" }, 940f, 1399)
+                        new[] { "1000 W", "80 PLUS 金牌", "全模组", "120 mm", "24-pin / 双 8-pin EPS / 12VHPWR / 四 8-pin PCIe" }, 940f, 1399)
                 }, p => p.category == PartCategory.PSU) }
         };
 

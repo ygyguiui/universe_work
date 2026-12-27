@@ -1,0 +1,87 @@
+{
+ "name": "intel_core_i7_14700k",
+ "center": [
+  0.0,
+  0.0,
+  0.0037
+ ],
+ "size": [
+  0.1403,
+  0.1671,
+  0.0074
+ ],
+ "parts": [
+  {
+   "file": "Pads",
+   "texture": "Assets/Models/intel_core_i7_14700k/textures/Material.001_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.25,
+   "smoothness": 0.4,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 32
+  },
+  {
+   "file": "Substrate",
+   "texture": "",
+   "color": [
+    0.045,
+    0.105,
+    0.1
+   ],
+   "metallic": 0.12,
+   "smoothness": 0.42,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 64
+  },
+  {
+   "file": "Rim",
+   "texture": "",
+   "color": [
+    0.76,
+    0.78,
+    0.8
+   ],
+   "metallic": 0.42,
+   "smoothness": 0.58,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 64
+  },
+  {
+   "file": "IHS",
+   "texture": "Assets/Models/intel_core_i7_14700k/textures/IHS_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.3,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 32
+  }
+ ]
+}

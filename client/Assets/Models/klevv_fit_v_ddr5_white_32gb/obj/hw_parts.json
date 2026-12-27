@@ -1,0 +1,303 @@
+{
+ "name": "klevv_fit_v_ddr5_white_32gb",
+ "center": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "size": [
+  0.13634,
+  0.03321,
+  0.00622
+ ],
+ "parts": [
+  {
+   "file": "Dark_charcoal_FR-4_solder_mask",
+   "texture": "",
+   "color": [
+    0.008,
+    0.01,
+    0.0135
+   ],
+   "metallic": 0.03,
+   "smoothness": 0.45,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 2916
+  },
+  {
+   "file": "Exposed_FR-4_laminate_edges",
+   "texture": "",
+   "color": [
+    0.145,
+    0.102,
+    0.055
+   ],
+   "metallic": 0.08,
+   "smoothness": 0.48,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1588
+  },
+  {
+   "file": "Exposed_drill-wall_lining",
+   "texture": "",
+   "color": [
+    0.22,
+    0.172,
+    0.115
+   ],
+   "metallic": 0.4,
+   "smoothness": 0.63,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 768
+  },
+  {
+   "file": "Warm_thin_gold_edge_plating",
+   "texture": "",
+   "color": [
+    0.57,
+    0.4,
+    0.141
+   ],
+   "metallic": 0.78,
+   "smoothness": 0.714,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 6420
+  },
+  {
+   "file": "Gold_test_pads",
+   "texture": "",
+   "color": [
+    0.55,
+    0.42,
+    0.22
+   ],
+   "metallic": 0.7,
+   "smoothness": 0.68,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1080
+  },
+  {
+   "file": "Satin_stamped_aluminum__non-emissive",
+   "texture": "",
+   "color": [
+    0.61,
+    0.64,
+    0.68
+   ],
+   "metallic": 0.83,
+   "smoothness": 0.71,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1912
+  },
+  {
+   "file": "Aluminum_rolled_border_highlights",
+   "texture": "",
+   "color": [
+    0.72,
+    0.755,
+    0.79
+   ],
+   "metallic": 0.82,
+   "smoothness": 0.755,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1532
+  },
+  {
+   "file": "Ceramic-white_satin_painted_insert",
+   "texture": "",
+   "color": [
+    0.83,
+    0.836,
+    0.83
+   ],
+   "metallic": 0.04,
+   "smoothness": 0.65,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1912
+  },
+  {
+   "file": "Cool_neutral_gray_printed_wordmarks",
+   "texture": "",
+   "color": [
+    0.046,
+    0.052,
+    0.058
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.36,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 430
+  },
+  {
+   "file": "Printed_gradient_ruled_lines__geometry_not_groov",
+   "texture": "",
+   "color": [
+    0.0765,
+    0.0824,
+    0.0922
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.49,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 22
+  },
+  {
+   "file": "Graphite_internal_thermal_contact_strips",
+   "texture": "",
+   "color": [
+    0.026,
+    0.028,
+    0.03
+   ],
+   "metallic": 0.05,
+   "smoothness": 0.4,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 376
+  },
+  {
+   "file": "Reverse_face_gradient_follows_its_own_reading_di",
+   "texture": "",
+   "color": [
+    0.0765,
+    0.0824,
+    0.0922
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.49,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 22
+  },
+  {
+   "file": "Molded_pearl-white_retaining_clips",
+   "texture": "",
+   "color": [
+    0.87,
+    0.875,
+    0.868
+   ],
+   "metallic": 0.02,
+   "smoothness": 0.69,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 2280
+  },
+  {
+   "file": "White_embossed_on_white_clip",
+   "texture": "",
+   "color": [
+    0.89,
+    0.894,
+    0.882
+   ],
+   "metallic": 0.06,
+   "smoothness": 0.64,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 138
+  },
+  {
+   "file": "Dark_indigo_OEM-style_identification_label",
+   "texture": "",
+   "color": [
+    0.016,
+    0.023,
+    0.037
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.52,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 836
+  },
+  {
+   "file": "Identification_type_and_serial-redaction_chip",
+   "texture": "",
+   "color": [
+    0.85,
+    0.846,
+    0.815
+   ],
+   "metallic": 0.0,
+   "smoothness": 0.41,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 3789
+  }
+ ]
+}

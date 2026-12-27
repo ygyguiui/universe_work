@@ -1,0 +1,33 @@
+{
+ "name": "ram_corsair_vengeance_ddr4_rgb_pro",
+ "center": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "size": [
+  0.29963,
+  0.11294,
+  0.01236
+ ],
+ "parts": [
+  {
+   "file": "Body",
+   "texture": "Assets/Models/ram_corsair_vengeance_ddr4_rgb_pro/textures/Material.003_baseColor.png",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metallic": 0.35,
+   "smoothness": 0.45,
+   "emissive": false,
+   "emissiveColor": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tri": 1412
+  }
+ ]
+}

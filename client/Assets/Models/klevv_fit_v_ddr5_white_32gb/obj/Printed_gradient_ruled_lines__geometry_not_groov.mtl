@@ -1,0 +1,6 @@
+newmtl Printed_gradient_ruled_lines__geometry_not_groov
+Ka 1 1 1
+Kd 0.8 0.8 0.8
+Ks 0.2 0.2 0.2
+Ns 60
+illum 2
