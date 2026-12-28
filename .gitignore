@@ -117,3 +117,6 @@ sysinfo.txt
 # Unity 编辑器导出目录与导出压缩包（体积大、可由工程重新导出）
 unity_exported_resources/
 unity_exported_resources.zip
+
+# 系统设计文档 Word 版为本机导出的交付副本，不入库（源文件为 docs/系统设计文档.md）
+docs/系统设计文档.docx
