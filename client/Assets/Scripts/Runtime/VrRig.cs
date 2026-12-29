@@ -77,8 +77,12 @@ namespace Starforge
         // Tunables for the PICO Neo 3 controllers.
         private const float MoveSpeed = 2.2f;
         private const float SnapAngle = 30f;
-        private const float HudDistance = 1.85f;
-        private const float HudWorldScale = 0.00105f;
+        private const float HudDistance = 1.62f;
+        // The HUD canvas is laid out on a 1600x900 design grid (not 1920x1080) so every card and label is ~20% larger
+        // and each canvas pixel maps to far more eye pixels: text reads crisp instead of being minified 2:1.
+        private const float HudWorldScale = 0.00115f;
+        private const float HudDesignW = 1600f;
+        private const float HudDesignH = 900f;
         // Chat panel: 1000 px wide canvas -> 0.52 m (≈0.5 m × 0.35 m body).
         private const float ChatWorldScale = 0.00052f;
         private const float ChatCanvasW = 1000f;
@@ -92,7 +96,7 @@ namespace Starforge
         private const int VrPixelLightCount = 2;
         private const int VrMsaa = 2;
         private const int VrTargetFrameRate = 72;
-        private const float VrEyeResolutionScale = 0.85f;
+        private const float VrEyeResolutionScale = 0.88f;
 
         public bool IsVrActive { get { return vrActive; } }
 
@@ -159,12 +163,16 @@ namespace Starforge
             QualitySettings.antiAliasing = VrMsaa;
             QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
             QualitySettings.realtimeReflectionProbes = false;
+            // Mobile bandwidth saver: stream half-resolution world textures (staged parts / case / scenery). Hardware
+            // geometry is untouched, and the HUD + UI are separate canvases so text stays crisp.
+            QualitySettings.globalTextureMipmapLimit = 1;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = VrTargetFrameRate;
             if (cam != null)
             {
                 cam.allowHDR = false;
                 cam.allowMSAA = true;
+                if (cam.farClipPlane > 45f) cam.farClipPlane = 45f;
                 CyberBloom bloom = cam.GetComponent<CyberBloom>();
                 if (bloom != null) bloom.enabled = false;
             }
@@ -217,7 +225,7 @@ namespace Starforge
             rt.anchoredPosition = Vector2.zero;
             rt.localRotation = Quaternion.identity;
             rt.localScale = Vector3.one * HudWorldScale;
-            rt.sizeDelta = new Vector2(1920f, 1080f);
+            rt.sizeDelta = new Vector2(HudDesignW, HudDesignH);
             CanvasScaler scaler = hudCanvas.GetComponent<CanvasScaler>();
             if (scaler != null)
             {
@@ -289,8 +297,9 @@ namespace Starforge
                 ? Quaternion.LookRotation(fwd.normalized, Vector3.up)
                 : Quaternion.Euler(0f, snapYaw, 0f);
             // Park the translucent chat panel on the lower-right beside the floating Miibot (which peeks above it),
-            // keeping the centre of the view clear for assembly work.
-            Vector3 pos = cam.transform.position + yawRot * new Vector3(0.40f, -0.18f, 0.72f);
+            // keeping the centre of the view clear for assembly work. Pulled slightly toward the centre so the panel
+            // sits comfortably inside the comfortable field of view instead of hugging the corner.
+            Vector3 pos = cam.transform.position + yawRot * new Vector3(0.29f, -0.155f, 0.72f);
             chatAnchor.position = pos;
             // Canvas +Z points away from the viewer (same convention as the world-space HUD), tilted 15° upward.
             chatAnchor.rotation = Quaternion.LookRotation(pos - cam.transform.position, Vector3.up) * Quaternion.Euler(15f, 0f, 0f);
@@ -556,7 +565,9 @@ namespace Starforge
             if (left) { leftControllerPos = worldPos; leftControllerRot = worldRot; }
             else { rightControllerPos = worldPos; rightControllerRot = worldRot; }
             // Controller +Z is the pointing direction; the arm model's fingers extend along -Z, so yaw it 180°.
-            Quaternion handRot = worldRot * Quaternion.Euler(0f, 180f, 0f);
+            // The prosthetic arm prefab is authored palm-down relative to that yaw, so roll it 180° around the finger
+            // axis as well: a player holding the controller palm-up then sees the palm, not the knuckles.
+            Quaternion handRot = worldRot * Quaternion.Euler(0f, 180f, 0f) * Quaternion.Euler(0f, 0f, 180f);
             Vector3 wristOffset = handRot * Vector3.Scale(model != null ? model.wristRestLocal : new Vector3(0f, 0f, -0.385f), new Vector3(left ? -1f : 1f, 1f, 1f));
             handRoot.position = worldPos - wristOffset;
             handRoot.rotation = handRot;

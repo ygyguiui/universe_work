@@ -9,4 +9,6 @@ EditorBuildSettings:
     path: Assets/Scenes/Main.unity
     guid: f712b7adc21bcdb4f835cbc50a1765b5
   m_configObjects:
+    Unity.XR.PICO.LivePreview.Settings: {fileID: 11400000, guid: 6ed317696cc18a540a9c44dbf9f4e4d0, type: 2}
+    Unity.XR.PXR.Settings: {fileID: 11400000, guid: ff15b3a6069360440b686837cdf646da, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: e2c8b9e8d76a5174d837347deeeccb8c, type: 2}

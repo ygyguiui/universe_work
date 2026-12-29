@@ -65,6 +65,29 @@ namespace Starforge
             return app != null && app.Vr != null && app.Vr.IsVrActive && app.Vr.TryGetHandPose(out position, out rotation);
         }
 
+        private bool VrActive { get { return app != null && app.Vr != null && app.Vr.IsVrActive; } }
+
+        // VR hand-held presentation: the installed-scale motherboard is ~0.6 m across; held at arm's length it would
+        // fill the whole view. Only the carried preview is shrunk, seated parts still use the full install scale.
+        private static float VrHeldScale(PartCategory cat)
+        {
+            switch (cat)
+            {
+                case PartCategory.Motherboard: return 0.52f;
+                case PartCategory.GPU: return 0.72f;
+                case PartCategory.PSU: return 0.82f;
+                case PartCategory.Cooler: return 0.86f;
+                default: return 1f;
+            }
+        }
+
+        /// <summary>Large parts in VR are held in a view-slot at the lower right (camera-relative, like the desktop pose)
+        /// instead of riding the controller, so they neither cover the view nor block the aiming ray at the bay.</summary>
+        private static bool VrUsesViewSlot(PartCategory cat)
+        {
+            return cat == PartCategory.Motherboard || cat == PartCategory.GPU || cat == PartCategory.PSU || cat == PartCategory.Cooler;
+        }
+
         public void ResetInteraction()
         {
             if (heldRoot != null) Destroy(heldRoot);
@@ -468,7 +491,7 @@ namespace Starforge
             heldRoot.name = "Hand-held Hardware // " + category + " // " + heldRoot.name;
             // Same steel tone as the installed board: the near-white imported armour would otherwise clip under the hand fill light.
             if (category == PartCategory.Motherboard) CaseController.ToneDownBrightSurfaces(heldRoot.transform, 0.42f);
-            heldRoot.transform.localScale = caseController.GetInstallScaleVector(category);
+            heldRoot.transform.localScale = caseController.GetInstallScaleVector(category) * (VrActive ? VrHeldScale(category) : 1f);
             // Directional parts start mis-aligned on purpose: the player has to rotate them (R) before they can seat.
             heldSpin = BuildFlow.IsDirectional(category) ? (float)(Random.Range(1, 4) * 90) : 0f;
             Vector3 localPos;
@@ -534,15 +557,18 @@ namespace Starforge
             Quaternion spin = Quaternion.Euler(0f, 0f, heldSpin);
             Vector3 handPos;
             Quaternion handRot;
-            if (TryGetVrHandPose(out handPos, out handRot))
+            if (TryGetVrHandPose(out handPos, out handRot) && !VrUsesViewSlot(held.Value))
             {
-                // VR: the part rides just above the controller so it travels with your hand; its readable orientation
-                // stays camera-facing, and the 90° roll stays on grip / A so aiming never jitters with wrist roll.
+                // VR small parts ride just above the controller so they travel with your hand; their readable
+                // orientation stays camera-facing and the 90° roll stays on grip / A so aiming never jitters with
+                // wrist roll. Large parts fall through to the camera-relative view-slot pose below.
                 Vector3 wrist = handRot * new Vector3(0f, 0.05f, 0.16f);
                 heldRoot.transform.position = handPos + wrist;
                 heldRoot.transform.rotation = cam.transform.rotation * sway * spin;
                 return;
             }
+            // Camera-relative slot (desktop hold pose, also used for large parts in VR): lower right, well ahead of
+            // the eyes, leaving the centre of the view and the aiming reticle clear.
             heldRoot.transform.localPosition = swayPos;
             heldRoot.transform.localRotation = sway * spin;
         }

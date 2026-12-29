@@ -422,9 +422,14 @@ namespace Starforge
 
         public void RefreshHud()
         {
+            // A script recompile while Play mode is active triggers a domain reload: runtime-built UI references are
+            // not serialized, so the private arrays come back full of nulls. Skip silently instead of throwing every
+            // time the chat closes; re-entering Play mode rebuilds the HUD.
+            if (manifestDots == null || manifestNames == null || manifestStatuses == null) return;
             if (manifestCount != null) manifestCount.text = GameState.SelectedCount + " / " + Catalog.Categories.Length;
-            for (int i = 0; i < Catalog.Categories.Length; i++)
+            for (int i = 0; i < Catalog.Categories.Length && i < manifestDots.Length; i++)
             {
+                if (manifestDots[i] == null || manifestNames[i] == null || manifestStatuses[i] == null) continue;
                 PartCategory cat = Catalog.Categories[i];
                 PartSpec spec = GameState.GetSelected(cat);
                 bool selected = spec != null;
@@ -440,8 +445,11 @@ namespace Starforge
                 manifestStatuses[i].color = installed ? UITheme.Good : (selected ? Color.Lerp(accent, Color.white, 0.2f) : UITheme.Muted);
             }
             float score = GameState.TotalScore();
-            manifestScore.text = Mathf.RoundToInt(score) + " / 7000";
-            manifestScore.color = Color.Lerp(UITheme.Cyan, UITheme.Good, score / 7000f);
+            if (manifestScore != null)
+            {
+                manifestScore.text = Mathf.RoundToInt(score) + " / 7000";
+                manifestScore.color = Color.Lerp(UITheme.Cyan, UITheme.Good, score / 7000f);
+            }
             RefreshShop();
         }
 

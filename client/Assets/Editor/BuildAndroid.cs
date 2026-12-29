@@ -14,9 +14,12 @@ public static class BuildAndroid
     private const string PackageName = "com.universe_work.client";
     private const string ApkName = "BuildItVR.apk";
 
+    // 必须是真正的主场景（与 ProjectSettings/EditorBuildSettings.asset 一致）。
+    // 之前写的是 Assets/Scenes/SampleScene.unity —— 那只是一个只有相机和灯光、7 KB 的空场景，
+    // 打出来的 APK 进去是黑屏/空场景，所有玩法都不会加载。
     private static readonly string[] Scenes =
     {
-        "Assets/Scenes/SampleScene.unity",
+        "Assets/Scenes/Main.unity",
     };
 
     [MenuItem("BuildItVR/构建 Android APK (PICO Neo3)")]
@@ -72,6 +75,11 @@ public static class BuildAndroid
                      " time=" + s.totalTime;
         File.WriteAllText(Path.Combine(outDir, "build-android-result.txt"), msg);
         Debug.Log("[BuildAndroid] " + msg);
-        EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
+        // 菜单里手动点构建时不要退出编辑器（脚本原先无条件 Exit，会把正在开的工程直接关掉）；
+        // 批处理模式（-batchmode -executeMethod）仍用退出码把结果传出去。
+        if (Application.isBatchMode)
+            EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
+        else if (s.result == BuildResult.Succeeded)
+            EditorUtility.RevealInFinder(apkPath);
     }
 }

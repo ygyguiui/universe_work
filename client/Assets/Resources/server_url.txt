@@ -1,0 +1,4 @@
+# 头显/打包版本默认后端地址（PC 与头显在同一 WiFi 时用 PC 的局域网 IP）
+# 现场换 IP 不用重新打包：改设备上的 /sdcard/Android/data/com.universe_work.client/files/server_url.txt 即可
+# 注意：电脑上（Unity 编辑器）调试不看这个文件，固定连 127.0.0.1:8000
+http://192.168.1.100:8000

@@ -326,6 +326,104 @@ namespace Starforge
             Kit.Box(transform, "Front Mesh Backing", new Vector3(0f, 0.02f, -0.365f), new Vector3(0.42f, 0.76f, 0.010f), backing, null, false);
         }
 
+        /// <summary>Name of the runtime-built motherboard tray so it is only ever created once.</summary>
+        private const string ShellTrayName = "Chassis Tray Backplate";
+        /// <summary>Frame-local Z of the tray surface the backplate presents to the glass: the board back sits at z = -0.0946.</summary>
+        public const float TraySurfaceZ = -0.098f;
+
+        /// <summary>
+        /// The downloaded A70 shell is only an outer skin: it carries no motherboard tray, no standoff posts and no
+        /// grommets, and its interior is a closed black cavity. Without this the installed motherboard hovered in empty
+        /// space the moment the glass came off, so every part now sits on a tray built inside the hardware frame:
+        /// backplate, stamped lip, the 3x3 brass standoff grid and two cable grommets. Built at runtime (like the
+        /// hardware prefabs) so it also works against the already baked Main scene.
+        /// </summary>
+        public void BuildShellTray()
+        {
+            if (partsFrame == null) return;
+            if (partsFrame.Find(ShellTrayName) != null) return;
+
+            Material trayMat = Kit.NewSolid("runtime_shell_tray", new Color(0.070f, 0.090f, 0.122f), 0.78f, 0.52f);
+            Material lipMat = Kit.NewSolid("runtime_shell_tray_lip", new Color(0.105f, 0.135f, 0.175f), 0.86f, 0.62f);
+            Material brassMat = Kit.NewSolid("runtime_shell_standoff", new Color(0.62f, 0.46f, 0.16f), 0.88f, 0.58f);
+            Material rubberMat = Kit.NewSolid("runtime_shell_grommet", new Color(0.022f, 0.026f, 0.034f), 0.05f, 0.32f);
+
+            Transform tray = Kit.Node(ShellTrayName, partsFrame);
+
+            // Backplate spans the whole side-window opening and meets the shell's inner top/bottom/front/rear walls
+            // (measured shell AABB in frame coords: x -0.830..0.344, y -0.714..0.514), so the tray is bolted into
+            // the chassis rather than hovering as a loose slab inside the cavity.
+            const float xMin = -0.825f, xMax = 0.340f, yMin = -0.700f, yMax = 0.510f, plateThickness = 0.026f;
+            float cx = (xMin + xMax) * 0.5f;
+            float cy = (yMin + yMax) * 0.5f;
+            Kit.Box(tray, "Tray Plate", new Vector3(cx, cy, TraySurfaceZ - plateThickness * 0.5f),
+                new Vector3(xMax - xMin, yMax - yMin, plateThickness), trayMat);
+
+            // Four stamped brackets tie the tray back to the chassis rear wall (frame z = -0.19), removing the
+            // visible air gap between the motherboard assembly and the rear panel.
+            float[] bx = { xMin + 0.045f, xMax - 0.045f };
+            float[] by = { yMin + 0.045f, yMax - 0.045f };
+            for (int i = 0; i < bx.Length; i++)
+            {
+                for (int j = 0; j < by.Length; j++)
+                {
+                    Kit.Box(tray, "Tray Chassis Bracket " + i + "-" + j,
+                        new Vector3(bx[i], by[j], (TraySurfaceZ - 0.19f) * 0.5f),
+                        new Vector3(0.055f, 0.055f, 0.110f), lipMat);
+                }
+            }
+
+            // Raised lip so the plate reads as a stamped steel tray instead of a flat card.
+            const float lipW = 0.030f, lipT = 0.016f;
+            float lipZ = TraySurfaceZ + lipT * 0.5f - 0.006f;
+            Kit.Box(tray, "Tray Lip Top", new Vector3(cx, yMax - lipW * 0.5f, lipZ), new Vector3(xMax - xMin, lipW, lipT), lipMat);
+            Kit.Box(tray, "Tray Lip Bottom", new Vector3(cx, yMin + lipW * 0.5f, lipZ), new Vector3(xMax - xMin, lipW, lipT), lipMat);
+            Kit.Box(tray, "Tray Lip Front", new Vector3(xMin + lipW * 0.5f, cy, lipZ), new Vector3(lipW, yMax - yMin, lipT), lipMat);
+            Kit.Box(tray, "Tray Lip Rear", new Vector3(xMax - lipW * 0.5f, cy, lipZ), new Vector3(lipW, yMax - yMin, lipT), lipMat);
+
+            // ATX standoff grid, same columns / rows the bay markers and mounting screws use.
+            float[] cols = { 0.262f, 0.006f, -0.272f };
+            float[] rows = { 0.320f, 0.008f, -0.305f };
+            for (int c = 0; c < cols.Length; c++)
+            {
+                for (int r = 0; r < rows.Length; r++)
+                {
+                    Kit.Cylinder(tray, "Standoff " + c + "-" + r, new Vector3(cols[c], rows[r], TraySurfaceZ + 0.006f),
+                        new Vector3(0.040f, 0.008f, 0.040f), brassMat, new Vector3(90f, 0f, 0f), true);
+                }
+            }
+
+            // Cable grommets between the board edge and the front of the chassis.
+            Kit.Torus(tray, "Cable Grommet Upper", new Vector3(-0.385f, 0.155f, TraySurfaceZ + 0.002f), 0.042f, 0.011f, rubberMat, null, 32, 6);
+            Kit.Torus(tray, "Cable Grommet Lower", new Vector3(-0.385f, -0.155f, TraySurfaceZ + 0.002f), 0.042f, 0.011f, rubberMat, null, 32, 6);
+
+            // PSU bay shelf / shroud: the real chassis bottom sits at y = -0.64..-0.65, so the power supply rests on
+            // this shelf (top y = -0.640) instead of hovering above an empty dark chamber.
+            Kit.Box(tray, "PSU Bay Shelf", new Vector3(0.152f, -0.648f, 0.078f),
+                new Vector3(0.295f, 0.016f, 0.315f), lipMat);
+            Kit.Box(tray, "PSU Bay Shroud Front", new Vector3(0.152f, -0.620f, 0.232f),
+                new Vector3(0.295f, 0.044f, 0.010f), trayMat);
+            Kit.Box(tray, "PSU Bay Shroud Side", new Vector3(0.006f, -0.620f, 0.078f),
+                new Vector3(0.010f, 0.044f, 0.315f), trayMat);
+
+            // GPU anti-sag support rail under the outer edge of the graphics card, carried by a post to the floor so
+            // the long card no longer cantilevers visibly in mid-air.
+            Kit.Box(tray, "GPU Support Rail", new Vector3(0.040f, -0.174f, 0.205f),
+                new Vector3(0.500f, 0.012f, 0.022f), lipMat);
+            Kit.Box(tray, "GPU Support Post", new Vector3(0.260f, -0.411f, 0.205f),
+                new Vector3(0.022f, 0.474f, 0.022f), brassMat);
+
+            // The baked tray lettering was authored to float just above the old surface; re-seat it on the new plate.
+            Transform etch = partsFrame.Find("Tray Etching");
+            if (etch != null) etch.localPosition = new Vector3(0f, 0.372f, TraySurfaceZ + 0.006f);
+        }
+
+        private void Start()
+        {
+            // Only the external shell leaves the hardware without a tray; the procedural rig ships its own.
+            if (HasSidePanel || transform.Find("External Case Shell") != null) BuildShellTray();
+        }
+
         /// <summary>Wires the removable glass side panel of the real chassis: its mount transform plus the reticle-focus anchor.</summary>
         private void BindSidePanel(GameObject shell)
         {
@@ -500,8 +598,8 @@ namespace Starforge
             Vector3 euler = Vector3.zero;
             // Frame-local placement measured against the real Thermalright A70 shell that now wraps the build:
             // tray surface (standoff pads) at z = -0.097, standoff grid columns x = {+0.27, +0.01, -0.26} and rows
-            // y = {+0.285, +0.008, -0.27}; board front face at z = 0.0066; interior floor at y = -0.62;
-            // glass inner face at z = 0.36; rear expansion-slot wall at x ~ +0.28. +X = case rear, -X = front, +Y = up.
+            // y = {+0.285, +0.008, -0.27}; board front face at z = 0.0066; PSU bay shelf top at y = -0.640;
+            // glass inner face at z = 0.30; rear expansion-slot wall at x ~ +0.28. +X = case rear, -X = front, +Y = up.
             switch (cat)
             {
                 case PartCategory.Motherboard:
@@ -510,14 +608,16 @@ namespace Starforge
                     scale = 0.64f; pos = new Vector3(0.005f, 0.008f, -0.044f); break;
                 case PartCategory.CPU:
                     // LGA1700 socket: 3D ILM frame at board-local (-0.017, +0.200) * 0.64 + board origin.
-                    scale = 0.105f; pos = new Vector3(-0.006f, 0.136f, 0.0095f); break;
+                    // The i9 package is thicker in raw units, so its root sits 1 mm closer to the board to keep
+                    // the heat-spreader underside flush with the socket face (z = 0.007).
+                    scale = 0.105f; pos = new Vector3(-0.006f, 0.136f, tier == 2 ? 0.0085f : 0.0095f); break;
                 case PartCategory.GPU:
                     // Primary PCIe x16 slot centreline measured off the board render: y = -0.057. The model's PCB
                     // sits 0.054 above the card's bounding-box centre, so the root drops to y = -0.111 to seat the
                     // fingers in the slot. The PCB's finger edge sits at board face (z = 0.007) and the card rises
                     // 0.245 toward the glass, stopping 0.107 short of the side glass (z = 0.36); the rear bracket
                     // (x = 0.292) lines up with the chassis expansion-slot wall.
-                    scale = 0.40f; pos = new Vector3(0.032f, -0.111f, 0.130f); euler = new Vector3(0f, 0f, 180f); break;
+                    scale = 0.40f; pos = new Vector3(0.032f, -0.111f, 0.129f); euler = new Vector3(0f, 0f, 180f); break;
                 case PartCategory.RAM:
                     // DIMM A2 slot (x = -0.155); the stick is scaled to the 0.250 slot length so it seats flush in the
                     // connector. Gold fingers at the board face, heat spreader reaching toward the glass, long axis
@@ -527,14 +627,14 @@ namespace Starforge
                     // Cold plate on the CPU package, fin stack / fan stacking away from the board toward the glass.
                     scale = 0.24f; pos = new Vector3(-0.006f, 0.136f, 0.100f); break;
                 case PartCategory.PSU:
-                    // Stands on the chamber floor (y = -0.62), flipped fan-down over the floor vents, AC inlet facing
-                    // the rear (x = 0.284, flush with the rear wall), modular panel facing the case front.
-                    scale = 0.145f; pos = new Vector3(0.149f, -0.546f, 0.072f); euler = new Vector3(180f, 90f, 0f); break;
+                    // Stands on the PSU bay shelf (top y = -0.640), flipped fan-down over the floor vents, AC inlet
+                    // facing the rear (x = 0.284, flush with the rear wall), modular panel facing the case front.
+                    scale = 0.145f; pos = new Vector3(0.149f, -0.570f, 0.072f); euler = new Vector3(180f, 90f, 0f); break;
                 default:
                     // M.2 2280: flat on the board between the CPU socket and the first PCIe slot.
                     // The 1TB model is authored shorter in raw units, so normalise it to the same 2280 footprint.
                     scale = tier == 0 ? 0.086f * (1.567f / 0.912f) : 0.086f;
-                    pos = new Vector3(-0.005f, -0.025f, 0.0085f); euler = Vector3.zero; break;
+                    pos = new Vector3(-0.005f, -0.025f, 0.0065f); euler = Vector3.zero; break;
             }
             root.localPosition = pos;
             root.localRotation = Quaternion.Euler(euler);
@@ -650,11 +750,11 @@ namespace Starforge
             {
                 case PartCategory.Motherboard: local = new Vector3(0.005f, 0.008f, -0.044f); break;
                 case PartCategory.CPU: local = new Vector3(-0.006f, 0.136f, 0.0095f); break;
-                case PartCategory.GPU: local = new Vector3(0.032f, -0.111f, 0.130f); break;
+                case PartCategory.GPU: local = new Vector3(0.032f, -0.111f, 0.129f); break;
                 case PartCategory.RAM: local = new Vector3(-0.155f, 0.111f, 0.045f); break;
                 case PartCategory.Cooler: local = new Vector3(-0.006f, 0.136f, 0.100f); break;
-                case PartCategory.PSU: local = new Vector3(0.149f, -0.546f, 0.072f); break;
-                default: local = new Vector3(-0.005f, -0.025f, 0.0085f); break;
+                case PartCategory.PSU: local = new Vector3(0.149f, -0.570f, 0.072f); break;
+                default: local = new Vector3(-0.005f, -0.025f, 0.0065f); break;
             }
             return partsFrame.TransformPoint(local);
         }

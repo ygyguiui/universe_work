@@ -25,6 +25,10 @@ namespace Starforge
         private const int ClipCacheCap = 24;
         private const int MaxSpeechChars = 220;
         private const float SpeechThreshold = 0.012f;
+        /// <summary>Raw capture peak below which the clip is treated as "mic is deaf". Weak built-in mics (Realtek at
+        /// full Windows volume can record speech around -35 dBFS = 0.018 peak) still transcribe fine after
+        /// NormalizeSegment, so only near-silence is rejected here.</summary>
+        private const float SilenceGate = 0.006f;
 
         private class TranscribeReply
         {
@@ -263,7 +267,8 @@ namespace Starforge
                 ReportFailure("未检测到麦克风，请用快捷问题或文字输入", 3.0f);
                 yield break;
             }
-            micDevice = Microphone.devices[0];
+            micDevice = PickMicrophoneDevice(Microphone.devices);
+            Debug.Log("[Voice] 录音设备列表: " + string.Join(" | ", Microphone.devices) + " → 选用: " + micDevice);
             recordClip = Microphone.Start(micDevice, false, MaxRecordSeconds, SampleRate);
             if (recordClip == null)
             {
@@ -326,7 +331,25 @@ namespace Starforge
                 ReportFailure("没有听清，请靠近麦克风再试一次", 2.5f);
                 return;
             }
+            float rawPeak = PeakOf(samples, channels, speechEnd);
+            if (rawPeak < SilenceGate)
+            {
+                // Noise-floor level input: uploading it only makes Whisper hallucinate on noise, so tell the
+                // player to check the mic instead. The clip is still saved for diagnosis.
+                byte[] quietWav = EncodeWav(samples, channels, actualRate, speechEnd);
+                Debug.LogWarning("[Voice] 麦克风几乎没有声音: 设备=" + micDevice + " 峰值=" + rawPeak.ToString("0.0000") +
+                                 " 录音=" + DumpDebugWav(quietWav));
+                PushUi();
+                ReportFailure("麦克风几乎没有声音，请检查系统输入设备或音量", 3.0f);
+                return;
+            }
+            float gain = NormalizeSegment(samples, channels, speechEnd, 0.8f);
+            Debug.Log("[Voice] 录音完成: 设备=" + micDevice + " 时长=" + elapsed.ToString("0.00") + "s 有效语音=" +
+                      speechSeconds.ToString("0.00") + "s 峰值=" + rawPeak.ToString("0.0000") + " 增益=" + gain.ToString("0.0") +
+                      " 采样率=" + actualRate + " 声道=" + channels);
             byte[] wav = EncodeWav(samples, channels, actualRate, speechEnd);
+            string lastWav = DumpDebugWav(wav);
+            Debug.Log("[Voice] 最近一次录音已保存: " + lastWav);
             transcribing = true;
             if (bubbleFlow && ui != null) ui.SetVoiceBubbleStatus("正在识别语音…");
             else if (ui != null) ui.ClearVoiceFlash();
@@ -361,7 +384,13 @@ namespace Starforge
                     {
                         failure = "语音识别返回格式异常，请重试或用文字输入";
                     }
-                    if (failure == null && string.IsNullOrEmpty(said)) failure = "没有听清你说的话，请再试一次";
+                    if (failure == null && string.IsNullOrEmpty(said))
+                    {
+                        // Keep the exact clip that the backend rejected as "no speech" so the capture side can be checked.
+                        string dump = DumpDebugWav(wav);
+                        Debug.LogWarning("[Voice] 识别结果为空，已把录音另存为: " + dump + "（可直接用播放器听，或发给后端排查）");
+                        failure = "没有听清你说的话，请再试一次";
+                    }
                 }
                 else if (code == 503)
                 {
@@ -398,6 +427,81 @@ namespace Starforge
                 ui.FlashVoiceStatus("识别：" + said, 2.0f);
             }
             app.SubmitAssistantQuestion(said);
+        }
+
+        /// <summary>
+        /// Picks the real microphone instead of whatever the OS lists first. On Windows the capture list can start with
+        /// virtual / loopback endpoints (Nahimic mirroring, NVIDIA Virtual Audio, Stereo Mix); recording those yields the
+        /// game's own sound, which passes the energy check but transcribes to an empty string.
+        /// </summary>
+        private static string PickMicrophoneDevice(string[] devices)
+        {
+            if (devices == null || devices.Length == 0) return null;
+            string[] virtualHints =
+            {
+                "stereo mix", "立体声混音", "virtual", "虚拟", "nahimic", "mirror", "loopback", "wave out", "what u hear"
+            };
+            for (int i = 0; i < devices.Length; i++)
+            {
+                string name = devices[i] ?? string.Empty;
+                string lower = name.ToLowerInvariant();
+                bool isVirtual = false;
+                for (int h = 0; h < virtualHints.Length; h++)
+                {
+                    if (lower.Contains(virtualHints[h])) { isVirtual = true; break; }
+                }
+                if (!isVirtual) return name;
+            }
+            return devices[0];
+        }
+
+        private static float PeakOf(float[] samples, int channels, int frames)
+        {
+            float peak = 0f;
+            int count = Mathf.Min(frames, samples.Length / Mathf.Max(1, channels));
+            for (int f = 0; f < count; f++)
+            {
+                int baseIdx = f * channels;
+                for (int c = 0; c < channels; c++)
+                {
+                    float v = Mathf.Abs(samples[baseIdx + c]);
+                    if (v > peak) peak = v;
+                }
+            }
+            return peak;
+        }
+
+        /// <summary>
+        /// Scales the speech part of the clip so its peak reaches <paramref name="targetPeak"/> (capped at +24 dB).
+        /// Quiet laptop / headset microphones otherwise reach Whisper as near-silence and come back as empty text.
+        /// </summary>
+        private static float NormalizeSegment(float[] samples, int channels, int frames, float targetPeak)
+        {
+            float peak = PeakOf(samples, channels, frames);
+            if (peak < 0.0005f) return 1f;
+            float gain = Mathf.Clamp(targetPeak / peak, 1f, 16f);
+            if (gain <= 1.001f) return 1f;
+            int count = Mathf.Min(frames, samples.Length / Mathf.Max(1, channels));
+            for (int f = 0; f < count; f++)
+            {
+                int baseIdx = f * channels;
+                for (int c = 0; c < channels; c++) samples[baseIdx + c] = Mathf.Clamp(samples[baseIdx + c] * gain, -1f, 1f);
+            }
+            return gain;
+        }
+
+        private static string DumpDebugWav(byte[] wav)
+        {
+            try
+            {
+                string path = System.IO.Path.Combine(Application.persistentDataPath, "voice_debug.wav");
+                System.IO.File.WriteAllBytes(path, wav);
+                return path;
+            }
+            catch (Exception)
+            {
+                return "(保存失败)";
+            }
         }
 
         private static int FindSpeechEnd(float[] samples, int channels, int frames, int rate)

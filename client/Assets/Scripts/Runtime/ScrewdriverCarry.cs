@@ -17,7 +17,12 @@ namespace Starforge
         private bool promptShown;
 
         private static readonly Vector3 DesktopGrip = new Vector3(0.178f, -0.132f, 0.475f);
-        private static readonly Vector3 VrGrip = new Vector3(0.015f, 0.015f, 0.045f);
+        // Hand-root local grip point. The prosthetic arm root sits at the ELBOW end of the rig (its wrist is at local
+        // z = -0.385 and the fingers reach to about -0.55), so a tool has to be addressed in palm space, around
+        // z = -0.452. Placing it next to the root origin put the screwdriver ~0.43 m behind the controller.
+        private static readonly Vector3 VrGrip = new Vector3(0.010f, 0.0f, -0.452f);
+        // How far along the pointing axis the handle origin sits ahead of the palm so the fist closes around the grip.
+        private const float VrGripForward = 0.035f;
 
         public bool HasTool { get { return tool != null; } }
 
@@ -133,7 +138,7 @@ namespace Starforge
                 if (aim.sqrMagnitude < 1e-5f) aim = pointAxis;
                 aim.Normalize();
                 Vector3 up = cam != null ? cam.transform.up : Vector3.up;
-                tool.position = gripWorld + aim * push;
+                tool.position = gripWorld + aim * (VrGripForward + push);
                 tool.rotation = Quaternion.LookRotation(aim, up) * Quaternion.Euler(0f, 0f, twist);
             }
         }

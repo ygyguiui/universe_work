@@ -32,6 +32,13 @@ MAX_ASR_SECONDS = 30.0
 MIN_ASR_SECONDS = 0.2
 TTS_CACHE_KEEP = 200
 
+# Bias prompt for Mandarin ASR: keeps the transcript in simplified characters and seeds the
+# hardware vocabulary so short one-line questions ("内存怎么装") are not guessed away.
+ASR_ZH_PROMPT = (
+    "以下是普通话的装机问答，使用简体中文。涉及硬件名词：CPU、显卡、内存、主板、机箱、"
+    "散热器、电源、硬盘、固态硬盘、IO 挡板、螺丝、硅脂、卡扣、插槽、铜柱、供电线、开机。"
+)
+
 _tts_lock = threading.Lock()
 _asr_lock = threading.Lock()
 _asr_model = None
@@ -193,6 +200,47 @@ def _resolve_model_dir() -> str | None:
     return str(path)
 
 
+def _enable_cuda_dll_dirs() -> None:
+    """Register the pip-installed NVIDIA runtime DLL folders (cublas/cudnn) for ctranslate2.
+
+    ctranslate2 loads cublas64_12.dll / cudnn*.dll lazily at the first CUDA inference. The pip wheels
+    nvidia-cublas-cu12 and nvidia-cudnn-cu12 drop them under site-packages/nvidia/*/bin, which is not
+    on the Windows DLL search path by default, so add it here (Python 3.8+ ignores PATH for DLL deps).
+    """
+    if os.name != "nt":
+        return
+    try:
+        import site
+        import sys
+
+        roots = list(site.getsitepackages())
+        user_site = site.getusersitepackages()
+        if user_site:
+            roots.append(user_site)
+        roots.append(os.path.join(sys.prefix, "Lib", "site-packages"))
+        added = []
+        for root in dict.fromkeys(roots):
+            nvidia_dir = os.path.join(root, "nvidia")
+            if not os.path.isdir(nvidia_dir):
+                continue
+            for pkg in os.listdir(nvidia_dir):
+                bin_dir = os.path.join(nvidia_dir, pkg, "bin")
+                if os.path.isdir(bin_dir) and bin_dir not in added:
+                    added.append(bin_dir)
+                    try:
+                        os.add_dll_directory(bin_dir)
+                    except OSError:
+                        logger.debug("add_dll_directory failed: %s", bin_dir)
+                    os.environ["PATH"] = bin_dir + os.pathsep + os.environ.get("PATH", "")
+        if not added:
+            logger.warning(
+                "CUDA requested but no nvidia/*/bin DLL folders found; "
+                "install nvidia-cublas-cu12 and nvidia-cudnn-cu12 into the server venv"
+            )
+    except Exception as exc:  # noqa: BLE001 - never block ASR startup on DLL path probing
+        logger.debug("CUDA DLL dir setup skipped: %s", exc)
+
+
 def _get_asr_model():
     global _asr_model
     if _asr_model is not None:
@@ -204,15 +252,26 @@ def _get_asr_model():
     except Exception as exc:  # noqa: BLE001
         raise VoiceUnavailable(asr_install_hint() + "（导入失败：" + str(exc)[:120] + "）") from exc
     settings = get_settings()
+    device = (settings.asr_device or "cpu").strip()
+    if device.lower().startswith("cuda"):
+        _enable_cuda_dll_dirs()
     kwargs: dict = {
-        "device": (settings.asr_device or "cpu").strip(),
+        "device": device,
         "compute_type": (settings.asr_compute_type or "int8").strip(),
     }
     model_dir = _resolve_model_dir()
     if model_dir:
         kwargs["download_root"] = model_dir
+    # ASR_MODEL may also point at a local converted model folder (e.g. "data/whisper/large-v3-turbo"),
+    # which lets a downloaded model be used offline without any Hugging Face hub round-trip.
+    model_name = (settings.asr_model or "small").strip()
+    local_model = Path(model_name)
+    if not local_model.is_absolute():
+        local_model = BASE_DIR / local_model
+    if local_model.is_dir() and (local_model / "model.bin").exists():
+        model_name = str(local_model)
     try:
-        _asr_model = WhisperModel((settings.asr_model or "small").strip(), **kwargs)
+        _asr_model = WhisperModel(model_name, **kwargs)
     except Exception as exc:  # noqa: BLE001
         raise VoiceUnavailable(
             "语音识别模型加载失败（首次使用需要联网下载模型；国内网络可设置 HF_ENDPOINT=https://hf-mirror.com 或手动下载到 ASR_MODEL_DIR）："
@@ -260,6 +319,14 @@ def _validate_wav(data: bytes) -> float:
     return duration
 
 
+def _polish_zh_text(text: str) -> str:
+    """Half-width punctuation and trailing full stops read oddly in the chat bubble."""
+    if not text:
+        return text
+    out = text.replace(",", "，").replace("?", "？").replace("!", "！").replace(":", "：")
+    return out.rstrip("。").strip()
+
+
 def transcribe_wav_bytes(data: bytes, language: str | None = None) -> tuple[str, str, int]:
     """Return ``(text, language, duration_ms)`` for a WAV clip."""
     duration = _validate_wav(data)
@@ -272,14 +339,25 @@ def transcribe_wav_bytes(data: bytes, language: str | None = None) -> tuple[str,
                 tmp.write(data)
                 tmp_path = tmp.name
             lang = (language or settings.asr_language or "").strip() or None
+            is_zh = (lang or "").lower().startswith("zh")
+            # Whisper's multilingual models drift to traditional characters on zh without a hint;
+            # the prompt also carries the domain vocabulary so short questions keep their nouns.
+            prompt = ASR_ZH_PROMPT if is_zh else None
+            hotwords = (settings.asr_hotwords or "").strip() if is_zh else ""
             segments, info = model.transcribe(
                 tmp_path,
                 language=lang,
-                beam_size=1,
+                beam_size=max(1, int(settings.asr_beam_size or 1)),
                 vad_filter=True,
                 condition_on_previous_text=False,
+                initial_prompt=prompt,
+                hotwords=hotwords or None,
+                # Keep short clips intact: the default 2 s silence cut can swallow a whole one-line question.
+                vad_parameters={"min_silence_duration_ms": 300},
             )
             text = "".join(segment.text for segment in segments).strip()
+            if (lang or "").lower().startswith("zh"):
+                text = _polish_zh_text(text)
             detected = getattr(info, "language", None) or (lang or "")
             info_duration = getattr(info, "duration", None)
             duration_ms = int(round(float(info_duration if info_duration else duration) * 1000))

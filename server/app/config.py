@@ -70,6 +70,12 @@ class Settings(BaseSettings):
     asr_language: str = "zh"
     asr_device: str = "cpu"
     asr_compute_type: str = "int8"
+    # Beam width for decoding. 1 = greedy (fastest, most error-prone on short clips);
+    # 5 costs ~0.3s more on CPU and noticeably reduces homophone slips.
+    asr_beam_size: int = 5
+    # Domain vocabulary bias for Chinese ASR (逗号/顿号分隔）。faster-whisper 的 hotwords 会直接参与解码，
+    # 比 initial_prompt 更能把同音词拉回装机领域用语。
+    asr_hotwords: str = ""
 
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),

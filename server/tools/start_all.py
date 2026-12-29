@@ -197,7 +197,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="一键启动 Ollama + 后端")
     parser.add_argument("--dry-run", action="store_true", help="只打印计划，不执行")
     parser.add_argument("--skip-probe", action="store_true", help="跳过推理自检（省 5–20 秒）")
-    parser.add_argument("--host", default=os.environ.get("APP_HOST", "127.0.0.1"))
+    parser.add_argument("--host", default=os.environ.get("APP_HOST", "0.0.0.0"))
     parser.add_argument("--port", default=os.environ.get("APP_PORT", "8000"))
     parser.add_argument("--wait", type=int, default=60, help="等 Ollama 就绪的秒数")
     args = parser.parse_args()
