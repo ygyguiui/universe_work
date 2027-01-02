@@ -32,20 +32,31 @@ namespace Starforge
         private HandModel leftModel;
         private Transform hudRoot;
         private Canvas hudCanvas;
+        // Fixed workshop wall board: the persistent HUD panels live on the big front-window glass behind the workbenches.
+        private Transform glassBoardRoot;
+        private Canvas glassBoardCanvas;
         private Transform chatAnchor;
         private Canvas chatCanvas;
         private Canvas voiceBubbleCanvas;
 
-        // Controller ray pointer used to click world-space UI (chat panel, quick questions, shop, result).
-        private Transform vrPointerLine;
-        private Transform vrPointerDot;
-        private Renderer vrPointerLineRenderer;
-        private Renderer vrPointerDotRenderer;
+        // Controller ray pointers used to click world-space UI and pick world targets. Both hands carry one identical
+        // laser so the player can aim / select with the left controller exactly like the right one.
+        private sealed class HandPointer
+        {
+            public Transform line;
+            public Transform dot;
+            public Renderer lineRenderer;
+            public Renderer dotRenderer;
+            public GameObject hoveredUi;
+            public Vector3 worldHit;
+            public bool worldLocked;
+        }
+
+        private HandPointer leftPointer;
+        private HandPointer rightPointer;
         private Material vrPointerMat;
         private Material vrPointerHoverMat;
         private Material vrPointerFocusMat;
-        private GameObject hoveredUi;
-        private Vector3 pointerWorldHit;
         private readonly List<RaycastResult> uiRaycastBuffer = new List<RaycastResult>();
 
         // Last tracked controller poses in world space (origin + snap yaw * tracking-space pose).
@@ -61,6 +72,7 @@ namespace Starforge
         private float snapYaw;
         private bool snapLatch;
         private bool prevTrigger;
+        private bool prevLeftTrigger;
         private bool prevGrip;
         private bool prevPrimary;
         private bool prevSecondary;
@@ -83,6 +95,15 @@ namespace Starforge
         private const float HudWorldScale = 0.00115f;
         private const float HudDesignW = 1600f;
         private const float HudDesignH = 900f;
+        // Persistent HUD panels are pinned, enlarged, to the studio's front window glass (z = 4.53, glass face 4.52):
+        // 1600x900 design grid x 0.0025 = 4.0 m x 2.25 m board floating 12 cm in front of the glass, facing the spawn.
+        private const float GlassBoardScale = 0.0025f;
+        private static readonly Vector3 GlassBoardPosition = new Vector3(0f, 2.18f, 4.40f);
+        private static readonly Quaternion GlassBoardRotation = Quaternion.Euler(-4f, 0f, 0f);
+        // Vertical eye-height calibration for the headset (one-off, see LateUpdate).
+        private float vrHeightBias;
+        private bool vrHeightCalibrated;
+        private float vrCalibrateTimer;
         // Chat panel: 1000 px wide canvas -> 0.52 m (≈0.5 m × 0.35 m body).
         private const float ChatWorldScale = 0.00052f;
         private const float ChatCanvasW = 1000f;
@@ -145,6 +166,7 @@ namespace Starforge
             SpawnHands();
             if (screwdriverCarry != null) screwdriverCarry.AttachToVrHand(rightHandRoot);
             SetupWorldSpaceHud();
+            SetupGlassBoard();
             SetupChatCanvas();
             CreateVrPointer();
             if (app != null && app.Ui != null) app.Ui.SetVrPresentation(true);
@@ -235,6 +257,46 @@ namespace Starforge
         }
 
         /// <summary>
+        /// VR: moves the persistent info panels (brand, objective, step card, build manifest, AI chip, control legend)
+        /// off the camera-following HUD onto a dedicated world-space canvas pinned to the workshop's front window glass.
+        /// </summary>
+        private void SetupGlassBoard()
+        {
+            if (app == null || app.Ui == null || cam == null || glassBoardRoot != null) return;
+            var go = new GameObject("VR Glass Board // Workshop Window", typeof(RectTransform), typeof(Canvas));
+            go.layer = 5;
+            glassBoardCanvas = go.GetComponent<Canvas>();
+            glassBoardCanvas.renderMode = RenderMode.WorldSpace;
+            glassBoardCanvas.worldCamera = cam;
+            glassBoardCanvas.sortingOrder = 99;
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(HudDesignW, HudDesignH);
+            rt.localScale = Vector3.one * GlassBoardScale;
+            rt.position = GlassBoardPosition;
+            rt.rotation = GlassBoardRotation;
+            glassBoardRoot = rt;
+            app.Ui.MoveInfoPanelsTo(rt);
+        }
+
+        /// <summary>
+        /// The panel board is a fixture of the workshop window: it stays bolted to the front glass in every room and
+        /// never follows the player. Outside the studio there is no window in front of the camera, so the board simply
+        /// stays parked in the workshop and is switched off instead of dragging along with the view.
+        /// </summary>
+        private void UpdateGlassBoard()
+        {
+            if (glassBoardRoot == null) return;
+            bool inStudio = app == null || app.CurrentRoom == "studio";
+            if (glassBoardCanvas != null)
+                glassBoardCanvas.enabled = inStudio && (app == null || app.Ui == null || app.Ui.HudVisible);
+            glassBoardRoot.position = GlassBoardPosition;
+            glassBoardRoot.rotation = GlassBoardRotation;
+            glassBoardRoot.localScale = Vector3.one * GlassBoardScale;
+        }
+
+        /// <summary>
         /// PRD FR-30: in VR the chat panel is its own 0.5×0.35 m world-space board floating on the player's left-hand
         /// side (roughly 0.4 m left, 0.5 m forward, tilted 15° up), instead of the desktop full-screen modal.
         /// </summary>
@@ -307,48 +369,59 @@ namespace Starforge
 
         private void CreateVrPointer()
         {
-            if (vrPointerLine != null || cam == null) return;
+            if (rightPointer != null || cam == null) return;
             vrPointerMat = Kit.Solid("vr_pointer", new Color(0.16f, 0.86f, 1f), 0.1f, 0.4f, new Color(0.16f, 0.86f, 1f), 1.8f);
             vrPointerHoverMat = Kit.Solid("vr_pointer_hover", new Color(1f, 0.62f, 0.30f), 0.1f, 0.4f, new Color(1f, 0.62f, 0.30f), 2.2f);
             vrPointerFocusMat = Kit.Solid("vr_pointer_focus", new Color(0.42f, 1f, 0.58f), 0.1f, 0.4f, new Color(0.42f, 1f, 0.58f), 2.2f);
+            rightPointer = CreateHandPointer("VR Pointer // Right");
+            leftPointer = CreateHandPointer("VR Pointer // Left");
+        }
+
+        private HandPointer CreateHandPointer(string label)
+        {
+            var hp = new HandPointer();
 
             GameObject line = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            line.name = "VR Pointer // Ray";
+            line.name = label + " Ray";
             line.layer = 5;
             Collider lineCol = line.GetComponent<Collider>();
             if (lineCol != null) Destroy(lineCol);
-            vrPointerLine = line.transform;
-            vrPointerLineRenderer = line.GetComponent<Renderer>();
-            vrPointerLineRenderer.sharedMaterial = vrPointerMat;
-            vrPointerLineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            vrPointerLineRenderer.receiveShadows = false;
+            hp.line = line.transform;
+            hp.lineRenderer = line.GetComponent<Renderer>();
+            hp.lineRenderer.sharedMaterial = vrPointerMat;
+            hp.lineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            hp.lineRenderer.receiveShadows = false;
 
             GameObject dot = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            dot.name = "VR Pointer // Dot";
+            dot.name = label + " Dot";
             dot.layer = 5;
             Collider dotCol = dot.GetComponent<Collider>();
             if (dotCol != null) Destroy(dotCol);
-            vrPointerDot = dot.transform;
-            vrPointerDotRenderer = dot.GetComponent<Renderer>();
-            vrPointerDotRenderer.sharedMaterial = vrPointerMat;
-            vrPointerDotRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            vrPointerDotRenderer.receiveShadows = false;
+            hp.dot = dot.transform;
+            hp.dotRenderer = dot.GetComponent<Renderer>();
+            hp.dotRenderer.sharedMaterial = vrPointerMat;
+            hp.dotRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            hp.dotRenderer.receiveShadows = false;
 
-            vrPointerLine.gameObject.SetActive(false);
-            vrPointerDot.gameObject.SetActive(false);
+            hp.line.gameObject.SetActive(false);
+            hp.dot.gameObject.SetActive(false);
+            return hp;
         }
 
-        private bool TryGetPointerRay(out Ray ray)
+        private bool TryGetPointerRay(bool left, out Ray ray)
         {
-            if (rightControllerTracked)
+            if (left)
+            {
+                if (leftControllerTracked)
+                {
+                    ray = new Ray(leftControllerPos, leftControllerRot * Vector3.forward);
+                    return true;
+                }
+            }
+            else if (rightControllerTracked)
             {
                 // Controller +Z is the pointing axis (see UpdateHandPose).
                 ray = new Ray(rightControllerPos, rightControllerRot * Vector3.forward);
-                return true;
-            }
-            if (leftControllerTracked)
-            {
-                ray = new Ray(leftControllerPos, leftControllerRot * Vector3.forward);
                 return true;
             }
             ray = default(Ray);
@@ -399,83 +472,118 @@ namespace Starforge
 
         private void UpdateVrPointer()
         {
-            if (vrPointerLine == null || cam == null) return;
+            if (rightPointer == null || cam == null) return;
+            UpdateHandPointer(leftPointer, true);
+            UpdateHandPointer(rightPointer, false);
+        }
+
+        private void UpdateHandPointer(HandPointer hp, bool left)
+        {
+            if (hp == null || hp.line == null) return;
             Ray ray;
-            if (!TryGetPointerRay(out ray))
+            if (!TryGetPointerRay(left, out ray))
             {
-                hoveredUi = null;
-                if (vrPointerLine.gameObject.activeSelf) vrPointerLine.gameObject.SetActive(false);
-                if (vrPointerDot != null && vrPointerDot.gameObject.activeSelf) vrPointerDot.gameObject.SetActive(false);
+                hp.hoveredUi = null;
+                hp.worldLocked = false;
+                if (hp.line.gameObject.activeSelf) hp.line.gameObject.SetActive(false);
+                if (hp.dot != null && hp.dot.gameObject.activeSelf) hp.dot.gameObject.SetActive(false);
                 return;
             }
-            hoveredUi = null;
+            hp.hoveredUi = null;
+            hp.worldLocked = false;
             float bestDist = float.MaxValue;
             Vector3 bestPoint = ray.GetPoint(PointerMaxDistance);
             float dist; Vector3 point; GameObject handler;
             if (ProbeUiCanvas(hudCanvas, ray, out dist, out point, out handler) && dist < bestDist)
             {
-                bestDist = dist; bestPoint = point; hoveredUi = handler;
+                bestDist = dist; bestPoint = point; hp.hoveredUi = handler;
             }
             GameUI gameUi = app != null ? app.Ui : null;
             if (gameUi != null && ProbeUiCanvas(gameUi.ChatCanvas, ray, out dist, out point, out handler) && dist < bestDist)
             {
-                bestDist = dist; bestPoint = point; hoveredUi = handler;
+                bestDist = dist; bestPoint = point; hp.hoveredUi = handler;
             }
             // No UI under the ray: if the controller ray is resting on a world interactable (part, screw, cable,
-            // power key, kiosk…) terminate the laser there so pointing feels locked on.
-            bool worldFocus = false;
-            if (hoveredUi == null && app != null && app.FocusTarget != null)
+            // power key, kiosk…) terminate the laser there so pointing feels locked on. With two lasers only the hand
+            // that actually won the world focus locks onto the target; the other hand stays a free beam so both dots
+            // never snap to the same point while one hand is just idling in the air.
+            if (hp.hoveredUi == null && app != null && app.FocusTarget != null)
             {
                 Vector3 fp = app.FocusTarget.FocusPoint;
-                float fd = Vector3.Distance(ray.origin, fp);
+                Vector3 to = fp - ray.origin;
+                float fd = to.magnitude;
                 if (fd > 0.05f && fd <= PointerMaxDistance + 1.2f)
                 {
-                    bestPoint = fp;
-                    worldFocus = true;
+                    float allowed = Mathf.Max(1f, app.FocusTarget.focusAngle);
+                    float norm = Vector3.Angle(ray.direction, to / fd) / allowed;
+                    Ray otherRay;
+                    bool otherBeats = false;
+                    if (norm <= 1f && TryGetPointerRay(!left, out otherRay))
+                    {
+                        Vector3 oto = fp - otherRay.origin;
+                        float ofd = oto.magnitude;
+                        if (ofd > 0.05f && ofd <= PointerMaxDistance + 1.2f)
+                        {
+                            float onorm = Vector3.Angle(otherRay.direction, oto / ofd) / allowed;
+                            otherBeats = onorm < norm;
+                        }
+                    }
+                    if (norm <= 1f && !otherBeats)
+                    {
+                        bestPoint = fp;
+                        hp.worldLocked = true;
+                    }
                 }
             }
-            pointerWorldHit = bestPoint;
-            UpdatePointerVisual(ray.origin, bestPoint, hoveredUi != null ? 2 : (worldFocus ? 1 : 0));
+            hp.worldHit = bestPoint;
+            UpdatePointerVisual(hp, ray.origin, bestPoint, hp.hoveredUi != null ? 2 : (hp.worldLocked ? 1 : 0));
         }
 
-        private void UpdatePointerVisual(Vector3 from, Vector3 to, int state)
+        private void UpdatePointerVisual(HandPointer hp, Vector3 from, Vector3 to, int state)
         {
             // state: 0 idle, 1 world target locked, 2 UI hover.
-            if (vrPointerLine == null || vrPointerDot == null) return;
-            if (!vrPointerLine.gameObject.activeSelf) vrPointerLine.gameObject.SetActive(true);
-            if (!vrPointerDot.gameObject.activeSelf) vrPointerDot.gameObject.SetActive(true);
+            if (hp == null || hp.line == null || hp.dot == null) return;
+            if (!hp.line.gameObject.activeSelf) hp.line.gameObject.SetActive(true);
+            if (!hp.dot.gameObject.activeSelf) hp.dot.gameObject.SetActive(true);
             Vector3 delta = to - from;
             float len = Mathf.Max(0.02f, delta.magnitude);
-            vrPointerLine.position = from + delta * 0.5f;
-            vrPointerLine.rotation = Quaternion.LookRotation(delta.sqrMagnitude > 1e-6f ? delta / len : Vector3.forward, Vector3.up);
+            hp.line.position = from + delta * 0.5f;
+            hp.line.rotation = Quaternion.LookRotation(delta.sqrMagnitude > 1e-6f ? delta / len : Vector3.forward, Vector3.up);
             float width = state == 2 ? 0.006f : (state == 1 ? 0.005f : 0.0036f);
-            vrPointerLine.localScale = new Vector3(width, width, len);
-            vrPointerDot.position = to;
-            vrPointerDot.localScale = Vector3.one * (state == 2 ? 0.026f : (state == 1 ? 0.022f : 0.014f));
+            hp.line.localScale = new Vector3(width, width, len);
+            hp.dot.position = to;
+            hp.dot.localScale = Vector3.one * (state == 2 ? 0.026f : (state == 1 ? 0.022f : 0.014f));
             Material mat = state == 2 ? vrPointerHoverMat : (state == 1 ? vrPointerFocusMat : vrPointerMat);
-            if (vrPointerLineRenderer != null) vrPointerLineRenderer.sharedMaterial = mat;
-            if (vrPointerDotRenderer != null) vrPointerDotRenderer.sharedMaterial = mat;
+            if (hp.lineRenderer != null) hp.lineRenderer.sharedMaterial = mat;
+            if (hp.dotRenderer != null) hp.dotRenderer.sharedMaterial = mat;
         }
 
         private void PulsePointerHaptic(float amplitude, float duration)
         {
-            InputDevice device = rightControllerTracked ? rightDevice : (leftControllerTracked ? leftDevice : default(InputDevice));
+            PulsePointerHaptic(!rightControllerTracked && leftControllerTracked, amplitude, duration);
+        }
+
+        private void PulsePointerHaptic(bool left, float amplitude, float duration)
+        {
+            InputDevice device = left
+                ? (leftControllerTracked ? leftDevice : rightDevice)
+                : (rightControllerTracked ? rightDevice : leftDevice);
             if (!device.isValid) return;
             HapticCapabilities caps;
             if (device.TryGetHapticCapabilities(out caps) && caps.supportsImpulse)
                 device.SendHapticImpulse(0u, amplitude, duration);
         }
 
-        private void ClickHoveredUi()
+        private void ClickHoveredUi(HandPointer hp)
         {
-            if (hoveredUi == null || cam == null || EventSystem.current == null) return;
+            if (hp == null || hp.hoveredUi == null || cam == null || EventSystem.current == null) return;
             PointerEventData ped = new PointerEventData(EventSystem.current)
             {
                 button = PointerEventData.InputButton.Left,
-                position = cam.WorldToScreenPoint(pointerWorldHit)
+                position = cam.WorldToScreenPoint(hp.worldHit)
             };
-            ExecuteEvents.Execute(hoveredUi, ped, ExecuteEvents.pointerClickHandler);
-            PulsePointerHaptic(0.35f, 0.045f);
+            ExecuteEvents.Execute(hp.hoveredUi, ped, ExecuteEvents.pointerClickHandler);
+            PulsePointerHaptic(hp == leftPointer, 0.35f, 0.045f);
         }
 
         private static bool Feature(InputDevice device, InputFeatureUsage<bool> usage)
@@ -507,10 +615,37 @@ namespace Starforge
             {
                 headPos = new Vector3(0f, 1.62f, 0f);
             }
-            float trackingLift = 0f;
-            if (headDevice.isValid && headPos.y < 0.5f && headPos.y > -0.8f)
-                trackingLift = player != null ? player.eyeHeight : 1.62f;
-            Vector3 trackOffset = Vector3.up * trackingLift;
+            // Eye height. The desktop camera sits at player.eyeHeight (1.68 m) above the floor. Floor-origin headsets
+            // report the user's real standing / seated eye height (often ~1.5-1.6 m, lower when seated), so adding
+            // headPos.y alone leaves the VR view visibly lower than the desktop framing. Calibrate a one-off vertical
+            // bias from the first tracked pose so the initial eye line matches the desktop camera (physical crouching
+            // still works on top of it); eye-level runtimes report head y ≈ 0 and get the full eyeHeight lift.
+            float eyeHeight = player != null ? player.eyeHeight : 1.68f;
+            float heightLift = eyeHeight; // provisional: treat as eye-level until the runtime proves otherwise
+            if (headDevice.isValid)
+            {
+                if (!vrHeightCalibrated)
+                {
+                    vrCalibrateTimer += Time.unscaledDeltaTime;
+                    // Floor-origin runtimes report real eye height (>= 0.5 m); eye-level runtimes sit around 0.
+                    bool floorOrigin = headPos.y >= 0.5f && headPos.y < 2.4f;
+                    if (floorOrigin || vrCalibrateTimer > 1.2f)
+                    {
+                        float reported = floorOrigin ? headPos.y : 0f;
+                        vrHeightBias = Mathf.Clamp(eyeHeight - reported, -0.25f, 0.95f);
+                        vrHeightCalibrated = true;
+                    }
+                }
+                if (vrHeightCalibrated) heightLift = vrHeightBias;
+            }
+            else
+            {
+                heightLift = 0f;
+                vrHeightBias = 0f;
+                vrHeightCalibrated = false;
+                vrCalibrateTimer = 0f;
+            }
+            Vector3 trackOffset = Vector3.up * heightLift;
             cam.transform.position = origin + originRot * (headPos + trackOffset);
             cam.transform.rotation = originRot * headRot;
 
@@ -518,11 +653,19 @@ namespace Starforge
             UpdateHandPose(leftHandRoot, leftModel, leftDevice, origin, originRot, trackOffset, true);
 
             // The hand controller's forward ray is the world soft target (shops, sub-actions, cables, power key);
-            // head gaze stays as the fallback when neither controller is tracked.
+            // both hands aim equally, and head gaze stays as the fallback when neither controller is tracked.
             if (player != null)
             {
-                Ray focusRay;
-                if (TryGetPointerRay(out focusRay)) player.RefreshFocusForVr(focusRay.origin, focusRay.direction);
+                Ray leftRay, rightRay;
+                bool leftValid = TryGetPointerRay(true, out leftRay);
+                bool rightValid = TryGetPointerRay(false, out rightRay);
+                if (leftValid || rightValid)
+                {
+                    // While exactly one trigger is held, that hand owns the carry / seating aim ray.
+                    bool leftHeld = Pressed(leftDevice, CommonUsages.triggerButton, CommonUsages.trigger);
+                    bool rightHeld = Pressed(rightDevice, CommonUsages.triggerButton, CommonUsages.trigger);
+                    player.RefreshFocusForVr(rightRay, rightValid, leftRay, leftValid, leftHeld && !rightHeld);
+                }
                 else player.RefreshFocusForVr();
             }
 
@@ -530,6 +673,7 @@ namespace Starforge
             UpdateVrPointer();
             UpdateActions();
             UpdateHud();
+            UpdateGlassBoard();
             UpdateChatPose();
         }
 
@@ -618,8 +762,12 @@ namespace Starforge
         private void UpdateActions()
         {
             if (app == null) return;
-            bool trigger = Pressed(rightDevice, CommonUsages.triggerButton, CommonUsages.trigger) ||
-                           Pressed(leftDevice, CommonUsages.triggerButton, CommonUsages.trigger);
+            bool trigger = Pressed(rightDevice, CommonUsages.triggerButton, CommonUsages.trigger);
+            bool leftTrigger = Pressed(leftDevice, CommonUsages.triggerButton, CommonUsages.trigger);
+            bool rightDown = trigger && !prevTrigger;
+            bool leftDown = leftTrigger && !prevLeftTrigger;
+            bool rightUi = rightPointer != null && rightPointer.hoveredUi != null;
+            bool leftUi = leftPointer != null && leftPointer.hoveredUi != null;
             bool grip = Pressed(rightDevice, CommonUsages.gripButton, CommonUsages.grip);
             bool leftGrip = Pressed(leftDevice, CommonUsages.gripButton, CommonUsages.grip);
             bool primary = Feature(rightDevice, CommonUsages.primaryButton);
@@ -627,20 +775,32 @@ namespace Starforge
             bool leftSecondary = Feature(leftDevice, CommonUsages.secondaryButton);
             bool rightSecondary = Feature(rightDevice, CommonUsages.secondaryButton);
 
-            // Trigger pressed while the ray rests on a UI button/key: consume the click for the panel instead of the world.
-            if (trigger && !prevTrigger && Time.unscaledTime >= pickupGuardUntil && hoveredUi != null)
+            // Trigger on either hand while that hand's ray rests on a UI button/key: consume the click for the panel
+            // instead of the world. Right hand is evaluated first so a same-frame double pull still yields one click.
+            bool uiClicked = false;
+            if (rightDown && Time.unscaledTime >= pickupGuardUntil && rightUi)
             {
-                ClickHoveredUi();
+                ClickHoveredUi(rightPointer);
+                uiClicked = true;
             }
-            app.SetVrPrimaryHeld(app.PlayerInputEnabled && trigger && hoveredUi == null);
+            if (!uiClicked && leftDown && Time.unscaledTime >= pickupGuardUntil && leftUi)
+            {
+                ClickHoveredUi(leftPointer);
+                uiClicked = true;
+            }
+            app.SetVrPrimaryHeld(app.PlayerInputEnabled && (trigger && !rightUi || leftTrigger && !leftUi));
             if (app.PlayerInputEnabled)
             {
                 // Trigger = click / E (pick up, seat part, start a hold-to-operate sub-action or push a plug in).
-                if (trigger && !prevTrigger && Time.unscaledTime >= pickupGuardUntil && hoveredUi == null)
+                // Either hand can fire it; the click is attributed to the hand that pulled its trigger.
+                bool rightWorldClick = rightDown && !rightUi && Time.unscaledTime >= pickupGuardUntil;
+                bool leftWorldClick = leftDown && !leftUi && Time.unscaledTime >= pickupGuardUntil;
+                if (rightWorldClick || leftWorldClick)
                 {
+                    bool firingLeft = leftWorldClick && !rightWorldClick;
                     bool hadWorldFocus = app.FocusTarget != null;
                     app.HandlePrimaryInput();
-                    if (hadWorldFocus) PulsePointerHaptic(0.28f, 0.05f);
+                    if (hadWorldFocus) PulsePointerHaptic(firingLeft, 0.28f, 0.05f);
                 }
                 // Right grip or A: rotate the carried part 90° (same as the R key).
                 if ((grip && !prevGrip) || (primary && !prevPrimary))
@@ -658,7 +818,7 @@ namespace Starforge
             if (rightSecondary && !prevRightSecondary)
             {
                 app.ToggleVoiceInput();
-                PulsePointerHaptic(0.25f, 0.05f);
+                PulsePointerHaptic(false, 0.25f, 0.05f);
             }
             // Long-press the left grip to restart the demo (VR counterpart of F2). Short presses do nothing, so it can
             // never collide with a gameplay action; releasing early simply cancels.
@@ -690,8 +850,9 @@ namespace Starforge
                 restartWarned = false;
                 restartFired = false;
             }
-            if (trigger) pickupGuardUntil = Time.unscaledTime + 0.12f;
+            if (trigger || leftTrigger) pickupGuardUntil = Time.unscaledTime + 0.12f;
             prevTrigger = trigger;
+            prevLeftTrigger = leftTrigger;
             prevGrip = grip;
             prevPrimary = primary;
             prevSecondary = secondary;

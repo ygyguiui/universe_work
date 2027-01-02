@@ -62,6 +62,29 @@ namespace Starforge
         private int toastToken;
 
         public bool ShopOpen { get { return shopRoot != null && shopRoot.gameObject.activeSelf; } }
+        public bool HudVisible { get { return hudVisible; } }
+
+        // Persistent information panels pinned to the workshop glass in VR (everything else on the HUD is transient
+        // feedback such as the interact prompt, hold bar and toasts, which stay near the player).
+        private static readonly string[] InfoPanelNames =
+        {
+            "Brand Backing", "Brand Accent", "Brand Accent 2", "Brand", "Brand Sub",
+            "Objective Card", "Build Manifest", "Room Tag", "Controls", "AI Status Chip", "Build Step Card"
+        };
+
+        /// <summary>
+        /// VR: re-parents the persistent HUD panels to an external world-space canvas so VrRig can pin them, enlarged, to
+        /// the workbench glass. Transient prompts (interaction prompt, hold bar, toasts, part card…) stay on the HUD.
+        /// </summary>
+        public void MoveInfoPanelsTo(Transform newParent)
+        {
+            if (hudRoot == null || newParent == null) return;
+            for (int i = 0; i < InfoPanelNames.Length; i++)
+            {
+                Transform panel = hudRoot.Find(InfoPanelNames[i]);
+                if (panel != null) panel.SetParent(newParent, false);
+            }
+        }
 
         public void Initialize(CyberForgeApp application, Camera mainCamera)
         {

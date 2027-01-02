@@ -24,6 +24,21 @@ namespace Starforge
         /// </summary>
         public const float WorldScale = 0.78f;
 
+        // ── Real board seat planes (frame-local z) ───────────────────────────────────────────────────────
+        // Measured on the imported Motherboard_Z790_PRO at its installed pose: the PCB face is at z = -0.079,
+        // the painted LGA frame lip at -0.0695 (pin bed -0.081), the DIMM / PCIe slot ridges at -0.072, the
+        // socket keep-out plate and the four mounting holes at -0.084 and the 8-pin EPS header shroud at -0.046.
+        // Every board-mounted part used to be anchored to z = +0.0066, which is actually the tip of the board's
+        // own rear I/O stack, so the CPU, latches, brackets and headers all hovered ~85 mm in front of the
+        // visible board face. Each group below now drops by the delta that lands its underside on its real
+        // board feature (no part is moved sideways; only the depth axis changes).
+        private const float BoardFaceSeat = -0.0795f;   // underside plane for plate-like parts: GPU PCB, RAM, M.2, latches, 24-pin
+        private const float BoardRecessZ = -0.0840f;    // socket keep-out plate right of the LGA frame + four mounting holes
+        private const float CpuDz = -0.07709f;   // CPU underside 0.00659 -> -0.0705 (sits just inside the LGA frame lip)
+        private const float GpuDz = -0.08600f;   // GPU PCB underside 0.0065 -> -0.0795 (edge connector inserted into the PCIe slot ridge)
+        private const float RamDz = -0.08609f;   // RAM gold fingers 0.00659 -> -0.0795 (inserted into the DIMM slot ridge)
+        private const float M2Dz = -0.08586f;    // M.2 underside 0.00636 -> -0.0795 (on the PCB face)
+
         /// <summary>Names shared with the editor mesh builder so the baking pipeline can wire the real side panel up.</summary>
         public const string SidePanelHingeName = "Side Panel Hinge";
         public const string SidePanelFocusName = "Side Panel Focus";
@@ -89,6 +104,8 @@ namespace Starforge
         [SerializeField] private Material screwDoneMat;
         [SerializeField] private GameObject cableAtxModel;
         [SerializeField] private GameObject cableEpsModel;
+        // Static socket frame under the CPU lever; hidden until the motherboard is in the bay like the other fixings.
+        [System.NonSerialized] private GameObject cpuSocketBracket;
         [SerializeField] private Transform cableAtxPlug;
         [SerializeField] private Transform cableEpsPlug;
 
@@ -285,12 +302,14 @@ namespace Starforge
 
             // Point lights are used sparingly: one soft fill for assembling while off, one reactive glow once booted.
             // Their root offsets follow the hardware frame shift (frame +X = root +Z, frame +Y = root +Y).
-            var fill = Kit.PointLight(root, "Assembly Fill Light", new Vector3(-0.56f, 0.15f, -0.04f), new Color(0.78f, 0.86f, 1f), 2.10f, 3.2f);
+            var fill = Kit.PointLight(root, "Assembly Fill Light", new Vector3(-0.56f, 0.15f, -0.04f), new Color(0.78f, 0.86f, 1f), 1.55f, 4.0f);
             fill.transform.localPosition = new Vector3(-0.54f, 0.23f, -0.04f);
             internalLight = Kit.PointLight(root, "Reactive Interior Light", new Vector3(-0.28f, 0.12f, 0.19f), new Color(0.26f, 0.75f, 1f), 0f, 1.55f);
             // Soft neutral fill in the air gap between the glass and the board face, so the motherboard never reads as a
             // featureless black slab. It has to sit in FRONT of the installed parts (frame z > 0.22) or the cooler swallows it.
-            Kit.PointLight(root, "Interior Fill Light", new Vector3(-0.25f, 0.29f, 0.31f), new Color(1f, 0.95f, 0.90f), 2.2f, 1.1f);
+            // Widened range + slightly higher power so the far corners (rear column, cable cover) are no longer pitch black
+            // under the VR two-light profile; the matte low-metallic parts stay well below clipping.
+            Kit.PointLight(root, "Interior Fill Light", new Vector3(-0.25f, 0.29f, 0.31f), new Color(1f, 0.95f, 0.90f), 1.10f, 1.5f);
 
             shellDyn.SetImmediate(0f);
             powerVisual = 0f;
@@ -320,7 +339,7 @@ namespace Starforge
             // straight through to the room. Seat a dark backing plate just inside the mesh: the pattern stays, the void goes.
             var backing = new Material(Kit.StandardShader);
             backing.name = "Mesh Backing";
-            backing.SetColor("_Color", new Color(0.045f, 0.050f, 0.058f));
+            backing.SetColor("_Color", new Color(0.068f, 0.075f, 0.088f));
             backing.SetFloat("_Metallic", 0.08f);
             backing.SetFloat("_Glossiness", 0.22f);
             Kit.Box(transform, "Front Mesh Backing", new Vector3(0f, 0.02f, -0.365f), new Vector3(0.42f, 0.76f, 0.010f), backing, null, false);
@@ -343,10 +362,11 @@ namespace Starforge
             if (partsFrame == null) return;
             if (partsFrame.Find(ShellTrayName) != null) return;
 
-            Material trayMat = Kit.NewSolid("runtime_shell_tray", new Color(0.070f, 0.090f, 0.122f), 0.78f, 0.52f);
-            Material lipMat = Kit.NewSolid("runtime_shell_tray_lip", new Color(0.105f, 0.135f, 0.175f), 0.86f, 0.62f);
-            Material brassMat = Kit.NewSolid("runtime_shell_standoff", new Color(0.62f, 0.46f, 0.16f), 0.88f, 0.58f);
+            Material trayMat = Kit.NewSolid("runtime_shell_tray", new Color(0.042f, 0.050f, 0.064f), 0.58f, 0.45f);
+            Material lipMat = Kit.NewSolid("runtime_shell_tray_lip", new Color(0.078f, 0.092f, 0.115f), 0.65f, 0.52f);
+            Material brassMat = Kit.NewSolid("runtime_shell_standoff", new Color(0.33f, 0.22f, 0.065f), 0.72f, 0.50f);
             Material rubberMat = Kit.NewSolid("runtime_shell_grommet", new Color(0.022f, 0.026f, 0.034f), 0.05f, 0.32f);
+            Material boreMat = Kit.NewSolid("runtime_shell_bore", new Color(0.010f, 0.012f, 0.016f), 0.05f, 0.30f);
 
             Transform tray = Kit.Node(ShellTrayName, partsFrame);
 
@@ -390,6 +410,10 @@ namespace Starforge
                 {
                     Kit.Cylinder(tray, "Standoff " + c + "-" + r, new Vector3(cols[c], rows[r], TraySurfaceZ + 0.006f),
                         new Vector3(0.040f, 0.008f, 0.040f), brassMat, new Vector3(90f, 0f, 0f), true);
+                    // Dark threaded bore in the middle of every brass standoff: without it the stands read as flat
+                    // tan decals once the VR profile drops shadows.
+                    HardwareModels.Coin(tray, "Standoff Bore " + c + "-" + r, new Vector3(cols[c], rows[r], TraySurfaceZ + 0.0145f),
+                        0.017f, 0.004f, boreMat, false);
                 }
             }
 
@@ -408,14 +432,82 @@ namespace Starforge
 
             // GPU anti-sag support rail under the outer edge of the graphics card, carried by a post to the floor so
             // the long card no longer cantilevers visibly in mid-air.
-            Kit.Box(tray, "GPU Support Rail", new Vector3(0.040f, -0.174f, 0.205f),
+            Kit.Box(tray, "GPU Support Rail", new Vector3(0.040f, -0.174f, 0.213f),
                 new Vector3(0.500f, 0.012f, 0.022f), lipMat);
-            Kit.Box(tray, "GPU Support Post", new Vector3(0.260f, -0.411f, 0.205f),
+            Kit.Box(tray, "GPU Support Post", new Vector3(0.260f, -0.411f, 0.213f),
                 new Vector3(0.022f, 0.474f, 0.022f), brassMat);
 
-            // The baked tray lettering was authored to float just above the old surface; re-seat it on the new plate.
+            // Rear cable column: a solid slab bolted along the tray's rear edge from the tray face out to the glass
+            // plane. Without it, any oblique view past the motherboard's rear edge looks straight onto the shell's
+            // unlit black inner wall, which reads as a hollow cut-out next to the installed hardware.
+            Kit.Box(tray, "Rear Cable Column", new Vector3(0.3225f, cy, 0.095f),
+                new Vector3(0.035f, yMax - yMin, 0.39f), lipMat);
+
+            // The A70 shell ships its built-in LCD strip hovering ~5 cm in front of the backplate plane; with the
+            // tray now behind it that air gap shows as a hollow slot from oblique angles, so the strip is slid back
+            // until the bezel sits flush on the tray.
+            float lcdFront = SeatShellLcdOnTray();
+
+            // The baked tray lettering was authored to float just above the old surface; re-seat it just proud of
+            // the LCD glass (or the plate top when the chassis has no LCD) so it stays readable.
             Transform etch = partsFrame.Find("Tray Etching");
-            if (etch != null) etch.localPosition = new Vector3(0f, 0.372f, TraySurfaceZ + 0.006f);
+            if (etch != null)
+                etch.localPosition = new Vector3(0f, 0.372f, float.IsNaN(lcdFront) ? TraySurfaceZ + 0.006f : lcdFront + 0.0015f);
+        }
+
+        /// <summary>Bounds of a mesh renderer expressed in the hardware frame's local space (all eight mesh corners).</summary>
+        private Bounds FrameBoundsOf(Renderer r)
+        {
+            MeshFilter mf = r.GetComponent<MeshFilter>();
+            Mesh mesh = mf != null ? mf.sharedMesh : null;
+            Bounds b = new Bounds();
+            if (mesh == null || partsFrame == null) return b;
+            Vector3 mn = mesh.bounds.min;
+            Vector3 mx = mesh.bounds.max;
+            bool init = false;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 p = new Vector3((i & 1) == 0 ? mn.x : mx.x, (i & 2) == 0 ? mn.y : mx.y, (i & 4) == 0 ? mn.z : mx.z);
+                Vector3 f = partsFrame.InverseTransformPoint(r.transform.TransformPoint(p));
+                if (!init) { b = new Bounds(f, Vector3.zero); init = true; }
+                else b.Encapsulate(f);
+            }
+            return b;
+        }
+
+        /// <summary>
+        /// Slides the external chassis' own LCD strip (bezel housing + screen glass) back so the housing rests on
+        /// the tray plate (z = TraySurfaceZ) and the glass sits 1.5 mm proud of it. Returns the frame-local Z of the
+        /// glass front, or NaN when the shell carries no LCD meshes.
+        /// </summary>
+        private float SeatShellLcdOnTray()
+        {
+            Transform shell = transform.Find("External Case Shell");
+            if (shell == null || partsFrame == null) return float.NaN;
+            Renderer housing = null, glassA = null, glassB = null;
+            foreach (Renderer r in shell.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                string n = r.name;
+                if (n.IndexOf("LCD_housing", System.StringComparison.Ordinal) >= 0) housing = r;
+                else if (n.IndexOf("official_gallery_hero_LCD", System.StringComparison.Ordinal) >= 0) glassA = r;
+                else if (n == "LCD_dark_surface") glassB = r;
+            }
+            if (housing == null) return float.NaN;
+
+            Bounds hb = FrameBoundsOf(housing);
+            float dzHousing = TraySurfaceZ - hb.min.z;
+            housing.transform.position += partsFrame.TransformVector(new Vector3(0f, 0f, dzHousing));
+            float housingFront = hb.max.z + dzHousing;
+
+            float glassMin = float.MaxValue;
+            if (glassA != null) glassMin = Mathf.Min(glassMin, FrameBoundsOf(glassA).min.z);
+            if (glassB != null) glassMin = Mathf.Min(glassMin, FrameBoundsOf(glassB).min.z);
+            if (glassMin == float.MaxValue) return housingFront;
+
+            float dzGlass = (housingFront + 0.0015f) - glassMin;
+            if (glassA != null) glassA.transform.position += partsFrame.TransformVector(new Vector3(0f, 0f, dzGlass));
+            if (glassB != null) glassB.transform.position += partsFrame.TransformVector(new Vector3(0f, 0f, dzGlass));
+            return housingFront + 0.0015f + 0.003f; // 3 mm display glass
         }
 
         private void Start()
@@ -578,6 +670,56 @@ namespace Starforge
                 if (ramSecondStick.activeSelf != showSecond) ramSecondStick.SetActive(showSecond);
             }
             if (ramSecondDyn != null) ramSecondDyn.SetTarget(GameState.Powered && GameState.IsInstalled(PartCategory.RAM) ? 1f : 0f);
+            SeatCoolerScrews();
+        }
+
+        /// <summary>
+        /// Re-seats the four cooler bolts onto the actually installed cooler: corner positions inset from its
+        /// bounding footprint and node z on its glass-facing top surface, so the heads sit flat on the block rather
+        /// than floating beside or above it whichever cooler model the player picked.
+        /// </summary>
+        private void SeatCoolerScrews()
+        {
+            if (actionAnchors == null || actionAnchors.Length == 0) return;
+            float minX = -0.096f, maxX = 0.084f, minY = 0.052f, maxY = 0.220f, topZ = 0.200f;
+            int ci = (int)PartCategory.Cooler;
+            if (partRoots != null && ci < partRoots.Length && partRoots[ci] != null && partRoots[ci].activeSelf)
+            {
+                Bounds b = new Bounds();
+                bool init = false;
+                foreach (Renderer r in partRoots[ci].GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                    Bounds rb = FrameBoundsOf(r);
+                    if (rb.size.sqrMagnitude < 1e-12f) continue;
+                    if (!init) { b = rb; init = true; } else b.Encapsulate(rb);
+                }
+                if (init && b.size.x > 0.04f && b.size.y > 0.04f)
+                {
+                    const float inset = 0.022f;
+                    minX = b.min.x + inset; maxX = b.max.x - inset;
+                    minY = b.min.y + inset; maxY = b.max.y - inset;
+                    topZ = b.max.z;
+                }
+            }
+            // Diagonal cross in player view (TL → BR → TR → BL).
+            Vector3[] corners =
+            {
+                new Vector3(maxX, maxY, topZ),
+                new Vector3(minX, minY, topZ),
+                new Vector3(minX, maxY, topZ),
+                new Vector3(maxX, minY, topZ)
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                ActionAnchor a = FindAnchor("cooler.screw." + i);
+                if (a == null || a.mover == null) continue;
+                float descend = Mathf.Max(0f, a.restPos.z - a.activePos.z);
+                Vector3 p = corners[i];
+                p.z += 0.0006f;   // hair of clearance so the flange never z-fights the cooler top
+                a.restPos = p;
+                a.activePos = p + new Vector3(0f, 0f, -descend);
+            }
         }
 
         private void BuildPart(int index, PartCategory cat, int tier)
@@ -598,8 +740,9 @@ namespace Starforge
             Vector3 euler = Vector3.zero;
             // Frame-local placement measured against the real Thermalright A70 shell that now wraps the build:
             // tray surface (standoff pads) at z = -0.097, standoff grid columns x = {+0.27, +0.01, -0.26} and rows
-            // y = {+0.285, +0.008, -0.27}; board front face at z = 0.0066; PSU bay shelf top at y = -0.640;
-            // glass inner face at z = 0.30; rear expansion-slot wall at x ~ +0.28. +X = case rear, -X = front, +Y = up.
+            // y = {+0.285, +0.008, -0.27}; the imported board's PCB face is at z = -0.079 (NOT +0.0066 — that plane
+            // is the tip of the board's rear I/O stack); PSU bay shelf top at y = -0.640; glass inner face at
+            // z = 0.30; rear expansion-slot wall at x ~ +0.28. +X = case rear, -X = front, +Y = up.
             switch (cat)
             {
                 case PartCategory.Motherboard:
@@ -607,39 +750,47 @@ namespace Starforge
                     // ATX rear I/O faces the case rear (+X).
                     scale = 0.64f; pos = new Vector3(0.005f, 0.008f, -0.044f); break;
                 case PartCategory.CPU:
-                    // LGA1700 socket: 3D ILM frame at board-local (-0.017, +0.200) * 0.64 + board origin.
-                    // The i9 package is thicker in raw units, so its root sits 1 mm closer to the board to keep
-                    // the heat-spreader underside flush with the socket face (z = 0.007).
-                    scale = 0.105f; pos = new Vector3(-0.006f, 0.136f, tier == 2 ? 0.0085f : 0.0095f); break;
+                    // LGA1700 socket: the board's painted LGA frame lip stands at z = -0.0695 and its pin bed at
+                    // -0.081. The package now drops onto the frame (underside -0.0705, 1 mm tucked inside the lip)
+                    // instead of hovering at +0.0088 in front of the painted socket. The i9 package is thicker in
+                    // raw units, so its root sits 1 mm closer to the board to keep the same underside plane.
+                    scale = 0.105f; pos = new Vector3(-0.006f, 0.136f, (tier == 2 ? 0.0078f : 0.0088f) + CpuDz); break;
                 case PartCategory.GPU:
                     // Primary PCIe x16 slot centreline measured off the board render: y = -0.057. The model's PCB
                     // sits 0.054 above the card's bounding-box centre, so the root drops to y = -0.111 to seat the
-                    // fingers in the slot. The PCB's finger edge sits at board face (z = 0.007) and the card rises
-                    // 0.245 toward the glass, stopping 0.107 short of the side glass (z = 0.36); the rear bracket
-                    // (x = 0.292) lines up with the chassis expansion-slot wall.
-                    scale = 0.40f; pos = new Vector3(0.032f, -0.111f, 0.129f); euler = new Vector3(0f, 0f, 180f); break;
+                    // fingers in the slot. The PCB's finger edge sits on the board face (z = -0.0795, inside the
+                    // painted slot ridge at -0.072) and the card rises toward the glass; the rear bracket
+                    // (x = 0.292, y < -0.054) stays below the board's rear I/O stack (y >= 0.009).
+                    scale = 0.40f; pos = new Vector3(0.032f, -0.111f, 0.1287f + GpuDz); euler = new Vector3(0f, 0f, 180f); break;
                 case PartCategory.RAM:
                     // DIMM A2 slot (x = -0.155); the stick is scaled to the 0.250 slot length so it seats flush in the
-                    // connector. Gold fingers at the board face, heat spreader reaching toward the glass, long axis
-                    // vertical; the B2 stick rides 0.044 further along -X (parent local +Z, parent scale 0.23).
-                    scale = 0.23f; pos = new Vector3(-0.155f, 0.111f, 0.045f); euler = new Vector3(0f, -90f, 0f); break;
+                    // connector. Gold fingers sit at the board face plane (z = -0.0795, i.e. pressed into the painted
+                    // DIMM slot ridge instead of floating in front of the board), heat spreader reaching toward the
+                    // glass, long axis vertical; the B2 stick rides 0.044 further along -X (parent local +Z, parent
+                    // scale 0.23).
+                    scale = 0.23f; pos = new Vector3(-0.155f, 0.111f, 0.0363f + RamDz); euler = new Vector3(0f, -90f, 0f); break;
                 case PartCategory.Cooler:
-                    // Cold plate on the CPU package, fin stack / fan stacking away from the board toward the glass.
-                    scale = 0.24f; pos = new Vector3(-0.006f, 0.136f, 0.100f); break;
+                    // Contact-seated on the CPU heat spreader instead of the board: every cooler component follows the
+                    // CPU die. The block is also shifted 32 mm toward -X so its right-hand heat-pipe rods / fin-band
+                    // steps (which reach board level at x up to 0.072) end left of the socket retention bracket
+                    // (x >= 0.042) and load lever arm (x >= 0.0515); before the shift the rods passed straight
+                    // through bracket, lever and CPU.
+                    scale = 0.24f; pos = new Vector3(-0.038f, 0.136f, 0.1106f + CpuDz); break;
                 case PartCategory.PSU:
                     // Stands on the PSU bay shelf (top y = -0.640), flipped fan-down over the floor vents, AC inlet
                     // facing the rear (x = 0.284, flush with the rear wall), modular panel facing the case front.
-                    scale = 0.145f; pos = new Vector3(0.149f, -0.570f, 0.072f); euler = new Vector3(180f, 90f, 0f); break;
+                    scale = 0.145f; pos = new Vector3(0.149f, -0.5625f, 0.072f); euler = new Vector3(180f, 90f, 0f); break;
                 default:
                     // M.2 2280: flat on the board between the CPU socket and the first PCIe slot.
                     // The 1TB model is authored shorter in raw units, so normalise it to the same 2280 footprint.
                     scale = tier == 0 ? 0.086f * (1.567f / 0.912f) : 0.086f;
-                    pos = new Vector3(-0.005f, -0.025f, 0.0065f); euler = Vector3.zero; break;
+                    pos = new Vector3(-0.005f, -0.025f, 0.0065f + M2Dz); euler = Vector3.zero; break;
             }
             root.localPosition = pos;
             root.localRotation = Quaternion.Euler(euler);
             Vector3 scaleVec = Vector3.one * scale;
             root.localScale = scaleVec;
+            if (cat == PartCategory.Cooler) BuildCoolerBasePlate(root);
             if (cat == PartCategory.RAM)
             {
                 // The second DIMM (B2, x = -0.199 -> 0.035 from A2) rides along with the first so both sticks share
@@ -660,6 +811,45 @@ namespace Starforge
             partDyn[index] = dyn;
             renderedTier[index] = tier;
             targetScales[index] = scaleVec;
+        }
+
+        /// <summary>
+        /// Fills the step under the cooler tower with a solid base block so the tower reads as one continuous body
+        /// down to the board instead of ending at CPU height. The tower's own underside rides on the CPU heat spreader
+        /// (z = -0.0661), so it can never be lowered without sinking into the CPU; this block instead runs from the
+        /// board's socket keep-out plate (z = -0.086, 2 mm into the -0.084 recess so no light shows under it) up to
+        /// the tower underside across the tower's footprint, with a cut-out for the CPU package and a notch that
+        /// leaves the socket retention bracket / load lever clear. Geometry is authored in frame space and converted
+        /// into the cooler root's local space (root is scaled 0.24 and sits at `pos`).
+        /// </summary>
+        private void BuildCoolerBasePlate(Transform coolerRoot)
+        {
+            const float X_L = -0.14840f, X_A = -0.04840f, X_B = 0.03640f, X_BR = 0.04050f, X_R = 0.07240f;
+            const float Y_F = 0.03240f, Y_A = 0.08560f, Y_B = 0.18640f, Y_BR = 0.20750f, Y_LATCH = 0.23000f, Y_K = 0.23960f;
+            const float Z0 = -0.08600f, Z1 = -0.06610f;
+            // x0, x1, y0, y1 — cpu cut-out [X_A,X_B]x[Y_A,Y_B]; retention plate / lever notch x>X_BR for y<Y_BR;
+            // top-left corner trimmed at X=-0.134 above Y_LATCH to stay clear of the RAM A2 upper latch clip.
+            float[,] tiles =
+            {
+                { X_L,  X_A,  Y_F,     Y_LATCH },
+                { -0.13400f, X_A, Y_LATCH, Y_K },
+                { X_A,  X_B,  Y_F,     Y_A },
+                { X_A,  X_B,  Y_B,     Y_K },
+                { X_B,  X_BR, Y_F,     Y_K },
+                { X_BR, X_R,  Y_BR,    Y_K },
+            };
+            Material plateMat = Kit.Solid("ctl_cooler_base", new Color(0.040f, 0.043f, 0.050f), 0.30f, 0.50f);
+            Vector3 rootPos = coolerRoot.localPosition;
+            float s = coolerRoot.localScale.x;
+            Transform plateRoot = Kit.Node("Cooler Base Plate", coolerRoot, -rootPos / s);
+            plateRoot.localScale = Vector3.one / s;
+            for (int i = 0; i < tiles.GetLength(0); i++)
+            {
+                float x0 = tiles[i, 0], x1 = tiles[i, 1], y0 = tiles[i, 2], y1 = tiles[i, 3];
+                Vector3 center = new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, (Z0 + Z1) * 0.5f);
+                Vector3 size = new Vector3(x1 - x0, y1 - y0, Z1 - Z0);
+                Kit.Box(plateRoot, "Base Plate " + i, center, size, plateMat);
+            }
         }
 
         /// <summary>Clamps over-bright albedo on instanced materials so white surfaces do not blow out under the case lights.</summary>
@@ -694,7 +884,7 @@ namespace Starforge
                 new Vector3(-0.177f, 0.111f, 0.180f),   // RAM slots (A2 / B2 pair)
                 new Vector3(-0.005f, -0.025f, 0.105f),  // M.2 bay
                 new Vector3(0.005f, 0.008f, 0.140f),    // Motherboard tray
-                new Vector3(-0.006f, 0.136f, 0.290f),   // Cooler over the CPU
+                new Vector3(-0.038f, 0.136f, 0.290f),  // Cooler over the CPU
                 new Vector3(0.149f, -0.540f, 0.270f)    // PSU chamber bay
             };
             float[] majors = { 0.078f, 0.060f, 0.064f, 0.050f, 0.054f, 0.084f, 0.062f };
@@ -749,12 +939,12 @@ namespace Starforge
             switch (cat)
             {
                 case PartCategory.Motherboard: local = new Vector3(0.005f, 0.008f, -0.044f); break;
-                case PartCategory.CPU: local = new Vector3(-0.006f, 0.136f, 0.0095f); break;
-                case PartCategory.GPU: local = new Vector3(0.032f, -0.111f, 0.129f); break;
-                case PartCategory.RAM: local = new Vector3(-0.155f, 0.111f, 0.045f); break;
-                case PartCategory.Cooler: local = new Vector3(-0.006f, 0.136f, 0.100f); break;
+                case PartCategory.CPU: local = new Vector3(-0.006f, 0.136f, 0.0095f + CpuDz); break;
+                case PartCategory.GPU: local = new Vector3(0.032f, -0.111f, 0.129f + GpuDz); break;
+                case PartCategory.RAM: local = new Vector3(-0.155f, 0.111f, 0.045f + RamDz); break;
+                case PartCategory.Cooler: local = new Vector3(-0.038f, 0.136f, 0.1106f + CpuDz); break;
                 case PartCategory.PSU: local = new Vector3(0.149f, -0.570f, 0.072f); break;
-                default: local = new Vector3(-0.005f, -0.025f, 0.0065f); break;
+                default: local = new Vector3(-0.005f, -0.025f, 0.0065f + M2Dz); break;
             }
             return partsFrame.TransformPoint(local);
         }
@@ -788,12 +978,22 @@ namespace Starforge
         {
             // Both sockets sit on the board's real connector footprints: the 24-pin on the right-hand board edge
             // (frame x = -0.250, y = -0.145) and the 8-pin EPS on the top edge beside the rear I/O (x = +0.165, y = +0.315).
-            BuildCableSocket("24-pin ATX", "24-PIN ATX", "连接 24-pin 主板供电线", new Vector3(-0.262f, -0.145f, 0.060f), UITheme.Cyan, true, out cableAtxPrompt, out cableAtxDone);
-            BuildCableSocket("8-pin EPS", "8-PIN CPU", "连接 8-pin CPU 供电线", new Vector3(0.165f, 0.300f, 0.045f), UITheme.Amber, false, out cableEpsPrompt, out cableEpsDone);
+            // The connector shell is authored 0.021 in front of its node (local z -0.021..-0.003), so the node z is the
+            // real header seat + 0.021: the 24-pin sits on the PCB face (-0.0795 -> node -0.0585) and the 8-pin EPS
+            // rides on the board's painted EPS header shroud (-0.0465 -> node -0.0255). The halo ring / pins therefore
+            // lie on the connector top instead of hovering in front of the board.
+            // 24-pin sits on the open board strip below the graphics card (y = -0.284) at x = -0.215: its old spot at
+            // y = -0.145 buried its right end 14 mm inside the GPU end and collided with the PCIe latch, and x = -0.243
+            // put the shell corner over mb.screw.1's head (the corner clip 1 mm into the flange). Label parked to its
+            // side so the text never crosses the ring or the PCIe latch.
+            BuildCableSocket("24-pin ATX", "24-PIN ATX", "连接 24-pin 主板供电线", new Vector3(-0.215f, -0.284f, -0.0585f), UITheme.Cyan, true, new Vector2(0.120f, 0f), out cableAtxPrompt, out cableAtxDone);
+            // 8-pin EPS dropped 15 mm so its halo ring stays inside the board outline (top edge = 0.350); label to its
+            // side, clear of the cooler corner.
+            BuildCableSocket("8-pin EPS", "8-PIN CPU", "连接 8-pin CPU 供电线", new Vector3(0.165f, 0.285f, -0.0255f), UITheme.Amber, false, new Vector2(-0.118f, 0f), out cableEpsPrompt, out cableEpsDone);
             SetPowerCableVisuals(false, false, false, false);
         }
 
-        private void BuildCableSocket(string id, string label, string hint, Vector3 localPos, Color accent, bool atx, out GameObject prompt, out GameObject done)
+        private void BuildCableSocket(string id, string label, string hint, Vector3 localPos, Color accent, bool atx, Vector2 labelOffset, out GameObject prompt, out GameObject done)
         {
             Material glowMat = Kit.NewSolid("runtime_cable_socket_" + (atx ? "atx24" : "eps8"), new Color(accent.r * 0.16f, accent.g * 0.16f, accent.b * 0.16f), 0.35f, 0.65f, accent, 1.40f);
             Material bodyMat = Kit.Solid("case_cable_connector", new Color(0.10f, 0.13f, 0.17f), 0.70f, 0.55f);
@@ -805,7 +1005,7 @@ namespace Starforge
             Kit.Torus(p, "Connector Reticle", new Vector3(0f, 0f, 0.004f), radius * 0.34f, 0.0042f, glowMat, null, 26, 5);
             Kit.Box(p, "Connector Shell", new Vector3(0f, 0f, -0.012f), atx ? new Vector3(0.076f, 0.024f, 0.018f) : new Vector3(0.034f, 0.056f, 0.018f), bodyMat);
             Kit.Box(p, "Connector Pins", new Vector3(0f, 0f, 0.001f), atx ? new Vector3(0.054f, 0.010f, 0.009f) : new Vector3(0.014f, 0.034f, 0.009f), glowMat, null, false);
-            Kit.WorldText(p, "Cable Label", label, new Vector3(0f, -radius - 0.035f, 0.010f), 0.031f, Color.Lerp(accent, Color.white, 0.28f), TextAnchor.MiddleCenter, true, true, false);
+            Kit.WorldText(p, "Cable Label", label, new Vector3(labelOffset.x, labelOffset.y, 0.010f), 0.031f, Color.Lerp(accent, Color.white, 0.28f), TextAnchor.MiddleCenter, true, true, false);
             var it = p.gameObject.AddComponent<Interactable>();
             it.kind = atx ? InteractionKind.CableAtx : InteractionKind.CableEps;
             it.title = id + " 供电接头";
@@ -820,7 +1020,7 @@ namespace Starforge
             Kit.Torus(d, "Connected Ring", Vector3.zero, radius * 0.82f, 0.0046f, okMat, null, 40, 6);
             Kit.Box(d, "Connected Tick A", new Vector3(-0.012f, -0.004f, 0.004f), new Vector3(0.018f, 0.0055f, 0.005f), okMat, new Vector3(0f, 0f, 42f), false);
             Kit.Box(d, "Connected Tick B", new Vector3(0.007f, 0.003f, 0.004f), new Vector3(0.032f, 0.0055f, 0.005f), okMat, new Vector3(0f, 0f, -48f), false);
-            Kit.WorldText(d, "Connected Label", label + "  OK", new Vector3(0f, -radius - 0.035f, 0.010f), 0.030f, UITheme.Good, TextAnchor.MiddleCenter, true, true, false);
+            Kit.WorldText(d, "Connected Label", label + "  OK", new Vector3(labelOffset.x, labelOffset.y, 0.010f), 0.030f, UITheme.Good, TextAnchor.MiddleCenter, true, true, false);
             d.gameObject.SetActive(false);
             done = d.gameObject;
         }
@@ -992,10 +1192,12 @@ namespace Starforge
         private void BuildSubActionHardware()
         {
             Transform subRoot = Kit.Node("Hands-on Sub-Actions", partsFrame);
-            Material leverMat = Kit.Solid("ctl_lever_steel", new Color(0.28f, 0.32f, 0.38f), 0.94f, 0.78f);
-            Material latchMat = Kit.Solid("ctl_latch_plastic", new Color(0.075f, 0.095f, 0.13f), 0.30f, 0.55f);
-            Material latchTrim = Kit.Solid("ctl_latch_trim", new Color(0.20f, 0.27f, 0.35f), 0.55f, 0.66f);
-            Material screwMat = Kit.Solid("ctl_screw_steel", new Color(0.50f, 0.54f, 0.60f), 0.98f, 0.84f);
+            // Matte, low-metallic solids: under the bright fill lights the old glossy metals clipped to flat pale-blue
+            // silhouettes that read as hollow cut-outs instead of solid hardware.
+            Material leverMat = Kit.Solid("ctl_lever_steel", new Color(0.14f, 0.15f, 0.17f), 0.45f, 0.62f);
+            Material latchMat = Kit.Solid("ctl_latch_plastic", new Color(0.025f, 0.030f, 0.041f), 0.10f, 0.35f);
+            Material latchTrim = Kit.Solid("ctl_latch_trim", new Color(0.075f, 0.090f, 0.115f), 0.35f, 0.55f);
+            Material screwMat = Kit.Solid("ctl_screw_steel", new Color(0.24f, 0.27f, 0.30f), 0.55f, 0.62f);
             Material slotMat = Kit.Solid("ctl_screw_slot", new Color(0.03f, 0.04f, 0.055f), 0.20f, 0.35f);
             actionRingMat = Kit.NewSolid("runtime_action_ring", new Color(0.05f, 0.16f, 0.22f), 0.3f, 0.7f, actionRingColor, 1.6f);
             Material externalDone = Resources.Load<Material>("Tools/Materials/Screw_Done");
@@ -1004,11 +1206,26 @@ namespace Starforge
             var list = new List<ActionAnchor>();
 
             // --- CPU load lever on the right side of the LGA socket ---
-            Transform leverPivot = Kit.Node("CPU Load Lever", subRoot, new Vector3(0.058f, 0.080f, 0.022f));
-            HardwareModels.Coin(leverPivot, "Lever Pivot", Vector3.zero, 0.024f, 0.014f, latchTrim);
-            Kit.Box(leverPivot, "Lever Arm", new Vector3(0f, 0.052f, 0f), new Vector3(0.010f, 0.104f, 0.010f), leverMat);
-            Kit.Box(leverPivot, "Lever Handle", new Vector3(0.013f, 0.106f, 0f), new Vector3(0.032f, 0.012f, 0.010f), leverMat);
-            Transform leverFocus = Kit.Node("Focus", leverPivot, new Vector3(0.014f, 0.106f, 0.014f));
+            // A solid retention bracket is bolted to the board behind the lever, so neither the pivot boss nor the arm
+            // ever shows a see-through gap against the motherboard. Every piece is a closed, shadow-casting solid.
+            // The retention bracket is a solid block standing on the board's socket keep-out plate (z = -0.084, the
+            // flat recess between the LGA frame and the row of painted VRM caps at -0.072). Its top stops at -0.0663,
+            // 0.3 mm under the cooler tower underside, so the block encloses the painted cap relief instead of being
+            // pierced by it and shows no gap from the side. Every lever section rests on the block top.
+            const float bracketTopZ = -0.0663f;
+            const float bracketThickness = 0.0177f;
+            cpuSocketBracket = Kit.Box(subRoot, "CPU Socket Retention Bracket", new Vector3(0.0735f, 0.118f, BoardRecessZ + bracketThickness * 0.5f), new Vector3(0.065f, 0.178f, bracketThickness), latchMat);
+            // The lever assembly stands on the block top (-0.0663 + 0.1 mm clearance = -0.0662): coin, arm, elbow and
+            // handle all share the same underside plane, so nothing in the lever shows a gap against the bracket.
+            Transform leverPivot = Kit.Node("CPU Load Lever", subRoot, new Vector3(0.058f, 0.080f, bracketTopZ + 0.0071f));
+            HardwareModels.Coin(leverPivot, "Lever Pivot", Vector3.zero, 0.013f, 0.014f, latchTrim, true);
+            // Round rod sections (Y arm + X handle + elbow) instead of flat bars: a cylinder always shows a bright
+            // specular strip and dark terminator under the fill lights, so the lever reads as bent steel keystock
+            // rather than a pale sticker, even with the VR profile's shadows switched off.
+            Kit.Cylinder(leverPivot, "Lever Arm", new Vector3(0f, 0.056f, 0.006f), new Vector3(0.013f, 0.058f, 0.013f), leverMat, Vector3.zero, true);
+            Kit.Cylinder(leverPivot, "Lever Elbow", new Vector3(0.002f, 0.110f, 0.010f), new Vector3(0.017f, 0.008f, 0.017f), leverMat, Vector3.zero, true);
+            Kit.Cylinder(leverPivot, "Lever Handle", new Vector3(0.023f, 0.110f, 0.007f), new Vector3(0.014f, 0.023f, 0.014f), leverMat, new Vector3(0f, 0f, 90f), true);
+            Transform leverFocus = Kit.Node("Focus", leverPivot, new Vector3(0.014f, 0.106f, 0.008f));
             list.Add(RegisterAnchor("cpu.lever", PartCategory.CPU, 0, leverPivot, leverFocus, 0.030f, "CPU 加载压杆",
                 Quaternion.identity, Quaternion.Euler(0f, 0f, -105f), 0f));
 
@@ -1021,59 +1238,66 @@ namespace Starforge
                 for (int e = 0; e < 2; e++)
                 {
                     bool top = e == 0;
-                    float py = top ? 0.244f : -0.022f;
+                    float py = top ? 0.266f : -0.044f;   // clip edge kisses the stick end (RAM y -0.011..0.233) without overlapping it
+                    // Pivot sits on the DIMM slot ends at the board face plane (-0.0795), the same plane the sticks are
+                    // seated in, so the clips hug the installed sticks (previously they hovered in front of the board).
                     Transform pivot = Kit.Node("RAM " + slot.ToUpperInvariant() + (top ? " Latch Top" : " Latch Bottom"), subRoot,
-                        new Vector3(dimmX[s], py, 0.040f));
-                    HardwareModels.Coin(pivot, "Latch Pin", Vector3.zero, 0.016f, 0.012f, latchTrim);
-                    Kit.Box(pivot, "Latch Clip", new Vector3(0f, top ? -0.016f : 0.016f, 0.004f), new Vector3(0.028f, 0.032f, 0.018f), latchMat);
-                    Transform focus = Kit.Node("Focus", pivot, new Vector3(0f, top ? -0.016f : 0.016f, 0.014f));
+                        new Vector3(dimmX[s], py, BoardFaceSeat + 0.013f));
+                    HardwareModels.Coin(pivot, "Latch Pin", Vector3.zero, 0.009f, 0.026f, latchTrim, true);
+                    Kit.Box(pivot, "Latch Clip", new Vector3(0f, top ? -0.016f : 0.016f, 0.006f), new Vector3(0.028f, 0.034f, 0.030f), latchMat);
+                    Transform focus = Kit.Node("Focus", pivot, new Vector3(0f, top ? -0.016f : 0.016f, 0.018f));
                     list.Add(RegisterAnchor("ram." + slot + ".latch" + e, PartCategory.RAM, 0, pivot, focus, 0.026f,
                         "RAM " + slot.ToUpperInvariant() + (top ? " 上端卡扣" : " 下端卡扣"),
                         Quaternion.identity, Quaternion.Euler(0f, 0f, top ? -55f : 55f), 0f));
                 }
-                Transform press = Kit.Node("RAM " + slot.ToUpperInvariant() + " Press Point", subRoot, new Vector3(dimmX[s], 0.170f, 0.098f));
+                // Press point rests on the top edge of the seated heat spreader (RAM stack tops out at z = 0.066 - RamDz).
+                Transform press = Kit.Node("RAM " + slot.ToUpperInvariant() + " Press Point", subRoot, new Vector3(dimmX[s], 0.170f, 0.072f + RamDz));
                 list.Add(RegisterAnchor("ram." + slot + ".press", PartCategory.RAM, 2, press, press, 0.034f,
                     "RAM " + slot.ToUpperInvariant() + " 压紧点", Quaternion.identity, Quaternion.identity, 0f));
             }
 
             // --- M.2 tool-less latch + press point ---
-            Transform m2Pivot = Kit.Node("M.2 Tool-less Latch", subRoot, new Vector3(0.076f, -0.025f, 0.026f));
-            HardwareModels.Coin(m2Pivot, "M.2 Standoff", Vector3.zero, 0.018f, 0.014f, latchTrim);
-            Kit.Box(m2Pivot, "M.2 Clip", new Vector3(-0.008f, 0f, 0.006f), new Vector3(0.028f, 0.016f, 0.012f), latchMat);
-            Transform m2Focus = Kit.Node("Focus", m2Pivot, new Vector3(-0.006f, 0f, 0.014f));
+            Transform m2Pivot = Kit.Node("M.2 Tool-less Latch", subRoot, new Vector3(0.076f, -0.025f, BoardFaceSeat + 0.012f));
+            HardwareModels.Coin(m2Pivot, "M.2 Standoff", Vector3.zero, 0.020f, 0.024f, latchTrim, true);
+            Kit.Box(m2Pivot, "M.2 Clip", new Vector3(-0.008f, 0f, 0.008f), new Vector3(0.028f, 0.016f, 0.024f), latchMat);
+            Transform m2Focus = Kit.Node("Focus", m2Pivot, new Vector3(-0.006f, 0f, 0.017f));
             list.Add(RegisterAnchor("m2.latch", PartCategory.Storage, 0, m2Pivot, m2Focus, 0.026f, "M.2 免工具卡扣",
                 Quaternion.identity, Quaternion.Euler(0f, 0f, 78f), 0f));
-            Transform m2Press = Kit.Node("M.2 Press Point", subRoot, new Vector3(0.026f, -0.025f, 0.024f));
+            Transform m2Press = Kit.Node("M.2 Press Point", subRoot, new Vector3(0.026f, -0.025f, 0.014f + M2Dz));
             list.Add(RegisterAnchor("m2.press", PartCategory.Storage, 2, m2Press, m2Press, 0.028f, "M.2 压平点",
                 Quaternion.identity, Quaternion.identity, 0f));
 
             // --- PCIe retention latch at the front end of the ×16 slot (kept below the card outline so it stays visible once the GPU is seated) ---
-            Transform gpuPivot = Kit.Node("PCIe Retention Latch", subRoot, new Vector3(-0.222f, -0.210f, 0.030f));
-            HardwareModels.Coin(gpuPivot, "PCIe Latch Pin", Vector3.zero, 0.020f, 0.014f, latchTrim);
-            Kit.Box(gpuPivot, "PCIe Latch Tab", new Vector3(0.014f, 0.014f, 0.004f), new Vector3(0.020f, 0.040f, 0.014f), latchMat);
-            Transform gpuFocus = Kit.Node("Focus", gpuPivot, new Vector3(0.006f, 0.002f, 0.014f));
+            Transform gpuPivot = Kit.Node("PCIe Retention Latch", subRoot, new Vector3(-0.222f, -0.210f, BoardFaceSeat + 0.013f));
+            HardwareModels.Coin(gpuPivot, "PCIe Latch Pin", Vector3.zero, 0.022f, 0.026f, latchTrim, true);
+            Kit.Box(gpuPivot, "PCIe Latch Tab", new Vector3(0.014f, 0.014f, 0.008f), new Vector3(0.020f, 0.040f, 0.026f), latchMat);
+            Transform gpuFocus = Kit.Node("Focus", gpuPivot, new Vector3(0.006f, 0.002f, 0.017f));
             list.Add(RegisterAnchor("gpu.latch", PartCategory.GPU, 0, gpuPivot, gpuFocus, 0.028f, "PCIe 卡扣",
                 Quaternion.identity, Quaternion.Euler(0f, 0f, -62f), 0f));
 
             // --- Motherboard standoff screws (player-view diagonal cross: top-left → bottom-right → top-right → bottom-left) ---
             // The player stands on the glass side (+Z looking toward -Z), so frame +X is the player's left.
+            // Node z = mounted surface: the screw head's flange seats flush on it (see BuildScrew). Measured board
+            // top at the four mounting holes: -0.084 at three corners, -0.0815 at top-left.
             Vector3[] mbScrewPos =
             {
-                new Vector3(0.262f, 0.320f, 0.010f),
-                new Vector3(-0.272f, -0.305f, 0.010f),
-                new Vector3(-0.272f, 0.320f, 0.010f),
-                new Vector3(0.262f, -0.305f, 0.010f)
+                new Vector3(0.262f, 0.320f, -0.0840f),
+                new Vector3(-0.272f, -0.305f, -0.0840f),
+                new Vector3(-0.272f, 0.320f, -0.0815f),
+                new Vector3(0.262f, -0.305f, -0.0840f)
             };
             for (int i = 0; i < 4; i++)
                 list.Add(BuildScrew(subRoot, "mb.screw." + i, PartCategory.Motherboard, mbScrewPos[i], 0.030f, "主板固定螺丝", screwMat, slotMat));
 
             // --- Cooler corner bolts on the glass-facing side (diagonal cross: TL → BR → TR → BL), always visible from the side panel ---
+            // Placeholder corners on the AIO top face; SeatCoolerScrews() re-seats all four onto the actual installed
+            // cooler's top surface and corner footprint as soon as the cooler is seated.
             Vector3[] coolScrewPos =
             {
-                new Vector3(0.112f, 0.248f, 0.202f),
-                new Vector3(-0.102f, 0.024f, 0.202f),
-                new Vector3(-0.102f, 0.248f, 0.202f),
-                new Vector3(0.112f, 0.024f, 0.202f)
+                new Vector3(0.084f, 0.220f, 0.200f),
+                new Vector3(-0.096f, 0.052f, 0.200f),
+                new Vector3(-0.096f, 0.220f, 0.200f),
+                new Vector3(0.084f, 0.052f, 0.200f)
             };
             for (int i = 0; i < 4; i++)
                 list.Add(BuildScrew(subRoot, "cooler.screw." + i, PartCategory.Cooler, coolScrewPos[i], 0.032f, "散热器固定螺丝", screwMat, slotMat));
@@ -1121,23 +1345,34 @@ namespace Starforge
             Material screwBaseMat = screwMat;
             if (screwPrefab != null)
             {
-                // Downloaded "Just a screw" model (CC-BY XialiMu.Bell), baked at 0.03 m head diameter with its head top at local z=0.
+                // Downloaded "Just a screw" model (CC-BY XialiMu.Bell): 3 cm head with the head top at local z=0 and
+                // a 7.2 cm shank running back along -Z. Used at full length every fastener turned into a long spike
+                // standing out of the board / cooler, so the shank is squashed to 40 % and the head flange (mesh
+                // z = -0.004) is seated flush on the mounting surface: the node z of every fastener IS the surface it
+                // screws into, and only the 1.6 mm head disc stays proud while the whole shank is buried inside the
+                // board / cooler block.
                 GameObject model = Object.Instantiate(screwPrefab, node, false);
                 model.name = "Screw Model";
-                model.transform.localPosition = new Vector3(0f, 0f, 0.0165f);
+                float screwScale = diameter / 0.03f;
+                model.transform.localScale = new Vector3(screwScale, screwScale, screwScale * 0.40f);
+                model.transform.localPosition = new Vector3(0f, 0f, screwScale * 0.0016f);
                 model.transform.localRotation = Quaternion.identity;
-                model.transform.localScale = Vector3.one * (diameter / 0.03f);
+                // The downloaded screw is an open, single-sided shell: seen from the side or the back its faces were
+                // culled away and the whole screw read as see-through. Swap in the two-sided mesh copy and restore
+                // shadow casting, so the screw stays a solid metal part from every viewing angle.
+                Kit.MakeDoubleSided(model, true);
                 screwRenderers = model.GetComponentsInChildren<Renderer>(true);
                 if (screwRenderers.Length > 0 && screwRenderers[0].sharedMaterial != null) screwBaseMat = screwRenderers[0].sharedMaterial;
             }
             else
             {
-                GameObject head = HardwareModels.Coin(node, "Screw Head", new Vector3(0f, 0f, 0.007f), diameter, 0.018f, screwMat);
+                GameObject head = HardwareModels.Coin(node, "Screw Head", new Vector3(0f, 0f, 0.007f), diameter, 0.018f, screwMat, true);
                 GameObject slot = Kit.Box(node, "Drive Slot", new Vector3(0f, 0f, 0.0165f), new Vector3(diameter * 0.74f, diameter * 0.16f, 0.003f), slotMat, null, false);
                 screwRenderers = new Renderer[] { head.GetComponent<Renderer>(), slot.GetComponent<Renderer>() };
             }
-            Transform focus = Kit.Node("Focus", node, new Vector3(0f, 0f, 0.024f));
-            ActionAnchor a = RegisterAnchor(key, cat, 1, node, focus, diameter * 0.86f, title, Quaternion.identity, Quaternion.identity, 0.008f);
+            Transform focus = Kit.Node("Focus", node, new Vector3(0f, 0f, 0.010f));
+            // Tightening only nudges the seated head 1.5 mm into the surface; a deeper descend would swallow the disc.
+            ActionAnchor a = RegisterAnchor(key, cat, 1, node, focus, diameter * 0.86f, title, Quaternion.identity, Quaternion.identity, 0.0015f);
             a.screwRenderers = screwRenderers;
             a.screwBaseMat = screwBaseMat;
             return a;
@@ -1167,7 +1402,11 @@ namespace Starforge
             const float fanEndZ = bootRearZ + CablePullOut + 0.010f;
 
             // ---- 24-pin ATX motherboard lead ----
-            cableAtxModel = Kit.Node("Power Cable // 24-pin ATX", partsFrame, new Vector3(-0.262f, -0.145f, 0.060f)).gameObject;
+            // Route arcs out of the socket, ducks below the GPU card and runs to the PSU along the lower bay at
+            // z ~ 0.10, then turns through a 26 mm quarter-bend and lands vertically on the PSU top (y = -0.485):
+            // the sleeve's open end is coplanar with the PSU lid, so the lead plugs into the PSU instead of
+            // sinking ~15 mm through its top as the old slanted end did (y = -0.489 at the same z).
+            cableAtxModel = Kit.Node("Power Cable // 24-pin ATX", partsFrame, new Vector3(-0.215f, -0.284f, -0.0585f)).gameObject;
             cableAtxPlug = Kit.Node("Plug", cableAtxModel.transform);
             BuildAtx24Plug(cableAtxPlug, plugMat, plugTrim, bootMat, goldMat);
             Material[] atxPalette =
@@ -1181,14 +1420,18 @@ namespace Starforge
                 new Vector3(0.000f, 0.002f, 0.085f),
                 new Vector3(0.000f, 0.003f, 0.112f),
                 new Vector3(0.000f, 0.000f, 0.146f),
-                new Vector3(-0.007f, -0.050f, 0.132f),
-                new Vector3(-0.019f, -0.126f, 0.090f),
-                new Vector3(-0.023f, -0.196f, 0.053f),
-                new Vector3(0.006f, -0.288f, 0.052f),
-                new Vector3(0.095f, -0.322f, 0.058f),
-                new Vector3(0.200f, -0.336f, 0.066f),
-                new Vector3(0.300f, -0.340f, 0.072f),
-                new Vector3(0.388f, -0.350f, 0.070f)
+                new Vector3(0.000f, -0.032f, 0.152f),
+                new Vector3(0.008f, -0.092f, 0.124f),
+                new Vector3(0.034f, -0.150f, 0.086f),
+                new Vector3(0.092f, -0.180f, 0.068f),
+                new Vector3(0.155f, -0.178f, 0.072f),
+                new Vector3(0.235f, -0.176f, 0.076f),
+                new Vector3(0.295f, -0.175f, 0.077f),
+                new Vector3(0.341f, -0.175f, 0.077f),
+                new Vector3(0.355f, -0.177f, 0.077f),
+                new Vector3(0.365f, -0.185f, 0.077f),
+                new Vector3(0.367f, -0.193f, 0.077f),
+                new Vector3(0.367f, -0.2002f, 0.077f)
             };
             var atxSamples = SampleCableCurve(atxRoute, 2);
             BuildCableTube(cableAtxModel.transform, "24-pin Braided Sleeve", atxSamples, 0.0115f, braidMat, 8, 0.036f, false);
@@ -1198,24 +1441,42 @@ namespace Starforge
             cableAtxModel.SetActive(false);
 
             // ---- 8-pin EPS CPU lead ----
-            cableEpsModel = Kit.Node("Power Cable // 8-pin EPS", partsFrame, new Vector3(0.165f, 0.300f, 0.045f)).gameObject;
+            // Old route climbed over the board edge and dropped BEHIND the tray (z = -0.10) straight through the tray
+            // plate, the motherboard and the GPU's footprint, and ended 20 mm inside the PSU. The tray sits only
+            // 3 mm behind the PCB, so the lead now takes the perimeter cable-management path in front of the board:
+            // arcs out of the socket toward the glass, runs left above the cooler / RAM at y ~ 0.31, turns down the
+            // far edge corridor at x = -0.274 (clear of the 24-pin socket, its ring and mb.screw.1), sweeps under the
+            // board's bottom edge and lands vertically on the PSU top beside the 24-pin entry.
+            cableEpsModel = Kit.Node("Power Cable // 8-pin EPS", partsFrame, new Vector3(0.165f, 0.285f, -0.0255f)).gameObject;
             cableEpsPlug = Kit.Node("Plug", cableEpsModel.transform);
             BuildEps8Plug(cableEpsPlug, plugMat, plugTrim, bootMat, goldMat);
             BuildEps8WireFan(cableEpsPlug, wireYellow, wireBlack, fanStartZ, fanEndZ);
             Vector3[] epsRoute =
             {
                 new Vector3(0.000f, 0.002f, 0.085f),
-                new Vector3(0.000f, 0.004f, 0.116f),
-                new Vector3(0.000f, 0.008f, 0.150f),
-                new Vector3(0.000f, 0.042f, 0.142f),
-                new Vector3(0.000f, 0.066f, 0.100f),
-                new Vector3(0.000f, 0.072f, 0.030f),
-                new Vector3(0.000f, 0.052f, -0.045f),
-                new Vector3(0.000f, 0.018f, -0.130f),
-                new Vector3(0.000f, -0.340f, -0.130f),
-                new Vector3(0.010f, -0.640f, -0.120f),
-                new Vector3(0.020f, -0.762f, -0.045f),
-                new Vector3(0.020f, -0.790f, 0.060f)
+                new Vector3(-0.002f, 0.004f, 0.114f),
+                new Vector3(-0.015f, 0.013f, 0.140f),
+                new Vector3(-0.050f, 0.023f, 0.146f),
+                new Vector3(-0.125f, 0.028f, 0.130f),
+                new Vector3(-0.225f, 0.029f, 0.100f),
+                new Vector3(-0.325f, 0.025f, 0.078f),
+                new Vector3(-0.400f, 0.015f, 0.064f),
+                new Vector3(-0.433f, -0.009f, 0.042f),
+                new Vector3(-0.439f, -0.050f, 0.042f),
+                new Vector3(-0.439f, -0.185f, 0.032f),
+                new Vector3(-0.439f, -0.385f, 0.027f),
+                new Vector3(-0.437f, -0.585f, 0.026f),
+                new Vector3(-0.431f, -0.675f, 0.028f),
+                new Vector3(-0.410f, -0.717f, 0.032f),
+                new Vector3(-0.365f, -0.737f, 0.038f),
+                new Vector3(-0.285f, -0.745f, 0.040f),
+                new Vector3(-0.185f, -0.746f, 0.042f),
+                new Vector3(-0.105f, -0.746f, 0.042f),
+                new Vector3(-0.035f, -0.746f, 0.042f),
+                new Vector3(0.005f, -0.747f, 0.042f),
+                new Vector3(0.025f, -0.753f, 0.042f),
+                new Vector3(0.030f, -0.7585f, 0.042f),
+                new Vector3(0.030f, -0.7688f, 0.042f)
             };
             var epsSamples = SampleCableCurve(epsRoute, 2);
             BuildCableTube(cableEpsModel.transform, "8-pin Braided Sleeve", epsSamples, 0.0090f, braidMat, 8, 0.034f, false);
@@ -1503,6 +1764,22 @@ namespace Starforge
             if (actionRingMat != null)
                 Kit.SetEmission(actionRingMat, actionRingColor, 1.55f + 0.70f * Mathf.Sin(t * 5.4f));
             bool blocked = GameState.Powered || BuildFlow.Complete || IsSidePanelBlocking;
+            if (cpuSocketBracket == null && partsFrame != null)
+            {
+                // Baked scenes only carry the serialized hierarchy, so resolve the frame by name once at runtime.
+                Transform sub = partsFrame.Find("Hands-on Sub-Actions");
+                if (sub != null)
+                {
+                    Transform b = sub.Find("CPU Socket Retention Bracket");
+                    if (b != null) cpuSocketBracket = b.gameObject;
+                }
+            }
+            if (cpuSocketBracket != null)
+            {
+                int bmi = (int)PartCategory.Motherboard;
+                bool mbPresent = partRoots != null && bmi < partRoots.Length && partRoots[bmi] != null && partRoots[bmi].activeSelf;
+                if (cpuSocketBracket.activeSelf != mbPresent) cpuSocketBracket.SetActive(mbPresent);
+            }
             for (int i = 0; i < actionAnchors.Length; i++)
             {
                 ActionAnchor a = actionAnchors[i];
@@ -1511,6 +1788,13 @@ namespace Starforge
                 SubActionDef expected = AssemblyActions.CurrentExpected(cat);
                 bool interactive = !blocked && expected != null && expected.anchor == a.key
                     && GameState.HasSelection(cat) && BuildFlow.IsOrderOpen(cat);
+                // Fixing hardware only exists on a seated part: before its part is in the bay the latch / screw / press
+                // point would otherwise float in mid-air on the bare tray and read as a hollow cut-out. As soon as the
+                // part is dropped in (pending seat) or the flow actually expects this anchor, it shows up flush on it.
+                int ci = (int)cat;
+                bool partPresent = partRoots != null && ci >= 0 && ci < partRoots.Length && partRoots[ci] != null && partRoots[ci].activeSelf;
+                bool visible = partPresent || interactive;
+                if (a.mover.gameObject.activeSelf != visible) a.mover.gameObject.SetActive(visible);
                 float target = 0f;
                 if (a.kind == 0)
                 {

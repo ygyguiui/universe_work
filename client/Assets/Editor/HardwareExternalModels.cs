@@ -593,13 +593,43 @@ namespace Starforge.EditorTools
             else
             {
                 Color c = part.color != null && part.color.Length >= 3 ? new Color(part.color[0], part.color[1], part.color[2]) : Color.white;
-                mat.SetColor("_Color", c);
+                mat.SetColor("_Color", VrReadableCaseColor(part.file, c));
             }
             mat.SetFloat("_Metallic", Mathf.Clamp01(part.metallic));
             mat.SetFloat("_Glossiness", Mathf.Clamp01(part.smoothness));
+            if (part.file != null && part.file.IndexOf("LCD_dark_surface", System.StringComparison.OrdinalIgnoreCase) >= 0 && tex == null)
+            {
+                // The chassis' own LCD panel is a dead-black mirror in the source model. Left unlit it shows up as a
+                // rectangular hole inside the case, so power it as a dim standby readout instead.
+                mat.SetColor("_Color", new Color(0.020f, 0.030f, 0.045f, 1f));
+                mat.SetFloat("_Metallic", 0f);
+                mat.SetFloat("_Glossiness", 0.55f);
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", new Color(0.030f, 0.085f, 0.135f, 1f));
+            }
             mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             materialCache[key] = mat;
             return mat;
+        }
+
+        /// <summary>
+        /// The delivered A70 chassis ships physically black anodised/powder-coated finishes (albedo 0.01–0.04). Under
+        /// the VR render profile (two pixel lights, shadows and realtime reflection probes off) those surfaces shade
+        /// to pure black, so the whole interior — rear column, cable cover, inner walls — read as an empty hole with
+        /// loose parts floating in it. Lift the darkest finishes into a readable graphite range (hue preserved) while
+        /// the tempered-glass faces keep their dark tint.
+        /// </summary>
+        private static Color VrReadableCaseColor(string file, Color c)
+        {
+            string f = file ?? string.Empty;
+            if (f.IndexOf("tempered", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                f.IndexOf("roof_glass", System.StringComparison.OrdinalIgnoreCase) >= 0) return c;
+            float lum = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            if (lum <= 0.0005f) return c;
+            float target = Mathf.Min(0.38f, 0.115f + lum * 1.6f);
+            if (target <= lum) return c;
+            float k = target / lum;
+            return new Color(Mathf.Min(0.9f, c.r * k), Mathf.Min(0.9f, c.g * k), Mathf.Min(0.9f, c.b * k), c.a);
         }
 
         private static Mesh LoadMesh(string path)

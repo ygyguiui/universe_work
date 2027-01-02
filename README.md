@@ -46,6 +46,8 @@ start-lan.bat          :: 后端监听 0.0.0.0:8000，供头显访问
 
 头显与电脑连同一 WiFi，USB 连电脑后运行 `server\tools\install-to-pico.bat`：安装 `dist/android/BuildItVR.apk`，并把 `client\Assets\Resources\server_url.txt`（`http://主机局域网IP:8000`）推到 `/sdcard/Android/data/com.universe_work.client/files/server_url.txt`；防火墙需放行 8000 端口（可运行 `server\tools\fix-lan-firewall.bat`）。首次语音会弹出麦克风授权，允许即可。
 
+**电脑开「移动热点」给头显连**：用 `ipconfig` 看标着「本地连接*」的无线网卡 IPv4 地址，头显上的 `server_url.txt` 写 `http://<该IP>:8000`（USB 连一次跑 `install-to-pico.bat` 或 `adb push` 推过去即可，之后可拔线）。Windows 会把热点网卡识别为「公用」网络，`fix-lan-firewall.bat` 会额外删掉系统自动生成的 python.exe 入站阻止规则（取消防火墙弹窗留下的），并放行本网段（LocalSubnet）访问 8000，热点下同样生效。
+
 ---
 
 ## 目录地图

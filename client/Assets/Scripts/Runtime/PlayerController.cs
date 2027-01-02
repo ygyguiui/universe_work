@@ -176,35 +176,58 @@ namespace Starforge
             UpdateFocus();
         }
 
-        /// <summary>VR controller pointing: the hand controller's forward ray replaces head gaze as the world soft-target source.</summary>
-        public void RefreshFocusForVr(Vector3 rayOrigin, Vector3 rayForward)
+        /// <summary>
+        /// VR controller pointing: both hand controllers provide aim rays and the best-scoring ray drives the soft focus
+        /// target as well as AimRay (bench pickup, bay alignment, drag). preferLeft picks which hand owns AimRay when no
+        /// interactable is focused (e.g. the hand that is currently holding the trigger while carrying a part).
+        /// </summary>
+        public void RefreshFocusForVr(Ray rightRay, bool rightValid, Ray leftRay, bool leftValid, bool preferLeft)
         {
-            // Remember the controller ray even while carrying a part: bench pickup and bay alignment use it too.
-            vrAimRayValid = rayForward.sqrMagnitude > 1e-6f;
-            vrAimOrigin = rayOrigin;
-            vrAimDirection = vrAimRayValid ? rayForward.normalized : cam.transform.forward;
-            if (app == null || cam == null) return;
-            if (!app.PlayerInputEnabled || app.IsCarryingPart || !vrAimRayValid)
+            bool anyValid = rightValid || leftValid;
+            vrAimRayValid = anyValid;
+            if (!anyValid)
             {
+                if (cam != null) { vrAimOrigin = cam.transform.position; vrAimDirection = cam.transform.forward; }
                 SetFocus(null);
                 return;
             }
-            if (app.Interactables == null)
+            Ray fallback = (preferLeft && leftValid) || !rightValid ? leftRay : rightRay;
+            if (app == null || cam == null)
             {
+                vrAimOrigin = fallback.origin;
+                vrAimDirection = fallback.direction.sqrMagnitude > 1e-6f ? fallback.direction.normalized : Vector3.forward;
+                return;
+            }
+            if (!app.PlayerInputEnabled || app.IsCarryingPart || app.Interactables == null)
+            {
+                vrAimOrigin = fallback.origin;
+                vrAimDirection = fallback.direction.sqrMagnitude > 1e-6f ? fallback.direction.normalized : cam.transform.forward;
                 SetFocus(null);
                 return;
             }
-            rayForward.Normalize();
             Interactable best = null;
             float bestScore = float.MaxValue;
+            Ray bestRay = fallback;
+            ScoreVrRay(rightRay, rightValid, ref best, ref bestScore, ref bestRay);
+            ScoreVrRay(leftRay, leftValid, ref best, ref bestScore, ref bestRay);
+            if (best == null) bestRay = fallback;
+            vrAimOrigin = bestRay.origin;
+            vrAimDirection = bestRay.direction.sqrMagnitude > 1e-6f ? bestRay.direction.normalized : cam.transform.forward;
+            SetFocus(best);
+        }
+
+        private void ScoreVrRay(Ray ray, bool valid, ref Interactable best, ref float bestScore, ref Ray bestRay)
+        {
+            if (!valid || ray.direction.sqrMagnitude < 1e-6f) return;
+            Vector3 dir = ray.direction.normalized;
             for (int i = 0; i < app.Interactables.Count; i++)
             {
                 var it = app.Interactables[i];
                 if (it == null || !it.available || !it.gameObject.activeInHierarchy) continue;
-                Vector3 to = it.FocusPoint - rayOrigin;
+                Vector3 to = it.FocusPoint - ray.origin;
                 float dist = to.magnitude;
                 if (dist > it.range || dist < 0.05f) continue;
-                float angle = Vector3.Angle(rayForward, to / dist);
+                float angle = Vector3.Angle(dir, to / dist);
                 float allowed = it.focusAngle;
                 if (angle > allowed) continue;
                 float score = angle / Mathf.Max(1f, allowed) + dist * 0.012f;
@@ -212,9 +235,9 @@ namespace Starforge
                 {
                     best = it;
                     bestScore = score;
+                    bestRay = new Ray(ray.origin, dir);
                 }
             }
-            SetFocus(best);
         }
 
         private void UpdateFocus()

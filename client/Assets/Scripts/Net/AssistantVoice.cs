@@ -73,6 +73,7 @@ namespace Starforge
             source.spatialBlend = 0f;
             source.volume = 0.92f;
             source.ignoreListenerPause = true;
+            Debug.Log("[Voice] 初始化完成: 朗读开关=" + voiceOut + " 后端=" + ServerConfig.BaseUrl);
             PushUi();
         }
 
@@ -109,7 +110,11 @@ namespace Starforge
         /// <summary>Speak an assistant reply / explanation. Skips silently when disabled or offline.</summary>
         public void Speak(string raw)
         {
-            if (!voiceOut || string.IsNullOrEmpty(raw) || !isActiveAndEnabled) return;
+            if (!voiceOut || string.IsNullOrEmpty(raw) || !isActiveAndEnabled)
+            {
+                if (!voiceOut) Debug.Log("[Voice] 朗读开关为关，跳过播报");
+                return;
+            }
             string text = NormalizeSpeech(raw);
             if (text.Length == 0) return;
             if (text.Length > MaxSpeechChars) text = text.Substring(0, MaxSpeechChars);
@@ -143,27 +148,37 @@ namespace Starforge
                 yield break;
             }
             string url = ServerConfig.BaseUrl + ApiRoutes.Speak + "?text=" + UnityWebRequest.EscapeURL(text);
-            using (UnityWebRequest req = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.WAV))
+            // Download the raw WAV and decode it ourselves. UnityWebRequestMultimedia.GetAudioClip hands back a
+            // streaming clip on Android whose loadState is still Unloaded/Loading when the request finishes, so the
+            // old "loadState == Loaded" gate silently destroyed every TTS reply on the PICO build (the editor was
+            // fast enough to pass). The backend voice (Windows SAPI, Microsoft Huihui) emits plain 16 kHz/22 kHz
+            // mono 16-bit PCM, which DecodeWav turns straight into a fully loaded AudioClip.
+            using (UnityWebRequest req = UnityWebRequest.Get(url))
             {
                 req.timeout = Mathf.CeilToInt(TtsTimeoutSeconds);
                 string token = ServerConfig.AuthToken;
                 if (!string.IsNullOrEmpty(token)) req.SetRequestHeader("Authorization", "Bearer " + token);
                 yield return req.SendWebRequest();
                 if (gen != speakGeneration) yield break;
-                if (req.result == UnityWebRequest.Result.Success)
+                if (req.result != UnityWebRequest.Result.Success)
                 {
-                    AudioClip clip = DownloadHandlerAudioClip.GetContent(req);
-                    if (clip != null && clip.samples > 0 && clip.loadState == AudioDataLoadState.Loaded)
+                    Debug.LogWarning("[Voice] 朗读请求失败: http=" + req.responseCode + " err=" + req.error + " url=" + ServerConfig.BaseUrl);
+                }
+                else
+                {
+                    byte[] wav = req.downloadHandler.data;
+                    AudioClip clip = DecodeWav(wav, "tts");
+                    if (clip != null)
                     {
                         CacheClip(text, clip);
                         if (gen == speakGeneration) PlayClip(clip);
                     }
-                    else if (clip != null)
+                    else
                     {
-                        Destroy(clip);
+                        Debug.LogWarning("[Voice] 朗读音频解码失败: bytes=" + (wav != null ? wav.Length : 0) +
+                                         " head=" + DescribeBytes(wav, 12));
                     }
                 }
-                // Any failure (offline backend, no zh voice, timeout) stays silent: text remains on screen.
             }
             if (gen == speakGeneration) speakRoutine = null;
         }
@@ -174,6 +189,96 @@ namespace Starforge
             source.Stop();
             source.clip = clip;
             source.Play();
+            Debug.Log("[Voice] 开始朗读: 时长=" + clip.length.ToString("0.00") + "s 声道=" + clip.channels +
+                      " 采样率=" + clip.frequency + " isPlaying=" + source.isPlaying + " vol=" + source.volume +
+                      " mute=" + AudioListener.pause + "/" + AudioListener.volume);
+        }
+
+        /// <summary>
+        /// Minimal RIFF/WAVE decoder: PCM 8/16/24/32-bit, any channel count, finds the fmt/data chunks even when
+        /// extra chunks (LIST, fact, bext) sit in front of the samples. Returns a fully loaded AudioClip or null.
+        /// </summary>
+        private static AudioClip DecodeWav(byte[] wav, string clipName)
+        {
+            if (wav == null || wav.Length < 44) return null;
+            if (!(wav[0] == 'R' && wav[1] == 'I' && wav[2] == 'F' && wav[3] == 'F')) return null;
+            if (!(wav[8] == 'W' && wav[9] == 'A' && wav[10] == 'V' && wav[11] == 'E')) return null;
+            int pos = 12;
+            int format = 0, channels = 0, rate = 0, bits = 0, dataOffset = -1, dataLength = 0;
+            while (pos + 8 <= wav.Length)
+            {
+                int size = BitConverter.ToInt32(wav, pos + 4);
+                int body = pos + 8;
+                if (wav[pos] == 'f' && wav[pos + 1] == 'm' && wav[pos + 2] == 't' && wav[pos + 3] == ' ' && body + 16 <= wav.Length)
+                {
+                    format = BitConverter.ToUInt16(wav, body);
+                    channels = BitConverter.ToUInt16(wav, body + 2);
+                    rate = BitConverter.ToInt32(wav, body + 4);
+                    bits = BitConverter.ToUInt16(wav, body + 14);
+                    // WAVE_FORMAT_EXTENSIBLE: the real format code lives at offset 24 of the fmt chunk.
+                    if (format == 0xFFFE && size >= 26 && body + 26 <= wav.Length) format = BitConverter.ToUInt16(wav, body + 24);
+                }
+                else if (wav[pos] == 'd' && wav[pos + 1] == 'a' && wav[pos + 2] == 't' && wav[pos + 3] == 'a')
+                {
+                    dataOffset = body;
+                    dataLength = size <= 0 || size > wav.Length - body ? wav.Length - body : size;
+                    break;
+                }
+                if (size < 0) break;
+                pos = body + size + (size & 1);
+            }
+            if (format != 1 || dataOffset < 0 || channels <= 0 || rate <= 0) return null;
+            if (bits != 8 && bits != 16 && bits != 24 && bits != 32) return null;
+            int bytesPerFrame = (bits / 8) * channels;
+            int frames = dataLength / bytesPerFrame;
+            if (frames <= 0) return null;
+            float[] samples = new float[frames * channels];
+            int p = dataOffset;
+            int total = frames * channels;
+            for (int i = 0; i < total; i++)
+            {
+                float v;
+                if (bits == 16)
+                {
+                    v = (short)(wav[p] | (wav[p + 1] << 8)) / 32768f;
+                    p += 2;
+                }
+                else if (bits == 8)
+                {
+                    v = (wav[p] - 128) / 128f;
+                    p += 1;
+                }
+                else if (bits == 24)
+                {
+                    int x = wav[p] | (wav[p + 1] << 8) | (wav[p + 2] << 16);
+                    if ((x & 0x800000) != 0) x |= unchecked((int)0xFF000000);
+                    v = x / 8388608f;
+                    p += 3;
+                }
+                else
+                {
+                    v = BitConverter.ToInt32(wav, p) / 2147483648f;
+                    p += 4;
+                }
+                samples[i] = Mathf.Clamp(v, -1f, 1f);
+            }
+            AudioClip clip = AudioClip.Create(clipName, frames, channels, rate, false);
+            if (clip == null) return null;
+            if (!clip.SetData(samples, 0))
+            {
+                Destroy(clip);
+                return null;
+            }
+            return clip;
+        }
+
+        private static string DescribeBytes(byte[] data, int count)
+        {
+            if (data == null) return "null";
+            int n = Mathf.Min(count, data.Length);
+            var sb = new System.Text.StringBuilder(n * 3);
+            for (int i = 0; i < n; i++) sb.Append(data[i].ToString("X2")).Append(' ');
+            return sb.ToString();
         }
 
         private void CacheClip(string key, AudioClip clip)

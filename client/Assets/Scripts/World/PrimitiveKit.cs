@@ -10,6 +10,7 @@ namespace Starforge
     {
         private static readonly Dictionary<string, Material> materialCache = new Dictionary<string, Material>();
         private static readonly Dictionary<string, Mesh> meshCache = new Dictionary<string, Mesh>();
+        private static readonly Dictionary<Mesh, Mesh> doubleSidedCache = new Dictionary<Mesh, Mesh>();
         private static Mesh cubeMesh, sphereMesh, cylinderMesh, quadMesh;
         private static Shader standardShader, glowShader, starShader, portalShader, unlitTextureShader;
 
@@ -17,6 +18,7 @@ namespace Starforge
         {
             materialCache.Clear();
             meshCache.Clear();
+            doubleSidedCache.Clear();
             cubeMesh = sphereMesh = cylinderMesh = quadMesh = null;
         }
 
@@ -238,6 +240,130 @@ namespace Starforge
             mr.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             mr.receiveShadows = receive;
             return go;
+        }
+
+        /// <summary>
+        /// Two-sided copy of a single-sided mesh: duplicates the vertices and appends the same triangles with reversed
+        /// winding and mirrored normals, so imported open shells (screws, tools, stamped brackets) stay solid instead of
+        /// turning see-through the moment the viewer sees their unpainted back side. Cached per source mesh.
+        /// </summary>
+        public static Mesh DoubleSided(Mesh source)
+        {
+            if (source == null) return null;
+            Mesh cached;
+            if (doubleSidedCache.TryGetValue(source, out cached) && cached != null) return cached;
+            if (!source.isReadable) return source;
+            // Already two-sided (baked by the editor tooling, or a mesh this function produced earlier): never mirror twice.
+            if (source.name.Contains("Double Sided") || source.name.Contains("Double_Sided")) return source;
+            if (AlreadyTwoSided(source)) return source;
+            Vector3[] srcVerts = source.vertices;
+            int n = srcVerts.Length;
+            if (n == 0) return source;
+            Vector3[] srcNormals = source.normals;
+            bool hasNormals = srcNormals != null && srcNormals.Length == n;
+            Vector2[] srcUvs = source.uv;
+            bool hasUvs = srcUvs != null && srcUvs.Length == n;
+            Vector4[] srcTangents = source.tangents;
+            bool hasTangents = srcTangents != null && srcTangents.Length == n;
+
+            var verts = new Vector3[n * 2];
+            var norms = new Vector3[n * 2];
+            var uvs = new Vector2[n * 2];
+            var tangents = hasTangents ? new Vector4[n * 2] : null;
+            for (int i = 0; i < n; i++)
+            {
+                verts[i] = srcVerts[i];
+                verts[i + n] = srcVerts[i];
+                norms[i] = hasNormals ? srcNormals[i] : Vector3.up;
+                norms[i + n] = hasNormals ? -srcNormals[i] : Vector3.down;
+                if (hasUvs)
+                {
+                    uvs[i] = srcUvs[i];
+                    uvs[i + n] = srcUvs[i];
+                }
+                if (hasTangents)
+                {
+                    tangents[i] = srcTangents[i];
+                    Vector4 t = srcTangents[i];
+                    tangents[i + n] = new Vector4(t.x, t.y, t.z, -t.w);
+                }
+            }
+
+            var mesh = new Mesh();
+            mesh.name = source.name + " (Double Sided)";
+            if (verts.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            if (hasUvs) mesh.SetUVs(0, uvs);
+            if (hasTangents) mesh.SetTangents(tangents);
+            int subCount = Mathf.Max(1, source.subMeshCount);
+            for (int s = 0; s < subCount; s++)
+            {
+                int[] src = source.GetTriangles(s);
+                int count = src.Length - src.Length % 3;
+                var tris = new int[count * 2];
+                for (int t = 0; t < count; t += 3)
+                {
+                    tris[t] = src[t];
+                    tris[t + 1] = src[t + 1];
+                    tris[t + 2] = src[t + 2];
+                    int back = count + t;
+                    tris[back] = src[t] + n;
+                    tris[back + 1] = src[t + 2] + n;
+                    tris[back + 2] = src[t + 1] + n;
+                }
+                mesh.SetTriangles(tris, s, false);
+            }
+            mesh.RecalculateBounds();
+            doubleSidedCache[source] = mesh;
+            return mesh;
+        }
+
+        /// <summary>
+        /// True when the mesh already carries its own mirrored back faces: even vertex count, and the trailing half of
+        /// the buffer sits on the exact same positions as the leading half with opposite normals.
+        /// </summary>
+        private static bool AlreadyTwoSided(Mesh source)
+        {
+            int n = source.vertexCount;
+            if (n < 4 || (n & 1) != 0) return false;
+            Vector3[] normals = source.normals;
+            if (normals == null || normals.Length != n) return false;
+            Vector3[] verts = source.vertices;
+            if (verts == null || verts.Length != n) return false;
+            int half = n / 2;
+            int probe = Mathf.Min(4, half);
+            for (int i = 0; i < probe; i++)
+            {
+                int j = i + half;
+                if ((verts[i] - verts[j]).sqrMagnitude > 1e-10f) return false;
+                if (Vector3.Dot(normals[i], normals[j]) > -0.99f) return false;
+            }
+            int last = half - 1;
+            if ((verts[last] - verts[last + half]).sqrMagnitude > 1e-10f) return false;
+            if (Vector3.Dot(normals[last], normals[last + half]) > -0.99f) return false;
+            return true;
+        }
+
+        /// <summary>Swaps every mesh under root for its two-sided copy and, optionally, restores shadow casting on it.</summary>
+        public static void MakeDoubleSided(GameObject root, bool castShadows = true)
+        {
+            if (root == null) return;
+            MeshFilter[] filters = root.GetComponentsInChildren<MeshFilter>(true);
+            for (int i = 0; i < filters.Length; i++)
+            {
+                MeshFilter mf = filters[i];
+                if (mf == null || mf.sharedMesh == null) continue;
+                Mesh twoSided = DoubleSided(mf.sharedMesh);
+                if (twoSided != null && twoSided != mf.sharedMesh) mf.sharedMesh = twoSided;
+            }
+            if (!castShadows) return;
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                renderers[i].shadowCastingMode = ShadowCastingMode.On;
+                renderers[i].receiveShadows = true;
+            }
         }
 
         public static GameObject Box(Transform parent, string name, Vector3 localPos, Vector3 size, Material mat, Vector3? euler = null, bool castShadows = true)

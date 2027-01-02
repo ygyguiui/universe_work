@@ -101,9 +101,9 @@ namespace Starforge
         private static Material BlackPcb { get { return Kit.Solid("hw_soldermask_black", new Color(0.028f, 0.038f, 0.050f), 0.10f, 0.44f); } }
         private static Material RamArmor { get { return BrushedGunmetal; } }
 
-        public static GameObject Coin(Transform parent, string name, Vector3 localPos, float diameter, float thickness, Material mat)
+        public static GameObject Coin(Transform parent, string name, Vector3 localPos, float diameter, float thickness, Material mat, bool castShadows = false)
         {
-            return Kit.Cylinder(parent, name, localPos, new Vector3(diameter, thickness * 0.5f, diameter), mat, new Vector3(90f, 0f, 0f), false);
+            return Kit.Cylinder(parent, name, localPos, new Vector3(diameter, thickness * 0.5f, diameter), mat, new Vector3(90f, 0f, 0f), castShadows);
         }
 
         private static void Screw(Transform parent, string name, Vector3 pos, float diameter, Material mat)

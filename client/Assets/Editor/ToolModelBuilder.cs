@@ -244,13 +244,37 @@ namespace Starforge.EditorTools
             return new ObjData { positions = outPositions.ToArray(), uvs = outUvs.ToArray(), triangles = triangles.ToArray() };
         }
 
+        /// <summary>
+        /// Builds the prefab mesh as a two-sided solid: the imported OBJ shells are open single-sided surfaces, so a
+        /// mirrored copy (duplicated vertices + reversed winding) is baked in here. Without it the screw / screwdriver
+        /// turn see-through from behind as soon as the camera moves around them.
+        /// </summary>
         private static Mesh BuildToolMesh(string name, Vector3[] positions, Vector2[] uvs, int[] triangles)
         {
-            Mesh mesh = new Mesh { name = name };
-            mesh.indexFormat = positions.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
-            mesh.vertices = positions;
-            mesh.uv = uvs;
-            mesh.triangles = triangles;
+            int n = positions.Length;
+            int triCount = triangles.Length - triangles.Length % 3;
+            var verts = new Vector3[n * 2];
+            var allUvs = new Vector2[n * 2];
+            System.Array.Copy(positions, 0, verts, 0, n);
+            System.Array.Copy(positions, 0, verts, n, n);
+            System.Array.Copy(uvs, 0, allUvs, 0, n);
+            System.Array.Copy(uvs, 0, allUvs, n, n);
+            var allTris = new int[triCount * 2];
+            for (int t = 0; t < triCount; t += 3)
+            {
+                allTris[t] = triangles[t];
+                allTris[t + 1] = triangles[t + 1];
+                allTris[t + 2] = triangles[t + 2];
+                int back = triCount + t;
+                allTris[back] = triangles[t] + n;
+                allTris[back + 1] = triangles[t + 2] + n;
+                allTris[back + 2] = triangles[t + 1] + n;
+            }
+            Mesh mesh = new Mesh { name = name + " (Double Sided)" };
+            mesh.indexFormat = verts.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.vertices = verts;
+            mesh.uv = allUvs;
+            mesh.triangles = allTris;
             mesh.RecalculateBounds();
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
@@ -271,8 +295,8 @@ namespace Starforge.EditorTools
             model.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = model.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            renderer.shadowCastingMode = ShadowCastingMode.On;
+            renderer.receiveShadows = true;
             if (File.Exists(path)) AssetDatabase.DeleteAsset(path);
             PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);

@@ -174,6 +174,8 @@ namespace Starforge
                 driver.transform.localPosition = new Vector3(center.x + 0.18f, center.y + PadTopOffset + 0.013f, center.z - 0.26f);
                 driver.transform.localRotation = Quaternion.Euler(0f, -12f, 0f);
                 driver.transform.localScale = Vector3.one;
+                // The downloaded screwdriver is an open single-sided mesh; a two-sided copy keeps it solid from behind.
+                Kit.MakeDoubleSided(driver, false);
                 var toolIt = driver.AddComponent<Interactable>();
                 toolIt.kind = InteractionKind.Tool;
                 toolIt.title = "十字螺丝刀";
